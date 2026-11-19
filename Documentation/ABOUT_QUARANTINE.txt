@@ -1,0 +1,259 @@
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+COPYRIGHT INFORMATION ...
+HRProtect, Copyright on 11/16/2026 by Justin Grimes, www.github.com/zelon88
+
+LICENSE INFORMATION ...
+This project is protected by the GNU GPLv3 Open-Source license.
+https://www.gnu.org/licenses/gpl-3.0.html
+
+APPLICATION INFORMATION ...
+This application scans the files on a server for threats, reports what it finds & keeps what it is told to keep in a quarantine only root can open.
+
+FILE INFORMATION ...
+v0.0.1.
+This plain text file describes the quarantine: what a quarantined file is, how root moves a file out of a folder another account owns without being led astray, how a file is put back & what the quarantine does not do.
+
+HARDWARE REQUIREMENTS ...
+This application requires at least a Raspberry Pi Model B+ or greater.
+This application will run on just about any x86 or x64 computer.
+
+DEPENDENCY REQUIREMENTS ...
+The Quarantine pipeline needs PHP built without thread safety, which is how every distribution builds the command line PHP, & nothing else. It runs no tool.
+
+<3 Open-Source
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About The Quarantine--
+
+A quarantine is a folder only root can open. A quarantined file is a file moved into it, kept
+beside a record that says where it came from & what it was, so it can be put back exactly.
+
+Nothing a scan does deletes a file. A scan quarantines or reports, as config.php says.
+Removing a quarantined file for good is a command of its own, which asks first.
+
+The quarantine is the Quarantine folder of the data location, /DATA/HRProtect/Quarantine as
+shipped. The contract declares it in $EngineManagedLocations with the root-only role, so -fp
+makes it, gives it to root & closes it to every other account.
+
+  php protectCore.php --app-quarantine              Lists what is quarantined.
+  php protectCore.php --app-quarantine ID           Shows everything known about one file.
+  php protectCore.php --app-restore ID [FOLDER]     Puts one back, where it was or in FOLDER.
+  php protectCore.php --app-purge ID                Removes one for good. Asks first.
+
+Each is root's alone.
+
+What follows a command is sanitized before it is used. ID goes through sanitize(), & must then
+be an identifier. FOLDER goes through the kernel's sanitizePath(), which accepts a path whole or
+refuses it whole. A FOLDER that is refused stops the command, & is never taken to mean the
+folder the file came from. ABOUT_SCANNING.txt says what sanitizePath() refuses.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Where The Code Is--
+
+The quarantine is a pipeline of the kind file, in Resources/Pipelines/Quarantine. Moving a file
+out of reach is the same work whatever the file holds, so it declares no formats.
+
+The pipeline decides nothing. Which file is quarantined, where the quarantine is & who may ask
+are the application's to say. Every operation is handed the quarantine folder, so the pipeline
+reads no setting & names no location of its own.
+
+  operateOnQuarantine()         The entry point. It is handed an operation, a folder & what the operation needs.
+  quarantineFile()              Moves one file in.
+  restoreQuarantinedFile()      Puts one file back.
+  purgeQuarantinedFile()        Removes one file & its record.
+  listQuarantinedFiles()        Lists every record, & names whatever else is in the folder.
+  readQuarantineRecord()        Reads one record & checks every field before it is believed.
+  quarantineIsRootsAlone()      Decides whether a folder may be used as a quarantine at all.
+
+protectCore.php calls the entry point from recordScanFinding(), runQuarantineCommand(),
+runRestoreCommand() & runPurgeCommand(). It loads the pipeline with loadPipelineCore().
+
+From v0.0.3 protectCore.php keeps an event where a file is put back & where one is removed for
+good, & a file a scan quarantines is named in the event of its finding. The pipeline knows nothing
+of the event record, so it is still something another application could carry as it is.
+ABOUT_EVENTS.txt describes the record.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--The Problem A Quarantine Has To Solve--
+
+Root moves a file out of a folder another account owns. That account can rename anything in
+its folder at any moment, a folder included, & put a link where it was.
+
+Root working by a whole path looks every folder on that path up again each time it uses it.
+An account that swaps one of them for a link, between two things root does, sends the second
+thing somewhere else. Root would then remove, read or create a file the account chose.
+
+The kernel's folderIsHeldForRoot() answers this for a folder nothing but root can replace,
+& root works by name only there. A file to quarantine is rarely in such a folder.
+
+So the folder holding the file is made the working folder of the process, by the kernel's
+enterFolderWithoutFollowing(). The working folder is the folder itself & not a name, so a
+name inside it is reached without anything above it being looked up again.
+
+  1. The walk starts at the filesystem root & enters one name at a time.
+  2. Each name is examined with lstat first. It must be a folder. A link is refused.
+  3. Once a name is entered, the folder the process is in is compared with what lstat showed,
+     by device & inode. A link swapped in between the look & the step is caught.
+  4. PHP's memory of what a name was is cleared before every look, because the same name is
+     a different thing in every folder.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--What PHP Does With A Relative Name--
+
+Holding a folder is only worth something where PHP hands a relative name to the system as
+it was written. This was measured with strace on PHP 8.3, built without thread safety.
+
+  lstat, stat, is_dir, file_exists, filesize      Handed over as written.
+  link, unlink, rename, mkdir, rmdir              Handed over as written.
+  chmod, touch                                    Handed over as written. Both follow a link at the name.
+  scandir                                         Handed over as written. It follows a link at the name,
+                                                  so only the folder the process is in is ever listed, as a dot.
+  fopen, hash_file                                NOT handed over as written. PHP joins the name to the path of the
+                                                  working folder & opens the whole path, which looks every folder up again.
+
+Two rules follow, & the pipeline keeps both.
+
+  A file is opened only to be read, & the open handle is compared with what lstat showed, by
+  device & inode, before a byte is read through it. A name swapped in between is refused.
+
+  A file is never created by name in a folder that is only held this way. It is given a name
+  there with link, which never follows a link, never writes over a name & creates no file.
+
+A PHP built to run threads keeps a working folder of its own for each thread, which holds
+nothing, so enterFolderWithoutFollowing() refuses to run on one.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Quarantining A File--
+
+quarantineFile() is handed the quarantine, the path, what the file was when it was read to be
+judged & what the caller wants kept with it. It does this, in this order.
+
+  1. The quarantine must pass quarantineIsRootsAlone(). It is refused unless the process is
+     root, nothing but root can replace the folder, it belongs to root & no other account has
+     any way in.
+  2. The folder holding the file is entered without following anything.
+  3. The file is examined by its own name. It must be a plain file. A link, a folder, a FIFO,
+     a socket & a device are refused.
+  4. Its device, inode, size & time of last change must be what they were when it was read to
+     be judged. A file that changed since is not the file a scanner read, & is left.
+  5. A file with one name is given a second name in the quarantine. It is never copied.
+  6. A file with more than one name, or on another filesystem, is copied instead, through a
+     handle compared with what was examined, into a name that must not exist.
+  7. What is now in the quarantine is hashed, & the record is written beside it.
+  8. Only then is the file's name removed from where it was, by name, from the folder held.
+  9. The file kept is given to root & made 0600.
+
+A record that cannot be written leaves the file exactly as it was, where it was, because the
+name is removed last. Whatever was made in the quarantine is taken back out of it.
+
+A process that is killed between giving a file its second name & removing its first leaves
+both. The file is still where it was, as it was, & what the quarantine holds of it is
+removed with --app-purge, which takes away the quarantine's name & leaves the other.
+
+A file with more than one name keeps its other names. Changing the owner of a file changes
+it under every name it has, so such a file is copied & its other names are left exactly as
+they are, each to be judged where it is. The scan report says how many there are.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Putting A File Back--
+
+restoreQuarantinedFile() is handed the quarantine, an identifier & a folder, which may be
+empty & then means the folder the file came from. The file keeps the name it had.
+
+  1. The record is read & every field is checked.
+  2. The folder is entered without following anything.
+  3. A name that already exists stops the restore. Nothing is ever written over.
+  4. The file is given back its owner, its group & its mode while it is still in the
+     quarantine, where no other account can reach it. The mode is set after the owner,
+     because changing an owner clears a setuid bit.
+  5. The file is given its name in the folder held, with link. It arrives as it left.
+  6. What the quarantine kept of it is removed.
+
+Four things can make a file go back differently, & each is said to the administrator.
+
+  An owner with no name on this host   The file goes back as root's & 0600. The owner, the group & the mode
+                                       it had are named, to be given by hand.
+  Another filesystem                   A file cannot be given a name on another filesystem, so it is copied.
+                                       PHP creates a file by its whole path, so a copy is made only in a folder
+                                       nothing but root can replace. Anywhere else the restore is refused, & says
+                                       to put the file back into such a folder & move it by hand.
+                                       From v0.0.6 a copy that comes out shorter than the file kept is removed
+                                       again, & the file stays in the quarantine. A read that fails partway looks
+                                       like the end of a file, so the count of bytes is the only thing that says so.
+                                       A copy that comes out longer is the file with what was written to it since,
+                                       & is put back.
+  A copy in a folder not root's alone  The copy stays root's & 0600, because nobody may be able to swap the name
+                                       between creating it & giving it away.
+  A file that changed                  A file that is not as it was when it was quarantined is still put back,
+                                       & the administrator is told. Something that had it open may have gone on
+                                       writing to it, & the quarantine is the only place it is kept.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--The Record--
+
+Each quarantined file is two files, named by one identifier.
+
+  20261116-064500-0123456789ab.quarantined      The file.
+  20261116-064500-0123456789ab.json             Its record.
+
+An identifier is the date, the time & twelve random hexadecimal digits. Anything else is
+refused before it is used as part of a file name, so an identifier can never lead anywhere.
+
+A record is one JSON document, written by the kernel's writeFileWithoutFollowing(), 0600.
+
+  Id                    The identifier.
+  OriginalPath          Where the file was, with every control character replaced. For a person to read.
+  OriginalPathEncoded   Where the file was, byte for byte, in base64. A name on disk may hold bytes JSON cannot.
+  Owner, Group, Mode    The numbers the file had.
+  Size, Modified        Its size in bytes & the time it was last changed.
+  Sha256                The hash of what was put in the quarantine.
+  QuarantinedAt         When.
+  Method                moved for a file given a second name, copied for a file that was copied.
+  OtherNames            How many other names the file had.
+  Details               Whatever the caller wanted kept. A scan keeps the verdict & what each scanner said.
+
+A record decides where root puts a file & who it gives it to, so every field is checked
+before it is believed. A record that fails is not used, the file it belongs to is listed as
+unknown rather than passed over, & it can still be removed by its identifier.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--What The Quarantine Does Not Do--
+
+It does not promise a file exists nowhere else. It removes one name & keeps the file. A copy
+somebody made, or another name the file has, is found where it is or not at all.
+
+It does not stop a process that already has the file open. Such a process can go on reading
+it & writing to it. A file written to after it was quarantined is put back with a notice.
+
+It does not keep a file capability. Linux removes one when the owner of a file changes, &
+a quarantined file is given to root.
+
+It does not overwrite a file before removing it. What a disk does with the blocks of a
+removed file is the disk's own business.
+
+It does not limit its own size. Every quarantined file is kept until an administrator
+removes it, & -v says how many there are.
+
+It does not serve an account other than root. Only root can move a file out of a folder
+another account owns & give it back as it was.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--What The Engine Does To The Quarantine--
+
+-fp gives a location of the root-only role to root, makes every folder in it 0700 & every
+file with one name 0600, & warns of a file with more than one name. A quarantined file is
+therefore root's & 0600 whether or not this pipeline made it so, which is why the pipeline
+makes it so itself, & why what a file was is kept in its record rather than on the file.
+
+The scan never enters the quarantine. walkScanTarget() knows it by its device & inode
+rather than by its name, so no path leads into it.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------

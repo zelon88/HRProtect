@@ -1,0 +1,324 @@
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+COPYRIGHT INFORMATION ...
+HRProtect, Copyright on 11/16/2026 by Justin Grimes, www.github.com/zelon88
+
+LICENSE INFORMATION ...
+This project is protected by the GNU GPLv3 Open-Source license.
+https://www.gnu.org/licenses/gpl-3.0.html
+
+APPLICATION INFORMATION ...
+This application scans the files on a server for threats, reports what it finds & keeps what it is told to keep in a quarantine only root can open.
+
+FILE INFORMATION ...
+v0.0.3.
+This plain text file describes the record HRProtect keeps of what it did & found, the Event Core that keeps it, & how to read it.
+
+HARDWARE REQUIREMENTS ...
+This application requires at least a Raspberry Pi Model B+ or greater.
+This application will run on just about any x86 or x64 computer.
+
+DEPENDENCY REQUIREMENTS ...
+The event record needs a folder only root can open, which -fp makes, & nothing else. Run  php protectCore.php -v  to see where the Event Core stands.
+
+<3 Open-Source
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About The Event Record--
+
+AN EVENT IS ONE THING HRPROTECT DID OR FOUND, WRITTEN DOWN ONCE & NEVER CHANGED.
+
+A log says what a program was doing. An event says what a defender needs to know happened.
+A scan that began, a file that was found infected & a quarantined file that was put back are events.
+A function that was called is not.
+
+The record is kept by the Event Core, Resources/Cores/eventCore.php, from v0.0.3. It is a Core of HRProtect's own & not one of the Engine's.
+It adds a capability & is never load bearing. HRProtect scans, quarantines & reports without it.
+
+  Where     The Events folder of the data location. The folder is root's alone.
+  What      One file for each day, named Events-YYYYMMDD.jsonl. A day is a day in UTC.
+  How       One event to a line. A line is one JSON object & ends in a line break.
+  Who       Root writes it & root reads it. A file is mode 600 & no other account can open it.
+
+An event names files & says what was found in them, so the record is nobody's to read but root's.
+
+Nothing in HRProtect changes an event or removes one. The Event Core holds no call that removes anything.
+A scan never enters the Events folder, as it never enters the quarantine. An event holds names somebody else chose,
+& a scanner that knew one of those names would otherwise have the scan quarantine the record itself.
+
+--Record Events-- in config.php switches the record off. It is TRUE as shipped.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About One Event--
+
+An event is exactly thirteen fields, in this order.
+
+  Record      The number 1. It says which fields follow. A version that keeps another field writes another number.
+  Id          The letter E, the day & the time the event was kept in UTC, & twelve hexadecimal digits. E20261116-153000-0123456789ab.
+  Time        When it was kept, in UTC, as a person reads it. 2026-11-16T15:30:00Z.
+  Stamp       The same time as a whole number of seconds since 1970, for a program.
+  Host        The name of the machine that kept it.
+  Version     The version of HRProtect that kept it.
+  Source      The part of HRProtect it came from. A lower case word, such as scan or quarantine.
+  Kind        What happened. Two to four lower case words joined by dots, such as file.infected.
+  Category    A whole number from 1 to 4. Which of the four responsibilities the event belongs to.
+  Severity    info, low, medium, high or critical.
+  Summary     One sentence a person can act on. It is cut at 1000 bytes, & three dots say that it was.
+  Subject     What the event is about, as a list keyed by name. The file, the scan, the quarantined file.
+  Detail      Whatever else is known, as a list keyed by name. What a scanner said, for one.
+
+The Event Core writes Record, Id, Time, Stamp, Host & Version itself. A caller cannot get them wrong.
+The caller hands over the other seven, & an event with a fact missing or out of range is not kept. The caller is told why.
+
+Subject & Detail are always written as JSON objects, an empty one included. A program reading the record never meets a list where it expected names.
+A value inside either is text, a whole number, TRUE, FALSE or a list of those, at most four lists deep & 64 entries to a list.
+A key is a whole number or a plain name of letters & digits that begins with a letter. An entry with any other key is not kept.
+
+A line is at most 65536 bytes with its line break.
+A Detail that would make it longer is replaced by a note saying it was too large to keep, & the event is kept.
+An event still too long without its Detail is not kept.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About What Is An Event--
+
+HRProtect keeps these. Every one of them is of category 1. Each is from v0.0.3 unless it says otherwise.
+
+  Kind                    Source        Severity
+  scan.started            scan          info.
+  scan.finished           scan          info where the scan exits 0, low where it exits 1 & medium where it exits 3.
+  scan.failed             scan          medium. Not kept where the scan was refused because another was running.
+  file.infected           scan          high. critical where the file should have been quarantined & could not be.
+  file.suspicious         scan          medium. high where the file should have been quarantined & could not be.
+  scanner.setaside        scan          From v0.0.4. medium where another scanner is left to the scan, & high where none is.
+  quarantine.restored     quarantine    medium. A file somebody chose to put back is something to look at.
+  quarantine.purged       quarantine    low.
+
+A file config.php says to report & leave where it is has the severity of its verdict. It was left on purpose.
+A file that could not be judged is not an event. It is counted in the report of its scan, which says which files they were.
+A scan in the background that could not be started is a scan.failed, as one in the foreground is.
+A scanner a scan set aside because it is not working is a scanner.setaside. ABOUT_SCANNING.txt says when a scan does that.
+
+What each holds.
+
+  scan.started            Subject  Path, PathEncoded & ScanId.
+                          Detail   Scanners, the scanners it runs, & Detached, whether it runs in the background.
+  scan.finished           Subject  Path, PathEncoded & ScanId.
+                          Detail   Status, the exit status. Tally, what the scan counted. StopReason, why it stopped early, or empty text.
+                                   Report, where its report was written, or empty text.
+  scan.failed             Subject  Path & PathEncoded.
+                          Detail   Notice, the reason, & Detached.
+  file.infected           Subject  Path, PathEncoded, ScanId & QuarantineId, which is empty text where the file was not quarantined.
+  file.suspicious         Detail   Outcome, which is quarantined, left or reported. Scanners, the verdict of each scanner that did not call it clean.
+                                   Lines, the first eight lines those scanners printed about it, & LineCount, how many there were.
+                                   Notice, why it was not quarantined, or empty text.
+  scanner.setaside        Subject  Scanner, the name of the scanner, & ScanId.
+                          Detail   Unfinished, how many files in a row it had left unfinished. ProbeVerdict, what it said of the file
+                                   of HRProtect's own, or empty text where it said nothing. ScannersLeft, the scanners the scan went on with.
+  quarantine.restored     Subject  Path & PathEncoded, where the file was put back, & QuarantineId.
+                          Detail   Notice, what the administrator was told about how it went back, or empty text.
+  quarantine.purged       Subject  QuarantineId, & Path & PathEncoded, where the file came from, where its record could be read.
+                          Detail   Nothing.
+
+An event holds eight lines of what the scanners printed so that its Detail always fits one line of the record. The report of the scan holds every line.
+
+The Event Core does not know these tables. It decides nothing about what is an event.
+The application hands it the facts of one, & it keeps any event whose facts are well formed.
+A sensor added later keeps its own kinds without a line of the Event Core changing.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About Severity & Category--
+
+Severity says how soon somebody should look.
+
+  info        Nothing to do. It happened, & it is on record.
+  low         Worth knowing at the next look.
+  medium      Somebody should look.
+  high        Somebody should look today.
+  critical    Something harmful is known to be where it can do harm.
+
+Category says whose problem it is. The four are the four responsibilities everything in HRProtect falls under.
+
+  1    This machine.
+  2    This server.
+  3    This network.
+  4    The blue team.
+
+A severity is its name & a category is its number, in the record & on the command line alike.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About Text In An Event--
+
+A FILE NAME IS WHATEVER BYTES SOMEBODY CHOSE.
+
+A name can hold an escape sequence that clears a terminal, a line break that forges a second line, or bytes that are no text at all.
+An attacker chooses the names of the files an attacker plants, & the record is where a defender reads them.
+
+So every piece of text is made printable before it is kept, by the kernel's printableText(), strictly.
+
+  Text that is UTF-8       Keeps its characters, an accented letter or a character of any script included.
+                           A control character is kept as a question mark. That is everything below a space, the delete character,
+                           & the second set of control characters, U+0080 through U+009F.
+  Text that is not UTF-8   Keeps its printable characters of ASCII. Every other byte is kept as a question mark.
+  Text of any kind         Is cut at 1000 bytes, between two characters, & three dots say that it was.
+
+JSON then writes every character outside ASCII as an escape, so the file itself is ASCII whatever an event names.
+
+Text made printable is no longer the name of the file where the name held anything else, or was long. So a path is kept twice.
+
+  Path           For a person. Printable, & safe to show.
+  PathEncoded    For a program. The very bytes, in base64.
+
+A value whose key ends in Encoded is kept whole or not at all. An encoding that was cleaned or shortened decodes to something else.
+One of more than 8192 characters, or that is not base64, is kept as empty text.
+
+A Summary is one sentence, & is cut like any other text. One that names a path of more than about 900 bytes ends before it has said what happened.
+The Kind still says what happened, the Subject & the Detail hold what they always hold, & PathEncoded is the path whole.
+
+The same function is asked again when the record is read, without the cut.
+A line holding text with a control character in it is not read as an event. It is counted & passed over.
+So nothing read from the record can move a cursor or forge a line, whoever wrote the file.
+
+A CHARACTER THAT TURNS TEXT AROUND IS NOT A CONTROL CHARACTER, & IS KEPT.
+U+202E, which makes what follows it read from right to left, is one. printableText() lets it through, as it does every character that is not a control.
+--app-event prints an event as JSON, where such a character is an escape & does nothing. --app-events prints the Summary as text, where it acts.
+PathEncoded is the name to trust. See --About Text Nobody Vetted-- in ABOUT_LOGGING.txt for what printableText() does & does not do.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About Reading The Record--
+
+  sudo php protectCore.php --app-events                  The events of the last day.
+  sudo php protectCore.php --app-events 7                The events of the last seven days.
+  sudo php protectCore.php --app-events 7 high           Those of them that are high or critical.
+  sudo php protectCore.php --app-events high             The high & critical events of the last day.
+  sudo php protectCore.php --app-event ID                One event, whole, as JSON.
+
+Days are a whole number from 1 to 3660. A severity is info, low, medium, high or critical, & names the least severe event shown.
+A day is 24 hours, so the last day is the 24 hours before the command.
+The newest 500 are shown, oldest first, & a line says so where more matched.
+An identifier begins with the day & the time its event was kept, in UTC, so no other time is printed.
+No two events are given one identifier. Where a record nonetheless holds two lines with one, --app-event shows the later of them.
+What was typed is handed to sanitize() first, & a value sanitize() changed is refused rather than used as something else.
+
+Exit status 0 means everything asked for was read. Exit status 2 means it was not, or that what was typed was refused.
+Where one day could not be read, the events of the others are still shown, a line names the day, & the status is 2.
+
+A day with no file is a day on which nothing happened. It is read & it is empty.
+A file that is not a plain file with one name that is root's alone is not read, & the command says which day that was.
+A line that is not an event is counted, & the command says how many there were.
+A last line with no line break is still being written, or was cut short, & is neither read nor counted.
+
+Reading locks nothing. A reader that held the file would hold up every scan that had something to say.
+
+Both commands are root's alone, as every command of HRProtect's is.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About A Record That Cannot Be Kept--
+
+A SCAN NEVER STOPS BECAUSE AN EVENT COULD NOT BE WRITTEN.
+
+The Event Core is in one of five states.
+
+  ready       It is installed, it is the version protectCore.php pins, & its folder is root's alone.
+  off         --Record Events-- is FALSE in config.php. Nothing is recorded or read.
+  detached    Resources/Cores/eventCore.php is not installed.
+  refused     It is installed, & it reports no version or one protectCore.php does not pin, or it could not be loaded.
+  unable      It is loaded, & the Events folder is not root's alone or could not be made.
+
+php protectCore.php -v says which of the first four it is in without loading it, & answers any account.
+It reports off under what is available & switched off, & detached & refused as failures.
+unable is found only by a command that loads the core. -v reports the Events folder itself, as not present or as open to another account.
+
+In every state but ready a scan runs, finds, quarantines & reports exactly as it would have.
+In detached, refused & unable a command that would have written to the record or read it warns once that it does neither, & says why.
+In off a command that only records says nothing. --app-events & --app-event say that the record is switched off, & exit 2.
+
+An event can also fail to be written while the core is ready. A full disk is the usual reason, & a process with no file handle left is another.
+The command warns once, with the reason, & says that no later failure is said by this command. Then it goes on.
+The part of a line a full disk let through is taken back out, so the record holds whole events only.
+Where it could not be taken back out, the next event begins on a line of its own & the piece is counted as a line that is not an event.
+
+The exit status of a scan says what the scan found. It does not change because the record could not be kept.
+
+Both warnings are in ERROR_DESCRIPTIONS.txt, under WARNINGS ABOUT THE EVENT RECORD.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About The Event Core--
+
+  $EventCoreVersion              Read by protectCore.php without executing the file.
+  $RequiredEventCoreVersion      The version protectCore.php pins. An exact match, as for every component.
+  $EnginePinSources              Names the core in the contract, so the Engine's list of pins finds the file the pin is about.
+  HRProtect-50005                Raised where the file is loaded directly. It is the only error the core raises.
+
+  recordEvent()                  Keeps one event. Returns whether it was kept, its identifier & the reason it was not.
+  readEvents()                   Reads the events since a time, of a least severity. Returns them & what a reader should be told.
+  readEventDay()                 Reads the events of one day.
+  findEvent()                    Finds one event by its identifier. One file is opened, the one the identifier names.
+
+  eventSeverityRank()            Ranks a severity from 0 to 4.
+  eventSourceIsValid()           Says whether a string may be a Source.
+  eventKindIsValid()             Says whether a string may be a Kind.
+  eventIdentifierIsValid()       Says whether a string is an identifier this core gives.
+  eventFolderPath()              Says where the record is kept, or that it has no folder.
+  eventDayPath()                 Names the file of one day.
+  eventDaysBetween()             Names the days from one time to another, oldest first. No more than 3661 are ever named.
+  lesserEventToken()             Makes the end of an identifier where the host has no random bytes to give.
+  eventHandleIsOfPath()          Says whether an open handle is of the plain file that was examined before it was opened.
+  cleanEventValue()              Makes one value fit to keep.
+  eventValueIsClean()            Says whether a value read back is one this core could have written.
+  eventRecordIsValid()           Says whether a decoded line is an event.
+  eventLineOf()                  Writes an event as the line it is kept as, or spread over lines for a person.
+
+The core logs nothing. Each function returns the reason it could not do what was asked, & protectCore.php decides what to say.
+The core makes no folder. protectCore.php makes the Events folder & the core only uses it.
+A folder that is empty text, the filesystem root, or not named from the filesystem root is no folder, & nothing is kept or read.
+
+A file is opened for writing by the kernel's openFileWithoutFollowing(), so a link or a second name is refused & never written through.
+A file is opened for reading only where it is a plain file with one name that is root's alone. The open handle is then compared with what was examined,
+by device & inode, so a name swapped in between the two is refused unread.
+The lock is held for one line. The end of the file is found again once the lock is held, because another process may have written since.
+
+protectCore.php holds the other half.
+
+  eventCoreStanding()            Says which state the core is in, without loading it.
+  loadEventCore()                Loads it through the kernel's verifyCoreComponent() & makes the folder root's alone. Decided once for a command.
+  noteEvent()                    Hands one event to the core. It is the one place HRProtect keeps an event from.
+  eventPathFields()              Names a file as Path & PathEncoded.
+  noteScanFailure()              Keeps the event of a scan that could not start.
+  runEventsCommand()             Runs --app-events.
+  runEventCommand()              Runs --app-event.
+
+protectCore.php never calls a function of the core's without asking whether the core is loaded, so a core that is not there costs the record & nothing else.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About What The Record Does Not Do--
+
+It is not pruned. Nothing removes an old day, so the folder grows until an administrator moves files out of it.
+It is not chained. A line does not vouch for the line before it, so root can change the record & it will not show.
+It is not forced to the disk. An event is written & flushed, & a power cut can still lose the last of them.
+It is not sent anywhere. It stays on the machine that kept it.
+It does not hold what was found. An event names a file & says what a scanner said. The file is in the quarantine or where it was.
+It does not say who typed a command. Every command is root's, & neither the record nor the log knows which person was root.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About Reading It With Other Tools--
+
+The record is JSON lines. Anything that reads JSON lines reads it, as root.
+
+  sudo cat /path/to/data/Events/Events-20261116.jsonl
+  sudo jq -c 'select(.Severity == "high" or .Severity == "critical")' /path/to/data/Events/Events-20261116.jsonl
+  sudo jq -r '.Subject.PathEncoded // empty | @base64d' /path/to/data/Events/Events-20261116.jsonl
+
+The last of these prints file names as their own bytes. Send it to a file & not to a terminal.
+
+A program that reads the record itself should do what the Event Core does. Read whole lines only, & pass over a line it does not understand.
+A later version of HRProtect writes a Record other than 1 for an event with other fields, & a reader that checks Record is never surprised by one.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------

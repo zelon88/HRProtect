@@ -1,0 +1,588 @@
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+COPYRIGHT INFORMATION ...
+HRProtect, Copyright on 11/16/2026 by Justin Grimes, www.github.com/zelon88
+
+LICENSE INFORMATION ...
+This project is protected by the GNU GPLv3 Open-Source license.
+https://www.gnu.org/licenses/gpl-3.0.html
+
+APPLICATION INFORMATION ...
+This application scans the files on a server for threats, reports what it finds & keeps what it is told to keep in a quarantine only root can open.
+
+FILE INFORMATION ...
+v0.0.1.
+This plain text file describes a scan: how root reads a tree other accounts own, why no scanner is shown a file where it lives, how a verdict is reached for one file, how a scan runs in the background, is watched & is stopped, & what a scan does not do.
+
+HARDWARE REQUIREMENTS ...
+This application requires at least a Raspberry Pi Model B+ or greater.
+This application will run on just about any x86 or x64 computer.
+
+DEPENDENCY REQUIREMENTS ...
+A scan needs Bubblewrap, which sandboxes every scanner, & one scanner. ScanCore ships inside the application. ClamAV is optional. A scan in the background needs setsid. Run  php protectCore.php -v  to see what this installation has.
+
+<3 Open-Source
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About A Scan--
+
+A scan reads every file in a folder, has one or more scanners judge them, acts on each file
+that is not clean as config.php says & reports what it found.
+
+  sudo php protectCore.php --app-scan PATH [SCANNER] [--detach]
+
+PATH is a file or a folder. SCANNER is the name of a scanner, such as scancore or clamav,
+or all for every scanner installed. With none it is --Default Virus Scanner--.
+--detach runs the scan in the background, from v0.0.2, which a section below describes.
+
+A scan is root's alone, because it reads files no other account may read.
+
+The exit status says what happened, for a script that runs a scan.
+
+  0     Everything was read & nothing was found.
+  1     Something infected or suspicious was found, whatever was done with it.
+  2     The command could not run as it was given.
+  3     Nothing was found, & not everything was read in full & judged by every scanner asked for.
+
+A threat outranks an unread file, so a scan that found one & could not read another exits 1.
+From v0.0.4 a scan that set a scanner aside exits 3 where it found nothing, because what it
+judged after that was judged by fewer scanners than were asked for. scanExitStatus() decides.
+
+With --detach the status is that of starting the scan, which is 0 where it began & 2 where it did
+not. The status the scan itself ends with is in its report, & --app-scan-status shows it.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--What An Operator Types--
+
+Everything typed after the entry point is sanitized before it is used, as rule 21 of
+CODING_CONVENTIONS.txt asks. Nothing is read raw.
+
+applicationArgumentHandler() is handed the command & the two values that follow it. It calls
+sanitize() against the command & the kernel's sanitizePath() against each value, & runs no
+command with a value that was refused. Each command then sanitizes its own value for what it is,
+so none depends on having been called from there.
+
+  The command    sanitize(). One it would have to change is not a command, so --app-scan.php is refused.
+  PATH           sanitizePath(), again in resolveScanTarget().
+  SCANNER        sanitize(), in resolveScanners().
+  ID             sanitize(), in runScanStopCommand(). It is the identifier of a scan.
+  A flag         sanitize(). -y & --detach are flags, & one that sanitize() would have to change is a value.
+
+sanitize() removes what a name must not hold, & a path with a character removed names a different
+file. So sanitizePath() removes nothing. It accepts a path whole & returns it as it was typed, or
+refuses it whole. It refuses three things.
+
+  A control character    It would forge a line of a log, or have a terminal obey it.
+  A stream               What PHP would open as something other than a file, such as phar:// or data:.
+  A path too long        One longer than PHP opens.
+
+A path that is refused is not scanned, & the command exits 2 with a warning in the log.
+
+A path that is accepted may hold a space, a bracket or .php, & reaches the scan byte for byte.
+It is then resolved once, so every link in what was typed is followed then & never afterwards.
+
+Two things follow that an operator should know.
+
+  A file whose own name holds a control character is scanned by naming the folder it is in. A
+  name read from a folder is not typed. It is used byte for byte, & made printable where it is shown.
+
+  A folder that is really named phar: is scanned by writing ./ before it.
+
+A FLAG IS TYPED LAST, from v0.0.2. The kernel hands a command the two values that follow it. A value
+typed after a flag is in neither, so it would be lost, & a scan would run with the default scanner
+& not the one that was typed. A command is not run with one. It exits 2, with a warning in the log.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Why No Scanner Is Shown A File Where It Lives--
+
+Root reads each file & copies it into a folder of the scan's own. A scanner is handed the
+copy. This is called staging, & there are three reasons for it.
+
+A sandboxed scanner cannot read what root can. Inside its sandbox a scanner is root only
+within a namespace of its own, & the kernel lets it read a file only where that file is
+root's or is open to every account. A file another account keeps to itself it cannot open.
+A scanner shown such a file where it lives skips it, & one skipped folder would be called
+clean. Staging has root do the reading, where root's reading is checked, & hands the
+scanner something it can always open.
+
+A scanner must see nothing else. sandboxCommand() shows a command the folder its input is
+in. A scanner handed /home would be shown the whole filesystem root, read only. A scanner
+parses hostile files & is assumed to be exploitable, so it is shown one folder holding the
+copies it is to judge & nothing beside them.
+
+A scanner must be handed a name its maker did not write. A scanner prints the name of what
+it scans, & what it prints is read. A copy is given a name this application chose.
+
+The cost is that every file is read twice & written once. That is the price of the two
+guarantees above, & it is paid in the Scans folder of the data location.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--What A Scanner Is Handed--
+
+A sandbox decides what a scanner is shown. What a scanner is handed is another matter, & from
+v0.0.2 it is handed nothing of root's.
+
+  The folder of copies it is to judge, read only, & a folder of its own to write in.
+  /dev/null to read from, which each scanner pipeline gives it.
+  A pipe to print to, which the pipeline reads.
+
+Until v0.0.2 a scanner was handed more. A process hands every file it holds open to each command
+it starts, & a program handed an open file needs no path to it.
+
+  It was handed root's logfile & the lock that keeps two scans apart, to write to as it liked.
+  The kernel now opens both so that the system closes them in every command, which is Change 9 of
+  ENGINE_RECONCILIATION_HRPROTECT.txt.
+
+  It read from whatever the scan read from, which at a terminal is the terminal.
+
+One file of the application's is still open in a scanner, which is protectCore.php, for reading.
+PHP opens the file it runs & keeps it open, & every account may read that file.
+
+A scanner is also given the environment of the scan, with what the sandbox sets laid over it. It
+can send what it finds there nowhere, because it has no network & can write only to Scratch & to
+the pipe.
+
+The end to end tests list what a running scanner holds open, & fail where it holds anything in
+the data location or reads from anything but /dev/null.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--How The Walk Reads A Tree--
+
+walkScanTarget() walks what is to be scanned. Root walks folders other accounts own, & an
+account that owns a folder can swap anything in it for a link at any moment.
+
+No folder is listed, & no file in one examined, by its whole path. Each folder is entered
+with the kernel's enterFolderWithoutFollowing(), which walks to it from the filesystem root
+one name at a time & refuses a link. Everything in it is then reached by its own name.
+ABOUT_QUARANTINE.txt says why that holds, & what PHP does with a relative name.
+
+The path the operator typed is sanitized & then resolved once, by resolveScanTarget(), so a
+link in it is followed then & never afterwards.
+
+  A plain file                 Read & judged.
+  A folder                     Entered, where it is on the filesystem the scan began on.
+  A link                       Counted & never followed. What it leads to is scanned where it lives.
+  A FIFO, a socket, a device   Counted & never opened.
+  A folder on another          Named & not entered. It is something mounted, & is scanned by naming it.
+  filesystem                   A scan therefore never wanders into a network share, a filesystem the
+                               kernel fills, or one another account mounted.
+  The quarantine, the scan     Never entered. Each is known by its device & inode rather than by its
+  folder, the reports & the    name, so no path leads into one. The reports & the event record are
+  event record                 among them from v0.0.3. Each holds names somebody else chose, & a
+                               scanner that knew one would have had the scan quarantine its own record.
+
+A filesystem the kernel fills, such as proc or sysfs, is refused as a path to scan, because
+reading a file there asks the kernel a question. filesystemKindOf() reads its kind from the
+kernel's list of mounts, so it is recognized wherever it is mounted. The shared memory
+folder below /dev is a tmpfs & can be scanned by naming it.
+
+The folders still to visit are kept as a list rather than by a function calling itself, so
+a tree nested ten thousand deep costs memory & not the stack.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--How A File Is Staged--
+
+stageFileForScan() copies one file into the batch the scanners are handed next.
+
+  1. The file is opened by name from the folder the walk holds, without blocking, so a FIFO
+     swapped in cannot hold the scan.
+  2. PHP opens a whole path. So the open handle is compared with what lstat showed, by
+     device & inode, before a byte is read. A name swapped for a link in between is refused.
+  3. The scan folder must have room for the file & 64M besides.
+  4. No more than the size lstat reported is copied, so a file that is being written to
+     cannot fill the scan folder. A file that came up short changed, & is not judged.
+  5. The copy is made 0600 in a folder of its own, named by a number, so two files with one
+     name never meet & a set of copies can be split by moving folders.
+
+stagedNameFor() names the copy. Every character of the file's own name but a letter, a
+digit, a dot, a dash & an underscore becomes an underscore. What is left still ends as the
+file ends, so a scanner that judges a file by its extension judges it as it would where it
+lives. A long name keeps both of its ends.
+
+What the file was is kept with the copy, as its device, inode, size & time of last change.
+The Quarantine pipeline is handed it, & leaves a file that is no longer that file.
+
+A file that cannot be staged is not known to be clean. recordUnreadPath() records it as a
+finding of its own, with the reason, & the scan exits 3 where nothing worse was found.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--How A Verdict Is Reached--
+
+A batch is judged once it holds --Scan Batch Files-- files or --Scan Batch Size-- bytes,
+& the last one when the walk ends. judgeStagedSet() judges it.
+
+  1. The set is moved into a folder of its own, & each scanner is handed that folder whole,
+     through the Engine's runVirusScan().
+  2. A set every scanner calls clean is clean. That is one run of each scanner for the whole set.
+  3. A set that is not clean is halved. Each half is judged the same way, by the scanners
+     that did not call the set clean, until a half holds one file.
+  4. One file is handed over as a file. Its verdict is the worst any scanner gave it.
+
+Two things follow, & both are what the design is for.
+
+  The verdict a file is given is only ever the verdict a scanner reached when it was handed
+  that file & nothing else.
+
+  Nothing a scanner prints is read to learn which file it meant. Only its verdict on the
+  path it was handed is read. A file can neither blame another nor hide behind one, & what
+  is done to a file rests on nothing its maker wrote.
+
+Finding one file in a set costs about two runs for every halving, which is eighteen for a
+set of five hundred. A set in which every file is infected costs two runs for each file.
+A clean disk costs one run of each scanner for each batch.
+
+A scanner that returns no verdict for what it was handed is not working. The scan stops
+there with error 50001, & nothing it had not judged is called clean.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--A Scanner That Is Not Working--
+
+From v0.0.4. A scanner can also answer every time & finish nothing. ClamAV with no signature
+database does. It calls every file & every set incomplete, which is a verdict, so error 50001
+is not raised. Before v0.0.4 a scan ran such a scanner on every set, on every half of it & on
+every file, & learned nothing from any of them.
+
+A scanner that leaves one file unfinished has said something of the file. So a scan counts,
+for each scanner, the single files in a row it left unfinished. A set says nothing of the
+scanner, because a set is halved until a file is alone. noteScannerHealth() keeps the count.
+
+  1. After three in a row the scanner is handed a file of HRProtect's own, by probeScanner().
+     The file is made in the Stage folder, 0600, holds one sentence & is removed again. It is
+     named hrprotect-scanner-check.txt, & a scanner's own pipeline may name it in the log.
+  2. A scanner that calls that file clean, suspicious or infected has judged it. It is working,
+     & the files were the reason. It is asked again only after twice as many, so a tree of
+     files no scanner finishes costs few questions.
+  3. A scanner that leaves that file unfinished, or says nothing of it, is not working. It is
+     set aside for the rest of the scan & is not run again.
+
+Where another scanner is left the scan goes on with a warning. What the scanners that are
+left call clean from then on is counted as judged by fewer scanners, & never as clean, &
+such a scan exits 3 where it found nothing. The file that was being judged when the scanner
+was set aside is left to the others, & the files the scanner left unfinished before that
+are findings, not read in full.
+
+Where no scanner is left the scan stops with error 50006, & what it had read & not judged is
+counted as not read in full.
+
+Only the file of HRProtect's own can set a scanner aside. Nothing that is scanned can, so a
+tree made to be unreadable costs a scan some questions & no scanner. Where that file cannot
+be made the scanner was asked nothing. It is not set aside, & a warning says so.
+
+A scan that was asked to stop asks a scanner nothing more, & does not believe an answer given
+while it was being stopped. Ctrl+C reaches a scanner as well as the scan, so a scanner that
+was ended by a signal is never set aside for it.
+
+A scanner that is set aside is an event, scanner.setaside, & is in the report under SetAside
+with the reason. Three is $ScanBreakerLimit, which verifyGlobals() sets. It is not a setting.
+A scanner is trusted again by the next scan.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--What A Verdict Means--
+
+  infected      A scanner matched the file exactly, as a hash or a signature does.
+  suspicious    A heuristic matched it, such as a pattern in its name or its contents. ScanCore gives this one.
+  incomplete    A scanner could not read all of it, or root could not. It is not known to be clean.
+  clean         Every scanner read all of it & found nothing.
+
+Infected outranks suspicious, & both outrank incomplete. A file two scanners judged is
+reported with what each said.
+
+recordScanFinding() does what config.php says with a file that is not clean.
+
+  --Infected File Action--      quarantine as shipped.
+  --Suspicious File Action--    report as shipped, because a heuristic is wrong more often than a hash.
+
+An incomplete file is only ever reported. A setting that holds neither quarantine nor report
+changes nothing & is reported as not valid, by the scan & by -v.
+
+What a scan finds is logged as a warning, because a threat this application met & dealt
+with is what an administrator should know & is no fault of the application. A file that
+should have been quarantined & was not is error 50002, because it is still where it was.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--The Report--
+
+Every finding is printed as it is made, & again at the end with what each scanner said.
+
+Where --Write Scan Reports-- is TRUE, writeScanReport() also writes one JSON document into
+the Reports folder of the data location, 0600, in a folder only root can open, because a
+report names files on this server.
+
+  Application, Version     What wrote it.
+  Target, TargetEncoded    What was scanned.
+  Scanners                 Which scanners were asked for.
+  SetAside                 From v0.0.4. Each scanner the scan set aside as not working, with the reason.
+  Coverage                 From v0.0.5. Which parts of HRProtect were watching as the scan began: whether
+                           coverage was whole, a row for each part & what else was said.
+  StartedAt, FinishedAt    When.
+  ExitStatus               The status the command exited with.
+  StopReason               Why the scan stopped early. Empty where it did not.
+  Tally                    How many of each thing the scan met. From v0.0.4 Partial is how many files were
+                           judged clean by fewer scanners than were asked for.
+  Findings                 Every file that was not clean, with its verdict, what each scanner said,
+                           what was done & the identifier it was quarantined under.
+  Notes                    What an operator should be told that is not about one file.
+
+A scan asks where every part of HRProtect stands as it begins, & runs nothing to learn it. A scan
+that found nothing with a scanner detached is not one that found nothing with every part there,
+so the report says which it was. Where a part that is expected was not watching, a note says so
+as well, & is printed with what the scan found. The scan itself does nothing differently.
+ABOUT_COVERAGE.txt says what a part is & where one may stand.
+
+The name of a file may hold bytes JSON cannot. Every path is written twice, as Path with
+every control character replaced, for a person, & as PathEncoded, byte for byte in base64,
+for a program.
+
+The kernel's printableText() makes every name safe before it is printed or logged. A line
+break in a name would forge a line of a log, & an escape sequence would have a terminal obey
+the file. What is shown is changed, & the name itself is still used byte for byte.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--The Folders A Scan Uses--
+
+prepareScanFolders() gets them ready. Each is in the data location & has the root-only role.
+
+  Quarantine     Where a quarantined file is kept with its record.
+  Reports        Where each scan writes its report.
+  Scans          Where a scan works. It holds scan.lock, scan.state, Stage & Scratch, & for a moment
+                 scan.stop or a job. The three sections below say what each of those is.
+
+One scan runs at a time, because every scan stages files in the same folder. A lock on
+scan.lock says so. The kernel releases it when the process ends, however it ends, so a scan
+that was killed locks nothing.
+
+From v0.0.5  --app-coverage --probe  takes the same lock while it hands each scanner a file,
+which is as long as the scanners take to start. A scan asked for in that time is refused, & is
+told that another scan is running or that this is. It can be started again in a moment.
+
+Stage holds the copies. Scratch is where a scanner writes, which the contract maps to
+ScannerScratchFolder. Both are emptied before a scan starts & removed when it ends, by the
+kernel's removeTreeWithoutFollowing(), & a copy is removed as soon as it has been judged.
+
+claimPrivateFolder() refuses a folder another account could open or replace. A scan makes
+one that is missing & never changes one that is there, because giving a location its owner
+& its mode is the Engine's to do.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--A Scan In The Background--
+
+A scan of a whole server takes longer than a terminal stays open. From v0.0.2 --detach starts
+the same scan as a process of its own & returns.
+
+  sudo php protectCore.php --app-scan PATH [SCANNER] --detach
+
+Whatever a scan in the foreground refuses is refused first, while the operator is still there.
+startDetachedScan() then does three things.
+
+  1. It writes a job into the Scans folder, 0600, which names what to scan & with what.
+  2. It has the Engine's startApplicationWorker() start  --app-scan-worker  with the name of the job.
+  3. It waits, for 30 seconds at most, to see the scan write down that it began, & says so.
+
+The worker is handed the name of its job & nothing else, because every account can read a
+command line & a path names files. The name is the identifier of the scan, which is the date,
+the time & twelve random hexadecimal digits, as 20261116-064500-0123456789ab.
+
+runScanWorker() reads the job & takes it by removing it. Only one removal of a name succeeds,
+so a job is run once. The path was resolved before the job was written, so the worker examines
+it again & does not resolve it again. It then runs performScan(), as a scan in the foreground does.
+
+A scan in the background has a logfile of its own, named HRProtect_Worker- & its identifier, in
+root's log folder, which is Engine in the data location. What it prints goes nowhere, so its
+log, its report & --app-scan-status are where it is read. The Environment Manager removes a
+logfile of root's once it is thirty days old.
+
+The command exits 0 where the scan is known to have begun, & 2 where it is not.
+
+  No worker could be started.           Error 50004. The job is removed.
+  The worker never took its job.        Error 50004. The job is withdrawn, so nothing is scanned late.
+  The worker took its job & did not     A warning. The log of the worker says why, which is usually
+  begin the scan.                       that another scan began first.
+
+One scan runs at a time, in the background or not. A second is refused while the first runs.
+
+No manager is asked & no listener need be running. The Engine's managers run as the web server's
+account, & a scan root runs believes nothing that account can write. DEVELOPMENT_NOTES.txt says more.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--What A Scan Writes Down--
+
+From v0.0.2 every scan writes scan.state into the Scans folder, 0600, when it begins, about every
+five seconds while it runs & when it ends. saveScanState() writes it & readScanState() reads it.
+
+  sudo php protectCore.php --app-scan-status
+
+--app-scan-status says whether a scan is running, what it is scanning, how many files it has
+read & what it has found, or how the last scan ended. From v0.0.4 it also says how many files
+were judged by fewer scanners than were asked for, which is why a scan that found nothing may
+have ended with status 3. The log, the event record & the report say which scanner was set aside.
+
+  Id                       The identifier of the scan, which also names its report & its log.
+  Phase                    running or finished.
+  Pid, ProcessStartTime    The process, & when the kernel says it started.
+  BootId                   The boot the scan began on.
+  Detached                 Whether it runs in the background.
+  Target, TargetEncoded    What is scanned, written as the report writes a path.
+  Scanners                 Which scanners run.
+  StartedAt, UpdatedAt     When it began, & when this was written.
+  Tally                    How many of each thing it has met so far.
+  StopReason               Why it stopped early. Empty where it did not.
+  LogFile, ReportPath      Where its log is, & where its report is once it has one.
+  ExitStatus               The status it ended with.
+
+A scan is running when its state says so, was written on this boot, names a process that exists
+& names when that process started. A process number alone is used again. A number & a start time
+both begin again when the server does. That is how the Engine knows a worker, with the boot added.
+
+A state that says running, of a process that is gone, was left by a scan that was killed.
+--app-scan-status says it ended without finishing & wrote no report. What it had read into Stage
+stays there, in a folder only root can open, until the next scan removes it.
+
+The lock on scan.lock is still what keeps two scans apart. The state is for whoever asks.
+
+A scan that cannot write its state as it begins does not begin, with error 50000, because it
+could be neither seen nor stopped. One that can no longer write it goes on & warns once, because
+what it finds is still logged, acted on & reported.
+
+From v0.0.3 a scan also writes to the event record, where the Event Core is ready. A scan that
+began, one that ended & one that could not start is each an event, & so is each file found
+infected or suspicious. The record is in the Events folder of the data location, which is root's
+alone. A scan does nothing differently where an event could not be kept, or where the Event Core
+is switched off or is not there, & its exit status is the same. ABOUT_EVENTS.txt describes the record.
+From v0.0.4 a scanner the scan set aside is an event as well.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Stopping A Scan--
+
+  sudo php protectCore.php --app-scan-stop [ID]
+
+From v0.0.2 --app-scan-stop writes the identifier of the scan that is running into scan.stop, in
+the Scans folder. ID is optional. Where one is given & a different scan is running, nothing is stopped.
+
+The scan stops itself. scanShouldStop() is asked between two files & between two runs of a
+scanner, & a scan obeys only its own identifier. So a file is never left half read, & this
+command interrupts no scanner. A scan that is inside a scanner stops when that scanner returns.
+
+A scan that was stopped ends as every scan does.
+
+  What it had judged is reported, & what it had quarantined stays quarantined.
+  What it had read & not yet had judged is counted as not read in full, & never as clean.
+  Its report, its log & its state say why it stopped.
+  It exits 3, or 1 where something had already been found.
+
+The command waits for 30 seconds at most. It exits 0 once no scan is running, & 1 where the scan
+is still inside a scanner, which it then names by its process.
+
+A SIGNAL TO END IS OBEYED THE SAME WAY, WHERE PHP CAN HANDLE ONE.
+TERM is what kill, a service manager & the Engine's terminateWorkerProcess() send. INT is Ctrl+C
+at a terminal. HUP is a terminal that went away. watchForScanSignals() has each noted while a scan
+runs, & scanShouldStop() obeys the first. Before v0.0.2 each ended a scan where it stood.
+
+  A signal the process was started ignoring is left ignored. So a scan started under nohup still
+  outlives its terminal.
+
+  A signal sent while a scanner runs is noted when that scanner returns, because PHP handles a
+  signal between two of its own instructions.
+
+  Ctrl+C reaches the scanner as well, because a terminal sends it to every process it started. The
+  scanner ends without a verdict, & what it was handed is counted as not read in full. Its
+  pipeline logs what it saw, which may be a warning or error 502, & the scan stops for the signal.
+  TERM sent to the scan alone ends no scanner.
+
+  KILL cannot be handled. It ends a scan where it stands, & the section above says what that leaves.
+
+PHP handles a signal through its pcntl extension. Without it a scan warns that a signal ends it
+where it stands, & runs as it always did. --app-scan-stop needs no signal & works either way.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--What A Scan Does Not Do--
+
+It does not watch. A scan runs when it is asked to & reads what is there then.
+
+It does not delete. A file is quarantined or reported.
+
+It does not cross a filesystem. Each mounted filesystem is scanned by naming it.
+
+It does not follow a link, & does not open anything that is not a plain file.
+
+It does not hand a scanner the name a file has. A scanner that knows a threat by the whole
+of its name sees the name with other characters made underscores, & may not know it.
+
+It does not keep one hostile file from spoiling the batch it is in. A file built to exploit
+a scanner could have that scanner say nothing of the rest of its batch. It can do nothing
+else, because the scanner is sandboxed, shown only that batch & can write only to Scratch.
+From v0.0.2 it is handed nothing else either, as a section above says.
+
+It does not see a change made within one second that keeps a file's size. What a file was
+is its device, inode, size & time of last change, & PHP reports that time in whole seconds.
+An account that changes its own file that way changes only what becomes of its own file.
+
+It does not run under a budget. No manager is asked whether the server has room for it. A scan in
+the background is not one of the Engine's tracked workers, so -k does not stop it. --app-scan-stop does.
+
+It does not interrupt a scanner. A scan that is asked to stop waits for the scanner that is running.
+
+It does not resume. A scan that was stopped or killed is run again from the beginning.
+
+It does not queue. A scan asked for while another runs is refused, & is not run later.
+
+It does not stop because a part of HRProtect is missing. It runs the scanners it was asked for.
+From v0.0.5 its report says what was watching, & a note says where coverage was not whole.
+
+It does not put a ceiling on a scanner as shipped. --Enable Per Conversion Limits-- is FALSE,
+because a ceiling on a command root runs has yet to be proven on a host with systemd.
+ENGINE_RECONCILIATION_HRPROTECT.txt says what is to be proven.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Where The Code Is--
+
+All of it is in protectCore.php, above the main logic.
+
+  applicationArgumentHandler()   Sanitizes what was typed & hands it to its command.
+  runScanCommand()               Runs --app-scan in the foreground.
+  startDetachedScan()            Runs --app-scan with --detach, by writing a job & starting a worker.
+  runScanWorker()                Takes the job a worker was started for & runs it.
+  performScan()                  Runs one scan, in the foreground or as a worker.
+  scanExitStatus()               Decides the exit status of a scan from what it counted.
+  noteScannerHealth()            Counts what a scanner left unfinished, & sets aside one that is not working.
+  probeScanner()                 Hands a scanner a file of HRProtect's own, to learn whether it is working.
+  gatherCoverage()               Says which parts were watching as a scan began, from v0.0.5.
+  runScanStatusCommand()         Runs --app-scan-status.
+  runScanStopCommand()           Runs --app-scan-stop.
+  resolveScanTarget()            Decides whether a path that was typed can be scanned.
+  examineScanTarget()            Decides whether a path that is already resolved can be scanned.
+  resolveScanners()              Decides which scanners run.
+  prepareScanFolders()           Gets the folders ready & takes the lock.
+  walkScanTarget()               Walks the tree.
+  stageFileForScan()             Copies one file into the batch.
+  judgeScanBatch()               Hands a batch to the judge.
+  judgeStagedSet()               Reaches a verdict for every file in a set.
+  recordScanFinding()            Records a file that is not clean & acts on it.
+  recordUnreadPath()             Records what could not be read.
+  writeScanReport()              Writes the report.
+  printScanSummary()             Prints what was found.
+  saveScanState()                Writes down what the scan has done so far.
+  noteScanProgress()             Has that written about every five seconds.
+  readScanState()                Reads it back, & decides whether that scan is running.
+  scanShouldStop()               Learns whether the scan was asked to stop or sent a signal to end.
+  watchForScanSignals()          Has a signal to end noted while a scan runs.
+  noteEvent()                    Hands an event to the Event Core, where there is one, from v0.0.3.
+  noteScanFailure()              Keeps the event of a scan that could not start, from v0.0.3.
+
+The scanners are the ClamAV & ScanCore pipelines, in Resources/Pipelines. Each returns a
+verdict on the path it is handed, & never changes a file.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------

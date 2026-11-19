@@ -1,0 +1,198 @@
+-----------------------------------------------------------------------------------
+COPYRIGHT INFORMATION ...
+HRProtect, Copyright on 11/16/2026 by Justin Grimes, www.github.com/zelon88
+
+LICENSE INFORMATION ...
+This project is protected by the GNU GPLv3 Open-Source license.
+https://www.gnu.org/licenses/gpl-3.0.html
+
+APPLICATION INFORMATION ...
+This application scans the files on a server for threats, reports what it finds & keeps what it is told to keep in a quarantine only root can open.
+
+FILE INFORMATION ...
+v0.0.1.
+This file contains a list of itemized changes made in each iteration of the application.
+
+HARDWARE REQUIREMENTS ...
+This application requires at least a Raspberry Pi Model B+ or greater.
+This application will run on just about any x86 or x64 computer.
+
+DEPENDENCY REQUIREMENTS ...
+The authoritative list of dependencies is Resources/Engine/depends.php & Resources/Contract/depends.php, the Engine's half & the application's, & nothing else. Run  php protectCore.php -v  to see what this installation has.
+
+<3 Open-Source
+-----------------------------------------------------------------------------------
+
+
+--------------------
+COMMIT 11/18/2026
+v0.0.6 - A file copied back out of the quarantine is held to the length of the file kept.
+
+-v0.0.6, on the HRProprietary Engine v4.2.5. No file of the Engine changed.
+-The Quarantine pipeline is v0.0.3, & the contract accepts that version & no other.
+-restoreQuarantinedFile() removes a copy that came out shorter than the file kept, & leaves the file in the quarantine.
+-A read that failed partway was taken for the end of the file, so a short copy was called put back & the kept file was removed.
+-A copy that comes out longer is the file with what was written to it since. It is put back, as before.
+-Four notices of the pipeline no longer end in a space where the reason that follows them is empty.
+-No setting changed. $RequiredConfigVersion stays v0.0.3.
+
+--------------------
+COMMIT 11/18/2026
+v0.0.5 - HRProtect says which of its parts are watching.
+
+-v0.0.5, on the HRProprietary Engine v4.2.5. No file of the Engine changed.
+-New --app-coverage. It lists every pipeline the contract accepts & the Event Core, where each stands & why. Root only.
+-A part is ready, off, detached, refused or unable. Coverage is whole where none is detached, refused or unable & one scanner is ready.
+-It exits 0 where coverage is whole, 1 where it is not & 2 where the parts were not listed. A value typed after it is refused.
+-New flag --probe. Each scanner is handed a file of HRProtect's own, under the lock of a scan, & every other pipeline is loaded. One that fails is unable.
+-With --probe it exits 3 where the lock was held & nothing else was found wanting.
+-The parts are listed under the four things HRProtect protects or serves, in new $ProtectionCategories & $PartCategories.
+-New gatherCoverage(), pipelineCoverageRow(), keptPipelineStanding(), unkeptPipelineStanding(), eventCoreCoverageRow(), loadCoverageRows(), probeCoverageRows(), coverageShortfall(), printCoverageParts() & runCoverageCommand().
+-A scan asks what is watching as it begins, without --probe. Its report holds Coverage, & a note says where coverage was not whole.
+-A scan refused the lock is told another scan is running or --app-coverage --probe is. It was told another scan was running.
+-Six new warnings documented. Two entries of ERROR_DESCRIPTIONS.txt named the commands & flags of v0.0.2, & no longer do.
+-New ABOUT_COVERAGE.txt.
+-ABOUT_COMMAND_LINE_ARGUMENTS.txt gains a section, DEVELOPMENT_NOTES.txt one & ABOUT_SCANNING.txt what a report holds.
+-ENGINE_RECONCILIATION_HRPROTECT.txt records that no file of the Engine changed, & three things the Engine assumes.
+
+--------------------
+COMMIT 11/18/2026
+v0.0.4 - A scanner that is not working is set aside by a scan.
+
+-v0.0.4, on the HRProprietary Engine v4.2.5. No file of the Engine changed.
+-A scanner that leaves 3 single files in a row unfinished is handed a file of HRProtect's own, by new probeScanner(). 3 is new $ScanBreakerLimit.
+-One that judges that file is working, & is asked again after twice as many. One that cannot is set aside for the rest of the scan, by new noteScannerHealth().
+-A scan that set a scanner aside goes on with the others, with a new warning. A scan that set its only scanner aside stops, with new error 50006.
+-A file judged after a scanner was set aside is counted as Partial & never as Clean. Such a scan exits 3 where it found nothing.
+-A scanner that finished nothing used to be run on every set, every half of it & every file.
+-Nothing that is scanned can set a scanner aside. Only the file of HRProtect's own can, & not while a scan is being stopped.
+-New scanExitStatus() decides the exit status of a scan. performScan() calls it.
+-New event scanner.setaside, medium where another scanner is left & high where none is.
+-A report holds SetAside, & its Tally holds Partial. The summary & --app-scan-status gain a line for it, & a scan says it where it says how it ended.
+-Four new warnings documented.
+-ABOUT_SCANNING.txt gains a section on it, ABOUT_EVENTS.txt the event & DEVELOPMENT_NOTES.txt the reasoning.
+
+--------------------
+COMMIT 11/18/2026
+v0.0.3 - What HRProtect does & finds is kept in an event record.
+
+-v0.0.3, on the HRProprietary Engine v4.2.5. No file of the Engine changed.
+-New Event Core, Resources/Cores/eventCore.php, v0.0.3. It is a Core of HRProtect's own, pinned by $RequiredEventCoreVersion & named in $EnginePinSources.
+-It is loaded by the kernel's verifyCoreComponent(), in a command that has an event to keep or to read. HRProtect runs the same without it.
+-New setting --Record Events--, TRUE as shipped. $ConfigVersion & $RequiredConfigVersion are v0.0.3, so an installation that keeps its config.php runs --config --repair before -fp.
+-New folder Events in the data location, with the root-only role. An event is one line of JSON in Events-<DAY>.jsonl, in UTC. No event is changed or removed.
+-A scan that began, ended or could not start is an event. So is each infected or suspicious file, & a quarantined file put back or removed.
+-An event names a file twice, made printable for a person & in base64 for a program.
+-A line of the record is read back only where the Event Core could have written it.
+-A scan does nothing differently where an event could not be kept. One warning says so for a command.
+-A scan enters neither the event record nor its own reports. Each holds names somebody else chose, & a scanner that knew one would have had the record quarantined.
+-New --app-events [DAYS] [SEVERITY] & --app-event ID. A value sanitize() changed is refused.
+--v reports the Event Core & the Events folder, & lists a record that is switched off.
+-New error 50005, the guard of a Core of HRProtect's own.
+-Two new warnings documented.
+-New ABOUT_EVENTS.txt.
+-ABOUT_COMPONENTS.txt gains HRProtect's part on a Core of an application's own. ABOUT_COMMAND_LINE_ARGUMENTS.txt gains two sections & DEVELOPMENT_NOTES.txt one.
+-ENGINE_RECONCILIATION_HRPROTECT.txt records that no file of the Engine changed, three things the Engine assumes & two more that could move into it.
+
+--------------------
+COMMIT 11/16/2026
+v0.0.2 - A scan runs in the background, is watched & is stopped, & a scanner is handed nothing of root's.
+
+-v0.0.2, on the HRProprietary Engine v4.2.5. Neither version changed.
+-Engine. New startApplicationWorker() in engine.php. It starts the entry point with one argument beginning --app & one value, through setsid -f, & does not wait. No manager is told.
+-Engine. openFileWithoutFollowing() in the kernel opens with e, so no command the process runs is handed the file. A sandboxed scanner was handed root's logfile & the lock of the scan.
+-The kernel & engine.php are v4.2.5 with these as they were without them. The maintainer holds the Engine at v4.2.5 until it has been reconciled.
+-The ClamAV & ScanCore pipelines give a scanner /dev/null to read from. At a terminal it was handed the terminal.
+-New --detach for --app-scan. It starts the scan as a worker & returns, & exits 0 where the scan began & 2 where it did not.
+-The worker is handed the name of a job & nothing else. What to scan is in the job, 0600, in the Scans folder.
+-A job is taken by removing it, so it is run once. One no worker took within 30 seconds is withdrawn.
+-New --app-scan-status. It says whether a scan is running & how far it is, or how the last one ended.
+-New --app-scan-stop [ID]. The scan stops itself between two files or two runs of a scanner, writes its report & exits 3. Nothing is signalled.
+-Every scan writes scan.state as it begins, about every five seconds & as it ends. One that cannot write it as it begins does not begin.
+-A scan is known by its process, by when that process started & by the boot.
+-A scan sent TERM, INT or HUP stops as one that was asked to, where PHP has pcntl. Each used to end a scan where it stood. A signal the process ignores stays ignored.
+-What a stopped scan had read & not had judged is counted as not read in full.
+-A scanner a signal ended with no verdict stops the scan for the signal. Error 50001 is not raised for it.
+-A scan in the background logs to HRProtect_Worker-<ID>. The contract sets $EnginePerWorkerLogFiles TRUE.
+-A report is named Scan-<ID>.json, & holds Id & Detached.
+-A flag is typed last. A command is not run with a value typed after -y or --detach, & exits 2.
+-New error 50004, for a scan that could not be started in the background. Error 50000 gains two causes.
+-Nine new warnings documented.
+-ABOUT_SCANNING.txt gains four sections, on what a scanner is handed, on a scan in the background, on what a scan writes down & on stopping one.
+-ENGINE_RECONCILIATION_HRPROTECT.txt records startApplicationWorker() as Change 8 & the closed handle as Change 9.
+
+--------------------
+COMMIT 11/16/2026
+v0.0.2 - The Engine is v4.2.5, & the kernel makes untrusted text printable.
+
+-v0.0.2, on the HRProprietary Engine v4.2.5.
+-Engine v4.2.5 is v4.2.4 with what v0.0.1 changed in it, & printableText().
+-The kernel, the Engine, the Setup Core & the Workflow Core are v4.2.5. Every other component of the Engine keeps its version, because it did not change.
+-Engine. New printableText() in the kernel. It shows every control character as a question mark, & strict also cuts text longer than 1000 bytes where a character ends.
+-Engine. printableWorkflowText() in the Workflow Core hands its work to printableText() & cuts nothing. What it returns did not change.
+-printablePath(), printableQuarantineText(), printableClamAVText() & printableScanCoreLine() are gone. What called each calls printableText().
+-The ClamAV, ScanCore & Quarantine pipelines are v0.0.2.
+-The pins of the kernel, the Engine, the Setup Core & the Workflow Core are v4.2.5.
+-No bootstrap script is pinned, because none ships. --build --pins exits 0.
+-No setting & no dependency changed. $RequiredConfigVersion, $RequiredDependsVersion & $RequiredSecretVersion stay v0.0.1, so config.php & the install secret are kept across the update.
+-ERROR_DESCRIPTIONS.txt documents the kernel's two warnings about an argument beginning --app.
+-A line HRProtect added to a document of the Engine's about a change to the Engine carries v4.2.5.
+-ABOUT_LOGGING.txt gains a section on text nobody vetted.
+-ENGINE_RECONCILIATION_HRPROTECT.txt records printableText() as Change 7, the version of every component, & how the Engine is taken to another application.
+
+--------------------
+COMMIT 11/16/2026
+v0.0.1 - A path is sanitized, & nothing is taken from a document of the Engine's.
+
+-v0.0.1.
+-Engine. New sanitizePath() in the kernel. It accepts a path whole or refuses it whole, & removes nothing.
+-It refuses a control character, what PHP would open as a stream, such as phar://, & a path longer than PHP opens. Strict also refuses a relative path & a part that is a dot, two dots or empty.
+-The path of --app-scan & the folder of --app-restore go through sanitizePath(). Nothing is read raw, & rule 21 has no exception.
+-applicationArgumentHandler() sanitizes the command & both values where they arrive. A command is not run with a value that was refused, & exits 2.
+-A command sanitize() would have to change is not a command. --app-scan.php is refused.
+-A folder to put a file back in that is refused is never taken to mean the folder the file came from.
+-ERROR_DESCRIPTIONS.txt is the Engine's, whole. All 325 entries, every block & the header are kept, & none is reworded.
+-HRProtect's guards are documented as HRProtect-2, HRProtect-34000 & HRProtect-35000, beside the reference application's.
+-protectCore.php is added to the FILE list of the seven entries of the Engine's that it raises.
+-Two new warnings documented, for a command & for a value that was refused.
+-An application adds to a document of the Engine's & takes nothing from it. Every line of every document the Engine distributes is kept.
+-Lines added to CODING_CONVENTIONS.txt & .md, ABOUT_COMMAND_LINE_ARGUMENTS.txt, ABOUT_ENGINE_CONTRACT.txt, ABOUT_MANAGED_LOCATIONS.txt, ABOUT_QUALITY_CONTROL.txt & DEVELOPMENT_NOTES.txt.
+-ABOUT_COMMAND_LINE_ARGUMENTS.txt documents the four --app commands.
+-DEVELOPMENT_NOTES.txt holds the reasoning behind every change to the Engine, the scan & the quarantine.
+-Engine. hrconvert2-doccheck.py's REFERENCE_NAMES & REFERENCE_LABELS gain what the whole catalogue cites.
+-ENGINE_RECONCILIATION_HRPROTECT.txt records sanitizePath() as Change 6, & lists every line added to a document of the Engine's.
+-No version stamp was changed.
+
+--------------------
+COMMIT 11/16/2026
+v0.0.1 - The first build. A scan, two scanners & a quarantine, on the HRProprietary Engine v4.2.4.
+
+-v0.0.1.
+-New application on the HRProprietary Engine v4.2.4. Entry point protectCore.php, slug hrprotect, data location /DATA/HRProtect.
+-Command line only. A web request is refused with status 403 & one sentence of plain text, & logged as a warning.
+-New --app-scan PATH [SCANNER], root only. SCANNER is a scanner's name or all. Exit status 0 clean, 1 found, 2 not run, 3 not all read.
+-A scan copies each file into the Scans folder as root & hands the scanners the copies. No scanner is shown a file where it lives.
+-A batch that is not clean is halved until each file is judged alone. Nothing a scanner prints is read to learn which file it meant.
+-The walk enters each folder by enterFolderWithoutFollowing(). It follows no link, opens nothing but a plain file, crosses no filesystem & never enters the quarantine.
+-A filesystem the kernel fills is refused as a path to scan, by its kind.
+-One scan at a time, by a lock in the Scans folder.
+-A finding is logged as a warning & printed as it is made. A report is written to the Reports folder as JSON, 0600.
+-New Quarantine pipeline, kind file, v0.0.1. Operations quarantine, list, read, restore & purge. It is handed its folder & reads no setting.
+-A file with one name is moved by a hard link & the removal of its name. One with more names, or on another filesystem, is copied.
+-A quarantined file is root's & 0600. Its owner, group, mode, size, time & SHA-256 are in a record beside it.
+-New --app-quarantine [ID], --app-restore ID [FOLDER] & --app-purge ID, root only. Purge asks first, & -y answers in advance.
+-ClamAV & ScanCore pipelines taken from HRConvert2 v4.2.3 & made HRProtect's own, at v0.0.1. Each reads its settings through applicationSetting() & returns a verdict for every path.
+-The ScanCore pipeline hands ScanCore each switch on its own. Joined as -rv, ScanCore matched none & did not recurse.
+-ScanCore v1.9 is bundled.
+-New settings --Infected File Action--, --Suspicious File Action--, --Maximum Scan Findings--, --Scan Batch Files--, --Scan Batch Size-- & --Write Scan Reports--, & the four of ScanCore's.
+-The Engine's --Enhanced Logging Verbosity--, --Enable Resource Awareness--, --Enable Per Conversion Limits-- & its three workflow settings are FALSE as shipped.
+-New errors 50000 through 50003. 50000 through 50999 are reserved for HRProtect.
+-ERROR_DESCRIPTIONS.txt adopted from the Engine's. 133 entries kept, 192 left out, 4 reworded, & HRProtect's own added.
+-New -v section Protection. New help for the four commands & the exit status of a scan.
+-Engine. runApplicationArgument() exits with what the handler returns, & reads the second target after an = form from the right place.
+-Engine. New enterFolderWithoutFollowing() in the kernel.
+-Engine. provisionAndMigrateDataRoot() makes the folders an application declares directly below the data location, & no longer names them as not belonging.
+-Engine. The four protection pages under Resources/Kernel & Resources/Engine name no application & redirect nowhere.
+-Engine. hrconvert2-doccheck.py gains REFERENCE_NAMES & REFERENCE_LABELS, for what the Engine's documents cite from the reference application.
+-No version stamp of the Engine was changed.
+-New ABOUT_SCANNING.txt, ABOUT_QUARANTINE.txt & ENGINE_RECONCILIATION_HRPROTECT.txt.

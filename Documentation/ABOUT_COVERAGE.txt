@@ -1,0 +1,269 @@
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+COPYRIGHT INFORMATION ...
+HRProtect, Copyright on 11/16/2026 by Justin Grimes, www.github.com/zelon88
+
+LICENSE INFORMATION ...
+This project is protected by the GNU GPLv3 Open-Source license.
+https://www.gnu.org/licenses/gpl-3.0.html
+
+APPLICATION INFORMATION ...
+This application scans the files on a server for threats, reports what it finds & keeps what it is told to keep in a quarantine only root can open.
+
+FILE INFORMATION ...
+v0.0.5.
+This plain text file describes how HRProtect says which of its parts are watching & which are not, & how it learns where each part stands.
+
+HARDWARE REQUIREMENTS ...
+This application requires at least a Raspberry Pi Model B+ or greater.
+This application will run on just about any x86 or x64 computer.
+
+DEPENDENCY REQUIREMENTS ...
+Coverage needs nothing of its own. Run  sudo php protectCore.php --app-coverage  to see where each part of this installation stands.
+
+<3 Open-Source
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About Coverage--
+
+A PART THAT IS NOT WATCHING IS NAMED, & SO IS THE REASON.
+
+HRProtect is made of parts that can be taken out. A scanner pipeline can be removed, a Core can be switched off, & HRProtect goes on with what is left.
+That is what the Engine is for. It also means an installation can be doing less than its administrator believes, & say nothing.
+A scan with a scanner missing still scans. A record that is switched off still lets every command run.
+
+Coverage is the answer to one question. Which parts of HRProtect are watching this server now, & which are not?
+
+  sudo php protectCore.php --app-coverage
+
+From v0.0.5. It lists every part, where each stands & why, & exits with a status a script can read.
+It changes nothing & runs no scanner. With --probe it also tries each part, which a later section describes.
+
+It is root's alone, as every command of HRProtect is.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--What An Operator Types--
+
+  sudo php protectCore.php --app-coverage
+  sudo php protectCore.php --app-coverage --probe
+
+--app-coverage takes no value, & one that is typed is refused. --probe is a flag & is typed last.
+
+What is printed, as HRProtect is shipped, on a server that has ClamAV:
+
+  What is watching, as HRProtect 0.0.6 stands on this server.
+
+    This machine
+      ScanCore        scanner   ready     0.0.2     It is the default scanner.
+      ClamAV          scanner   off       0.0.2     It is not the default scanner, so a scan runs it only where it is named, or with all.
+      Quarantine      file      ready     0.0.3     A file a scan finds infected is quarantined.
+
+    The blue team
+      Event Core      core      ready     0.0.3     What is done & found is recorded.
+
+  Every part that is switched on is ready.
+
+    php protectCore.php --app-coverage --probe    Also hands each scanner a file to judge, & loads every other pipeline.
+
+Each line is a part, its kind, where it stands, the version it reports & a note. A part that reports no version shows a dash.
+What else there is to say, such as that no scanner is ready, is printed below the parts. The last line is left out where --probe was typed.
+
+The exit status says what was found, for a script.
+
+  0     Coverage is whole. Every part that is switched on is ready, & one scanner at least is ready.
+  1     Coverage is not whole. A part is detached, refused or unable, or no scanner is ready, or the scan folder could not be used.
+  2     The parts were not listed.
+  3     Nothing was found wanting, & --probe handed no scanner a file, because the scan folder was in use.
+
+Coverage that is not whole is also a warning in the log, which names each part that is not ready. So is a status of 2, & so is a status of 3.
+A status of 2 means the Pipeline Core is not loaded, or the contract accepts no pipeline, or a value was typed.
+php protectCore.php -v  says which of the first two it is.
+A status of 3 is only ever given with --probe. It means a scan was running, or another  --app-coverage --probe  was. Run it again when that has ended.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--The Four Things HRProtect Protects Or Serves--
+
+Every part works for one of four things, & coverage lists the parts under them, in this order.
+
+  1     This machine      Whatever machine HRProtect is installed on, as a machine: the files on it.
+  2     This server       The services this machine offers to others.
+  3     This network      The machines around this one.
+  4     The blue team     The people who defend all three, & what they need to see.
+
+A part HRProtect has not placed is listed last, under Not placed. A pipeline an administrator adds to the contract is one.
+
+As of v0.0.5 every part works for the first or the fourth.
+
+  ScanCore, ClamAV      1     Each judges the files of this machine.
+  Quarantine            1     It keeps what a scan was told to keep.
+  Event Core            4     It keeps the record a defender reads.
+
+Nothing is listed under This server or This network, because nothing of HRProtect watches either yet. A thing that has no line is not being watched.
+
+An event has a category as well, which is the thing the event is about. A part's category is the thing the part works for.
+The Event Core is of the fourth, & the events it keeps of a scan are of the first.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Where A Part Stands--
+
+A part is a pipeline the contract accepts, in $EngineAcceptedPipelines, or the Event Core. Each stands in one of five places.
+
+  ready       It is installed, it is the version that is pinned & it is switched on.
+  off         Nothing asks for it as config.php stands. Somebody switched it off, or never switched it on.
+  detached    It is not installed.
+  refused     It is installed, & it is not the version that is pinned, or what it declares was refused.
+  unable      It is installed, pinned & switched on, & it cannot do its work.
+
+Off is not a fault, & coverage is whole with a part off. Detached, refused & unable are each a part that is expected & is not watching.
+
+How each is learned, without --probe. Nothing is run, & no pipeline's code is loaded.
+
+  A pipeline      The Engine verifies every pipeline the contract accepts as it starts, & keeps the ones it accepts.
+                  One it kept is installed & pinned. Its tools are looked for where a scan would find them, & none is started.
+                  One it did not keep has its version read again, by the kernel's readComponentVersion(), which executes nothing.
+                  No pipelineConfig.php is detached. No version, or another version, is refused.
+                  The pinned version with declarations the Engine refused is refused too, & the log says why.
+  A scanner       It is switched on where it is --Default Virus Scanner--, or where that setting is all.
+                  One that is not is off, whether or not its tools are installed, because a scan that names no scanner does not run it.
+                  One that is switched on without its tools is unable.
+                  One whose scanner another pipeline provides is off, because the Engine runs the first pipeline that provides a scanner.
+  Quarantine      It is switched on where --Infected File Action-- or --Suspicious File Action-- is quarantine.
+                  Where neither is, it is off, because nothing is sent to it.
+  Event Core      It is asked as every command that keeps or reads an event asks it, through loadEventCore().
+                  --Record Events-- FALSE is off. No file is detached. Another version, or a file that could not be loaded, is refused.
+                  A folder for the record that is not root's alone is unable.
+
+A pipeline that is not installed is detached even where config.php asks nothing of it.
+The Event Core is off where the record is switched off, installed or not.
+The two differ because the Engine does. It looks for every pipeline the contract accepts each time it starts, & warns of one it does not find.
+Nothing looks for the Event Core while the record is switched off.
+A pipeline an administrator means to do without is taken out of $EngineAcceptedPipelines in Resources/Contract/app-engine-config.php. It is then no part.
+
+A tool that is installed & too old is believed without --probe, because only running it could say.
+Asking the Event Core loads it where it is ready, & makes the Events folder where there is none, as  --app-events  does.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--What Whole Means--
+
+Coverage is whole where all of these are so.
+
+  No part is detached, refused or unable.
+  One scanner at least is ready, so a scan that names no scanner has one to run.
+  With --probe, the scan folder could be used, so every scanner that could be asked was handed the file.
+
+Where no scanner is ready a note says what --Default Virus Scanner-- is, because that setting is usually why.
+A name no scanner goes by leaves every scanner off, & a scan that names none then does not start.
+
+With --probe there is one thing that is no fault & still leaves the question open. The scan folder is in use, by a scan or by another  --app-coverage --probe .
+No scanner is then asked, a note says so, & coverage is whole or not by what was looked at. Where it is whole the command exits with status 3 & not 0,
+because whether each scanner can judge a file was the question, & it was not answered.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Trying Each Part--
+
+  sudo php protectCore.php --app-coverage --probe
+
+A part can be installed, pinned, switched on & still do nothing. ClamAV with no signature database is one. A tool that is too old is another.
+So is a quarantine whose code is gone, which the Engine keeps, because it loads a pipeline's code only when something is sent to it.
+None of these can be told by looking. --probe tries each part as far as trying it changes nothing.
+
+A scanner is handed a file of HRProtect's own, once.
+
+  The file           It is the one a scan hands a scanner that keeps leaving files unfinished. It is named hrprotect-scanner-check.txt, holds one sentence,
+                     is made in the Stage folder of the Scans folder, which is root's alone, & is removed again.
+                     ABOUT_SCANNING.txt describes it, under A Scanner That Is Not Working.
+  Which scanners     Every scanner that is ready or off, & that a scan naming it would run.
+                     A scanner whose tools are not installed could be run by no scan, & is not asked. Its note already says so.
+  Judged             A scanner that calls the file clean, suspicious or infected has judged it. It keeps its place, & its note says it judged the file.
+                     Where it called the file anything but clean the note says what, because the file is harmless & the scanner is mistaken about it.
+  Not judged         A scanner that leaves the file unfinished, or says nothing of it, is unable, whatever it was before.
+                     A scan would find the same & set it aside. Its own pipeline says why in the log, just above.
+  Not handed over    Where the file could not be made, a note says so, the scanner keeps its place & coverage is not whole.
+
+Every other pipeline has its code loaded, as its first use would load it. As of v0.0.5 that is the quarantine.
+
+  Loaded             Its note says its code loads. Nothing of it is run. No file is quarantined, & nothing is written.
+  Not loaded         It is unable, whatever it was before, & the log says why. The usual reason is that its pipeline.php is gone.
+                     Without this the first sign would be a scan that found a file & could not quarantine it, which is error 50002.
+
+A part that is off is tried as one that is ready is, because one line of config.php switches it on.
+
+The scanners are handed their file under the lock that keeps two scans apart, because a scanner is handed a file from the scan folder & writes into it.
+
+  A scan started while it runs is refused, & is told that another scan is running or that this is. It takes as long as each scanner takes to start,
+  which for ClamAV is the time its signature database takes to load. The scan can be started again in a moment.
+  While the lock is held by something else no scanner is asked. A note says so, & the last section said what the command then exits with.
+  Where the scan folders cannot be made ready no scanner is asked, the note says why, & coverage is not whole, because a scan could not start either.
+
+What the scanners were handed & what they wrote is taken away again, as a scan takes it away.
+
+--probe finds a scanner that finishes nothing. It does not find a scanner that finishes every file & knows nothing, such as one whose signatures are years old.
+That would take a file every scanner is known to find, & HRProtect makes no such file.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--What A Scan Keeps--
+
+Every scan asks what is watching as it begins, without --probe, & keeps the answer for its report. A report holds it under Coverage.
+
+  Whole     Whether coverage was whole as the scan began.
+  Parts     A row for each part: Part, Kind, Category, State, Version & Note.
+  Notes     What else was said, such as that no scanner was ready.
+
+So a report says what a scan found & what was watching when it looked.
+A scan that found nothing with a scanner detached is a different thing from one that found nothing with every part ready, & the report tells them apart.
+
+Where coverage was not whole the scan also says so in a note, which is printed with what it found & is in the Notes of the report.
+
+  Not every part of HRProtect was watching as this scan began. ClamAV is detached. Run  --app-coverage  to see each part.
+
+A scan does nothing else differently because of what it learns. It runs the scanners it was asked for, & its exit status says what it found.
+Where the parts could not be listed the scan goes on, a warning says so, & the report holds no parts & the reason.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--What Coverage Does Not Do--
+
+It does not say how a folder stands. The quarantine, the reports & the scan folder are each root's alone or a scan does not start.  -v  says how each stands.
+--probe finds a scan folder that cannot be made ready, because it makes it ready as a scan does.
+The folder of the event record is the Event Core's to check, & it is checked.
+
+It does not say how old a scanner's signatures are, or whether a scanner knows anything. --probe says whether a scanner can judge a file.
+
+It does not try the quarantine by quarantining anything. --probe loads its code, & that is as far as trying it changes nothing.
+
+It keeps no event. Nothing is recorded when a part stops watching, unless a scan meets it, & nothing asks on a schedule.
+
+It does not repair anything.  --setup --check-depends  says what each tool needs,  -fp  gives each folder back to root, &  --config  changes a setting.
+
+It lists only the parts HRProtect has. It says nothing of what HRProtect does not watch at all, which as of v0.0.5 is everything but files.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Where The Code Is--
+
+All of it is in protectCore.php, above the main logic.
+
+  runCoverageCommand()       Runs --app-coverage & decides the exit status.
+  printCoverageParts()       Prints the parts, under the four things.
+  gatherCoverage()           Lists the parts, has each tried where that was asked, & says whether coverage is whole.
+  pipelineCoverageRow()      Says where one pipeline the contract accepts stands, without running anything.
+  keptPipelineStanding()     Says where a pipeline the Engine kept stands, & whether the Engine kept it.
+  unkeptPipelineStanding()   Says whether a pipeline the Engine did not keep is not installed or was refused.
+  eventCoreCoverageRow()     Says where the Event Core stands.
+  loadCoverageRows()         Loads the code of every pipeline that is no scanner, for --probe.
+  probeCoverageRows()        Hands every scanner that could be run a file, for --probe, under the lock that keeps two scans apart.
+  coverageShortfall()        Names every part that is expected & is not watching, in one sentence. It alone says which states those are.
+  probeScanner()             Makes the file, hands it to one scanner & removes it. A scan uses it too, from v0.0.4.
+  prepareScanFolders()       Takes the lock & makes the scan folder ready, for a scan & for --probe.
+  performScan()              Asks gatherCoverage() as a scan begins, keeps the answer for the report & says in a note where it was not whole.
+  verifyGlobals()            Sets $ProtectionCategories & $PartCategories, the four things & which part works for which.
+
+The Engine's getAcceptedPipelines(), pipelineToolsAreInstalled(), scannerPipelineFolder(), scannerIsInstalled() & loadPipelineCore(),
+& the kernel's readComponentVersion(), are what a row is learned from. No file of the Engine was changed for coverage.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
