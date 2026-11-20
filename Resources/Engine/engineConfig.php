@@ -8,7 +8,7 @@
 // / https://www.gnu.org/licenses/gpl-3.0.html
 // /
 // / File Information ...
-// / v4.2.4.
+// / v4.2.5.
 // / This file configures the Engine for the application that bundles it.
 // /
 // / This file is NOT the administrator's configuration & is not edited by a user.
@@ -50,7 +50,7 @@ if (!isset($CoreLoaded) or $CoreLoaded !== TRUE) die('ERROR!!! Engine-35000, The
 // / The version of this configuration. Matched as a MINIMUM by the Engine, the same way
 // / an application matches its own configuration. A newer file carrying every required
 // / setting is fine, because a setting this Engine does not know is simply not read.
-$EngineConfigVersion = 'v4.2.4';
+$EngineConfigVersion = 'v4.2.5';
 // / -----------------------------------------------------------------------------------
 
 
@@ -459,6 +459,34 @@ $EnginePolicyChecks = array();
 // /   The named function accepts nothing & returns whether a logfile is in use & its path.
 // /   Leave it empty & a manager keeps the logfile it started with.
 $EngineLogProvider = '';
+
+// /  --Engine Timer Provider--
+// /   The name of a function that returns the commands of this application's own that systemd runs
+// /   on a schedule, from v4.2.5. The Setup Core writes a service & a timer for each, as it does for the
+// /   Environment Manager, & knows nothing about what a command does, because a timer is data.
+// /   The function accepts nothing & returns the timers, each keyed by a name. The units are called
+// /   after the application's slug & that name, as <slug>-<name>.service & <slug>-<name>.timer.
+// /   A name is lower case letters, digits & dashes, begins with a letter, is 32 characters at most,
+// /   & is neither environment nor listener, which are the Engine's own.
+// /   Each timer is a list keyed by name.
+// /     Description   What the units are called, after the application's name. Letters, digits, spaces & , . & -
+// /     Argument      The one argument the application is run with, which begins --app-
+// /     Calendar      When it runs, as systemd writes a calendar, such as daily, hourly or Mon *-*-* 02:30:00
+// /                   One systemd cannot read falls back to daily, with a warning.
+// /     Document      Optional. The name of a file in Documentation that the units point a reader to.
+// /     Reach         confined, for what the Environment Manager's own unit is confined by, or host, for a
+// /                   command that must see the whole server. A host unit hides nothing from its command &
+// /                   takes nothing from it, so its command is as able as root at a terminal.
+// /     Success       Optional. Exit statuses from 1 to 255, eight at most, that mean the command did its
+// /                   work, as 0 does. systemd calls every other status a failure.
+// /   A timer with a field that is not fit to be written into a unit root runs is refused whole, with a warning.
+// /   An application asks for sixteen timers at most.
+// /   --setup --install-service & --setup --install-complete write the units, & nothing enables a timer.
+// /   An administrator enables each with systemctl, & -fp writes again whichever are installed.
+// /   The Engine's applicationTimerState() says where a timer stands with systemd, for an application that reports it.
+// /   A name that is declared & not defined is a warning.
+// /   Leave it empty & the application puts nothing on a schedule.
+$EngineTimerProvider = '';
 
 // /  --Engine Accepted Pipelines--
 // /   Which pipeline folders under Resources/Pipelines this application accepts, each

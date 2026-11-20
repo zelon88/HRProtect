@@ -2318,6 +2318,377 @@ function installEnvironmentTimer($enableTimer) {
   purgeSensitiveMemory($EnableMemoryProtection, $timerSystemdUsable, $timerSystemdReason, $servicePath, $timerPath, $serviceContents, $timerContents, $existingService, $existingTimer, $commandOutput, $commandExitCode, $enableTimer);
   return array($TimerWasInstalled, $TimerStatus); }
 // / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to say whether systemd reads a string as a calendar, from v4.2.5.
+// / Accepts the string. Returns TRUE when it does.
+// / A calendar is written into a unit root runs, on a line of its own, so it is held to the
+// / characters a calendar is made of before anything is asked about it. A line break in it
+// / would be a directive of the unit, & a percent sign is where systemd begins a name of its own.
+// / Where systemd-analyze is installed it is then asked, because only systemd knows what it
+// / reads. Where it is not, the characters are all that is known, & they are believed.
+function applicationCalendarIsReadable($calendarText) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $CalendarIsReadable = FALSE;
+  $analyzeBinary = '';
+  $commandOutput = array();
+  $commandExitCode = 1;
+  if (is_string($calendarText) && preg_match('/^[A-Za-z0-9*][A-Za-z0-9 :*,.\/~_-]{0,63}$/D', $calendarText) === 1) {
+    $CalendarIsReadable = TRUE;
+    $analyzeBinary = locateDependency('systemd-analyze');
+    if ($analyzeBinary !== '') {
+      // / This runs unsandboxed & convention 22 requires that to be said.
+      // / It asks the host's own systemd what it reads, which nothing in a namespace could answer.
+      // / It reads no file & changes nothing, & the one value it is handed is held to the characters above & escaped.
+      exec(escapeshellarg($analyzeBinary).' calendar '.escapeshellarg($calendarText).' 2>&1', $commandOutput, $commandExitCode);
+      $CalendarIsReadable = ($commandExitCode === 0); } }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $analyzeBinary, $commandOutput, $commandExitCode, $calendarText);
+  return $CalendarIsReadable; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to hold one timer an application asks for to what a unit root runs may be made of, from v4.2.5.
+// / Accepts the name of the timer & its record, in that order.
+// / Returns whether the timer is accepted, the record as it will be written & what an
+// / administrator should be told, in that order. What is told is a warning in the log as well.
+// /
+// / --Engine Timer Provider-- in engineConfig.php says what each field is.
+// / Every field ends up in a unit, so each is held to the characters it may have, & nothing is made fit.
+// / A timer with a field that is refused is refused whole, because a unit written from half of
+// / what was asked would run something nobody asked for.
+// / The calendar is the one field an administrator's configuration usually supplies. One
+// / systemd cannot read falls back to daily, & that is said, so a mistyped setting still leaves
+// / the command on a schedule. The fallback is a local, so no configuration can replace it.
+function examineApplicationTimer($timerKey, $timerRecord) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $TimerIsAccepted = FALSE;
+  $AcceptedRecord = array();
+  $TimerNotice = '';
+  $defaultCalendar = 'daily';
+  $shownKey = $calendarText = $documentName = $refusalReason = '';
+  $successReason = 'its Success is not a list of exit statuses from 1 to 255, eight at most';
+  $successStatuses = array();
+  $successStatus = 0;
+  $shownKey = printableText(is_scalar($timerKey) ? (string)$timerKey : '', TRUE);
+  if (!applicationTimerNameIsValid($timerKey)) $refusalReason = 'its name is not one a timer of an application may have';
+  else if (!is_array($timerRecord)) $refusalReason = 'what it was given is no record';
+  else if (!isset($timerRecord['Description']) or !is_string($timerRecord['Description']) or preg_match('/^[A-Za-z0-9][A-Za-z0-9 ,.&-]{0,79}$/D', $timerRecord['Description']) !== 1) $refusalReason = 'its Description is not one a unit may carry';
+  else if (!isset($timerRecord['Argument']) or !is_string($timerRecord['Argument']) or preg_match('/^--app-[a-z0-9][a-z0-9-]{0,47}$/D', $timerRecord['Argument']) !== 1) $refusalReason = 'its Argument is not one argument beginning --app-';
+  else if (isset($timerRecord['Document']) && (!is_string($timerRecord['Document']) or ($timerRecord['Document'] !== '' && preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/D', $timerRecord['Document']) !== 1))) $refusalReason = 'its Document is not the name of a file';
+  else if (!isset($timerRecord['Reach']) or !in_array($timerRecord['Reach'], array('confined', 'host'), TRUE)) $refusalReason = 'its Reach is neither confined nor host';
+  else if (isset($timerRecord['Success']) && (!is_array($timerRecord['Success']) or count($timerRecord['Success']) > 8)) $refusalReason = $successReason;
+  else {
+    $TimerIsAccepted = TRUE;
+    if (isset($timerRecord['Success'])) foreach ($timerRecord['Success'] as $successStatus) {
+      if (!is_int($successStatus) or $successStatus < 1 or $successStatus > 255) $TimerIsAccepted = FALSE;
+      else if (!in_array($successStatus, $successStatuses, TRUE)) $successStatuses[] = $successStatus; }
+    if (!$TimerIsAccepted) $refusalReason = $successReason;
+    else {
+      sort($successStatuses);
+      $calendarText = (isset($timerRecord['Calendar']) && is_string($timerRecord['Calendar'])) ? trim($timerRecord['Calendar']) : '';
+      $documentName = isset($timerRecord['Document']) ? $timerRecord['Document'] : '';
+      if (!applicationCalendarIsReadable($calendarText)) {
+        $TimerNotice = 'The calendar of the timer '.$shownKey.', '.($calendarText === '' ? 'which is empty' : printableText($calendarText, TRUE)).', is not one systemd reads, so the timer runs '.$defaultCalendar.'.';
+        warningEntry($TimerNotice);
+        $calendarText = $defaultCalendar; }
+      $AcceptedRecord = array('Description' => $timerRecord['Description'], 'Argument' => $timerRecord['Argument'], 'Calendar' => $calendarText, 'Document' => $documentName, 'Reach' => $timerRecord['Reach'], 'Success' => $successStatuses); } }
+  if (!$TimerIsAccepted) {
+    $TimerNotice = 'The timer '.$shownKey.' was refused, because '.$refusalReason.'.';
+    warningEntry($TimerNotice); }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $AcceptedRecord is not purged, because it is a return value.
+  purgeSensitiveMemory($EnableMemoryProtection, $defaultCalendar, $shownKey, $calendarText, $documentName, $refusalReason, $successReason, $successStatuses, $successStatus, $timerKey, $timerRecord);
+  return array($TimerIsAccepted, $AcceptedRecord, $TimerNotice); }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to read the timers the application asks for, & to refuse each that is not fit to be a unit root runs, from v4.2.5.
+// / Accepts nothing. Returns whether the application names a provider, the timers that were
+// / accepted, each keyed by its name, & what an administrator should be told, in that order.
+// /
+// / The application names the provider in --Engine Timer Provider--. One that names none has
+// / no timers, & nothing is said.
+// / A provider that is named & not defined, or that answers with no list, is a warning, as a
+// / sandbox provider that is not defined is. An application asks for sixteen timers at most.
+// / examineApplicationTimer() holds each record to what a unit may be made of. What it says
+// / of a timer it has logged as a warning, & it is handed back so the command that asked can print it.
+function readApplicationTimers() {
+  // / Set variables.
+  global $EngineTimerProvider, $EnableMemoryProtection;
+  $ProviderIsNamed = $timerIsAccepted = FALSE;
+  $ApplicationTimers = $TimerNotices = $providedTimers = $timerRecord = $acceptedRecord = array();
+  $providerName = $timerNotice = $timerKey = $missingNotice = $shapeNotice = $countNotice = '';
+  $timersExamined = 0;
+  $providerName = (isset($EngineTimerProvider) && is_string($EngineTimerProvider)) ? trim($EngineTimerProvider) : '';
+  $ProviderIsNamed = ($providerName !== '');
+  if ($ProviderIsNamed && !function_exists($providerName)) {
+    $missingNotice = 'A timer provider named '.printableText($providerName, TRUE).' was declared & does not exist. The application puts nothing on a schedule.';
+    warningEntry($missingNotice);
+    $TimerNotices[] = $missingNotice; }
+  else if ($ProviderIsNamed) {
+    $providedTimers = $providerName();
+    if (!is_array($providedTimers)) {
+      $shapeNotice = 'The timer provider named '.printableText($providerName, TRUE).' answered with no list. The application puts nothing on a schedule.';
+      warningEntry($shapeNotice);
+      $TimerNotices[] = $shapeNotice; }
+    else foreach ($providedTimers as $timerKey => $timerRecord) {
+      if ($timersExamined >= 16) {
+        $countNotice = 'An application asks for sixteen timers at most, so every one after the sixteenth was refused.';
+        warningEntry($countNotice);
+        $TimerNotices[] = $countNotice;
+        break; }
+      $timersExamined++;
+      list ($timerIsAccepted, $acceptedRecord, $timerNotice) = examineApplicationTimer($timerKey, $timerRecord);
+      if ($timerIsAccepted === TRUE) $ApplicationTimers[(string)$timerKey] = $acceptedRecord;
+      if ((string)$timerNotice !== '') $TimerNotices[] = (string)$timerNotice; } }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $ApplicationTimers & $TimerNotices are not purged, because they are return values.
+  purgeSensitiveMemory($EnableMemoryProtection, $timerIsAccepted, $providedTimers, $timerRecord, $acceptedRecord, $providerName, $timerNotice, $timerKey, $missingNotice, $shapeNotice, $countNotice, $timersExamined);
+  return array($ProviderIsNamed, $ApplicationTimers, $TimerNotices); }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to build the service & the timer for one command of an application's, from v4.2.5.
+// / Accepts the name of the timer & its record as readApplicationTimers() accepted it, in that order.
+// / Returns whether the two were built, the service text, the timer text & why they were not built, in that order.
+// /
+// / TWO units, as the Environment Manager has, because systemd separates what runs from when
+// / it runs. The service is Type=oneshot & is never enabled on its own. The timer is what an
+// / administrator enables, & it is the only thing that starts the service.
+// / The service runs the installed copy, which serviceEntryFolder() names, as root, with the
+// / one argument the record holds. Nothing else of the record reaches the line that is run.
+// / A unit splits that line at a space & reads a percent sign & a dollar sign as its own, so a
+// / path to PHP or to the application that holds anything but letters, digits, dots, dashes,
+// / underscores & slashes is not written into one. Nothing is built then, & the reason is a warning & is handed back.
+// / A unit of the confined reach is given what the Environment Manager's own unit is given.
+// / A unit of the host reach is given nothing & has nothing taken from it, because its command
+// / must see the whole server, & a directive that hides a folder would have it call that folder clean.
+// / The start of a unit is given no limit, so a command runs for as long as its work takes, which a scan of a server does.
+// / A command an application puts on a schedule must therefore end itself.
+// / Neither text names a version, so a release that changes neither leaves both as they are.
+// / The name is asked about again here, because it is written into both, & nothing is built for one that is refused.
+function generateApplicationTimer($timerKey, $timerRecord) {
+  // / Set variables.
+  global $DirSep, $EnableMemoryProtection;
+  $UnitsWereBuilt = FALSE;
+  $ServiceContents = $TimerContents = $BuildNotice = '';
+  $entryFolder = $corePath = $phpBinary = $unitName = $documentationLine = $successLine = $reachLines = $buildReason = '';
+  $entryFolder = serviceEntryFolder();
+  $corePath = $entryFolder.$DirSep.engineApplicationEntryPoint();
+  $phpBinary = locateDependency('php');
+  if ($phpBinary === '') $phpBinary = (string)PHP_BINARY;
+  $unitName = engineApplicationSlug().'-'.(is_string($timerKey) ? $timerKey : '');
+  if (!applicationTimerNameIsValid($timerKey)) $buildReason = 'its name is not one a timer of an application may have';
+  else if (!is_array($timerRecord) or !isset($timerRecord['Description'], $timerRecord['Argument'], $timerRecord['Calendar'], $timerRecord['Document'], $timerRecord['Reach'], $timerRecord['Success']) or !is_array($timerRecord['Success'])) $buildReason = 'its record is not whole';
+  else if (preg_match('/^\/[A-Za-z0-9_.\/-]+$/D', $phpBinary) !== 1) $buildReason = 'the path to PHP, '.printableText($phpBinary, TRUE).', holds something a unit cannot carry';
+  else if (preg_match('/^\/[A-Za-z0-9_.\/-]+$/D', $corePath) !== 1) $buildReason = 'the path to the application, '.printableText($corePath, TRUE).', holds something a unit cannot carry';
+  else {
+    $UnitsWereBuilt = TRUE;
+    if ($timerRecord['Document'] !== '') $documentationLine = 'Documentation=file:'.$entryFolder.$DirSep.'Documentation'.$DirSep.$timerRecord['Document'].PHP_EOL;
+    if (count($timerRecord['Success']) > 0) $successLine = '# / Each of these exit statuses means the command did its work, as 0 does.'.PHP_EOL
+      .'SuccessExitStatus='.implode(' ', array_map('intval', $timerRecord['Success'])).PHP_EOL;
+    if ($timerRecord['Reach'] === 'confined') $reachLines = '# / A root process is confined, as the Environment Manager\'s is.'.PHP_EOL
+      .'NoNewPrivileges=yes'.PHP_EOL
+      .'PrivateTmp=yes'.PHP_EOL
+      .'ProtectHome=yes'.PHP_EOL
+      .'RestrictSUIDSGID=yes'.PHP_EOL;
+    else $reachLines = '# / This command reaches the whole host, as its application asked. Nothing is hidden'.PHP_EOL
+      .'# / from it & nothing is taken from it, so it runs as it does for root at a terminal.'.PHP_EOL;
+    $ServiceContents = '# / -----------------------------------------------------------------------------------'.PHP_EOL
+      .'# / '.engineApplicationName().' '.$timerRecord['Description'].'. Written by --setup --install-service.'.PHP_EOL
+      .'# / Do not edit this by hand. Re-run the command above, or -fp, to rewrite it.'.PHP_EOL
+      .'# /'.PHP_EOL
+      .'# / This runs as root & is started ONLY by '.$unitName.'.timer. It runs one command'.PHP_EOL
+      .'# / of '.engineApplicationName().'\'s own & exits. It opens no socket & accepts nothing from anywhere.'.PHP_EOL
+      .PHP_EOL
+      .'[Unit]'.PHP_EOL
+      .'Description='.engineApplicationName().' '.$timerRecord['Description'].PHP_EOL
+      .$documentationLine
+      .'After=local-fs.target'.PHP_EOL
+      .PHP_EOL
+      .'[Service]'.PHP_EOL
+      .'# / It wakes, works & exits. Nothing stays resident.'.PHP_EOL
+      .'Type=oneshot'.PHP_EOL
+      .'User=root'.PHP_EOL
+      .'Group=root'.PHP_EOL
+      .'ExecStart='.$phpBinary.' '.$corePath.' '.$timerRecord['Argument'].PHP_EOL
+      .'# / The command runs for as long as its work takes. Nothing here ends it but the command.'.PHP_EOL
+      .'TimeoutStartSec=infinity'.PHP_EOL
+      .$successLine
+      .$reachLines
+      .PHP_EOL
+      .'[Install]'.PHP_EOL
+      .'# / Deliberately empty of WantedBy. The TIMER is what an administrator enables.'.PHP_EOL
+      .'# / Enabling this service on its own would run the command once at boot & never again.'.PHP_EOL;
+    $TimerContents = '# / -----------------------------------------------------------------------------------'.PHP_EOL
+      .'# / '.engineApplicationName().' '.$timerRecord['Description'].' timer. Written by --setup --install-service.'.PHP_EOL
+      .'# / Do not edit this by hand. Re-run the command above, or -fp, to rewrite it.'.PHP_EOL
+      .'# /'.PHP_EOL
+      .'# / Enable it with:  sudo systemctl enable --now '.$unitName.'.timer'.PHP_EOL
+      .'# / See when it runs next with:  systemctl list-timers '.$unitName.'.timer'.PHP_EOL
+      .'# / See what its last run said with:  sudo journalctl -u '.$unitName.'.service'.PHP_EOL
+      .PHP_EOL
+      .'[Unit]'.PHP_EOL
+      .'Description='.engineApplicationName().' '.$timerRecord['Description'].' timer'.PHP_EOL
+      .$documentationLine
+      .PHP_EOL
+      .'[Timer]'.PHP_EOL
+      .'OnCalendar='.$timerRecord['Calendar'].PHP_EOL
+      .'# / A host that was off runs the pass it missed rather than skipping it silently.'.PHP_EOL
+      .'Persistent=true'.PHP_EOL
+      .'# / Every installation on a fleet would otherwise wake on the same second.'.PHP_EOL
+      .'RandomizedDelaySec=300'.PHP_EOL
+      .'Unit='.$unitName.'.service'.PHP_EOL
+      .PHP_EOL
+      .'[Install]'.PHP_EOL
+      .'WantedBy=timers.target'.PHP_EOL; }
+  if (!$UnitsWereBuilt) {
+    $BuildNotice = 'The timer '.printableText(is_scalar($timerKey) ? (string)$timerKey : '', TRUE).' was not built, because '.$buildReason.'.';
+    warningEntry($BuildNotice); }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $entryFolder, $corePath, $phpBinary, $unitName, $documentationLine, $successLine, $reachLines, $buildReason, $timerKey, $timerRecord);
+  return array($UnitsWereBuilt, $ServiceContents, $TimerContents, $BuildNotice); }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to write the two units of one timer of an application's, where they differ from what is installed, from v4.2.5.
+// / Accepts the name of the timer, the service text & the timer text, in that order.
+// / Returns whether both are now as they should be, a status word & the path of the timer, in that order.
+// / The status is 'unchanged', 'installed', 'updated' or 'failed'.
+// / Units that already match are left alone, so this is safe on every repair & changes nothing systemd holds.
+// / Each is written by the kernel's writeFileWithoutFollowing(), whole or not at all, & is never written through a link.
+// / Neither is written where either is a link. An administrator masks a unit by putting a link where it was, & the kernel
+// / would put the new unit in the place of that link, which would take the mask away without a word.
+// / A unit that cannot be written is a warning that says why, & the other is not written after it.
+// / The name is asked about again here, because it is part of both paths, & nothing is written for one that is refused.
+// / systemd is not told here. The caller reloads it once, after every timer it writes.
+function writeApplicationTimer($timerKey, $serviceContents, $timerContents) {
+  // / Set variables.
+  global $DirSep, $EnableMemoryProtection;
+  $TimerIsCurrent = $fileWasWritten = FALSE;
+  $TimerStatus = 'failed';
+  $TimerPath = $servicePath = $existingService = $existingTimer = $writeNotice = $shownName = '';
+  $nameIsValid = FALSE;
+  $nameIsValid = applicationTimerNameIsValid($timerKey);
+  $shownName = printableText(is_scalar($timerKey) ? (string)$timerKey : '', TRUE);
+  // / Until the name is known to be one a timer may have, the folder is all that is named.
+  $TimerPath = systemdUnitFolder();
+  if ($nameIsValid) {
+    $servicePath = systemdUnitFolder().$DirSep.engineApplicationSlug().'-'.$timerKey.'.service';
+    $TimerPath = systemdUnitFolder().$DirSep.engineApplicationSlug().'-'.$timerKey.'.timer';
+    clearstatcache(TRUE);
+    if (is_file($servicePath)) $existingService = (string)@file_get_contents($servicePath);
+    if (is_file($TimerPath)) $existingTimer = (string)@file_get_contents($TimerPath); }
+  if (!$nameIsValid) $writeNotice = 'Its name is not one a timer of an application may have.';
+  else if (!is_string($serviceContents) or !is_string($timerContents) or $serviceContents === '' or $timerContents === '') $writeNotice = 'There was nothing to write.';
+  else if ($existingService === $serviceContents && $existingTimer === $timerContents) {
+    $TimerIsCurrent = TRUE;
+    $TimerStatus = 'unchanged'; }
+  // / A link that leads to units which are already as they should be was left alone above. Any other link is an administrator's, & stays.
+  else if (is_link($servicePath) or is_link($TimerPath)) $writeNotice = 'One of its two units is a link, as a unit an administrator masked is, so neither was written.';
+  else {
+    list ($fileWasWritten, $writeNotice) = writeFileWithoutFollowing($servicePath, $serviceContents, 0644);
+    if ($fileWasWritten) list ($fileWasWritten, $writeNotice) = writeFileWithoutFollowing($TimerPath, $timerContents, 0644);
+    if ($fileWasWritten) {
+      $TimerIsCurrent = TRUE;
+      $TimerStatus = ($existingTimer === '') ? 'installed' : 'updated';
+      logEntry('The timer '.$shownName.' was written to '.$TimerPath.'.'); } }
+  if (!$TimerIsCurrent) warningEntry('The timer '.$shownName.' could not be written to '.$TimerPath.'. '.$writeNotice);
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $TimerPath is not purged, because it is a return value.
+  purgeSensitiveMemory($EnableMemoryProtection, $fileWasWritten, $nameIsValid, $servicePath, $existingService, $existingTimer, $writeNotice, $shownName, $timerKey, $serviceContents, $timerContents);
+  return array($TimerIsCurrent, $TimerStatus, $TimerPath); }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to install the timers an application asks for, or to write again the ones that are installed, from v4.2.5.
+// / Accepts whether a timer that is not installed yet is to be installed.
+// / Returns whether nothing failed & a status word for each timer that was accepted, keyed by its name, in that order.
+// / A status is 'unchanged', 'installed', 'updated', 'failed', 'refused', 'skipped' or 'not installed'.
+// /
+// / --setup --install-service & --setup --install-complete install every timer. -fp writes
+// / again only the ones that are installed, so they name the installed copy & hold the calendar
+// / config.php now asks for, as it does for the Environment Manager's.
+// / No timer is ever enabled here. A timer puts a root process on a schedule, & that is an
+// / administrator's to decide. What enables each is printed where one is installed.
+// / Whether a timer runs is left as it was where one is written again, & what an administrator
+// / runs to be sure a running timer holds a new calendar is printed.
+// / An application with no timer to write prints nothing here, & one whose timer is refused has
+// / the refusal printed, whichever command asked.
+// / systemd is required. A host without it gets no unit, & that is not a failure, because the
+// / command a timer runs is still run by hand or by a scheduler of the administrator's own.
+// / systemd is told to read its units again once, after everything is written.
+function installApplicationTimers($installMissing) {
+  // / Set variables.
+  global $RunningAsRoot, $DirSep, $Lol, $EnableMemoryProtection;
+  $NothingFailed = TRUE;
+  $TimerStatuses = array();
+  $providerIsNamed = $systemdIsReady = $unitsWereBuilt = $timerIsCurrent = $unitsWereWritten = $headingWasPrinted = FALSE;
+  $applicationTimers = $timerNotices = $timerRecord = $commandOutput = array();
+  $timerKey = $timerNotice = $systemdReason = $serviceContents = $timerContents = $buildNotice = $timerStatus = $timerPath = $timerUnit = '';
+  $commandExitCode = 1;
+  list ($providerIsNamed, $applicationTimers, $timerNotices) = readApplicationTimers();
+  list ($systemdIsReady, $systemdReason) = systemdIsUsable();
+  if (($installMissing === TRUE && count($applicationTimers) > 0) or count($timerNotices) > 0) {
+    print($Lol.engineApplicationName().' schedules'.$Lol);
+    $headingWasPrinted = TRUE; }
+  foreach ($timerNotices as $timerNotice) print('  '.str_pad('Note', 12).$timerNotice.$Lol);
+  if (count($applicationTimers) > 0 && !$RunningAsRoot) {
+    // / -fp & --setup are root's, so this is insurance. A repair that is not root's writes nothing & says nothing, as refreshEnvironmentTimer() does.
+    if ($installMissing === TRUE) {
+      $NothingFailed = FALSE;
+      warningEntry('The timers of '.engineApplicationName().' can only be written while running as root.');
+      print('  '.str_pad('FAILED', 12).'A timer can only be written by root.'.$Lol); } }
+  else if (count($applicationTimers) > 0 && (!$systemdIsReady or !is_dir(systemdUnitFolder()))) {
+    if ($headingWasPrinted) print('  '.str_pad('Skipped', 12).($systemdIsReady ? systemdUnitFolder().' does not exist.' : $systemdReason).$Lol);
+    foreach ($applicationTimers as $timerKey => $timerRecord) {
+      $TimerStatuses[(string)$timerKey] = 'skipped';
+      if ($headingWasPrinted) print('  '.str_pad('', 12).'Nothing here runs  '.engineApplicationEntryPoint().' '.$timerRecord['Argument'].'  on a schedule.'.$Lol); } }
+  else foreach ($applicationTimers as $timerKey => $timerRecord) {
+    redeclare($timerUnit, engineApplicationSlug().'-'.(string)$timerKey.'.timer');
+    clearstatcache(TRUE);
+    if ($installMissing !== TRUE && !is_file(systemdUnitFolder().$DirSep.$timerUnit)) {
+      $TimerStatuses[(string)$timerKey] = 'not installed';
+      continue; }
+    if (!$headingWasPrinted) {
+      print($Lol.engineApplicationName().' schedules'.$Lol);
+      $headingWasPrinted = TRUE; }
+    list ($unitsWereBuilt, $serviceContents, $timerContents, $buildNotice) = generateApplicationTimer($timerKey, $timerRecord);
+    if (!$unitsWereBuilt) {
+      $NothingFailed = FALSE;
+      $TimerStatuses[(string)$timerKey] = 'refused';
+      print('  '.str_pad('FAILED', 12).$buildNotice.$Lol);
+      continue; }
+    list ($timerIsCurrent, $timerStatus, $timerPath) = writeApplicationTimer($timerKey, $serviceContents, $timerContents);
+    $TimerStatuses[(string)$timerKey] = $timerStatus;
+    if (!$timerIsCurrent) {
+      $NothingFailed = FALSE;
+      print('  '.str_pad('FAILED', 12).$timerPath.' could not be written. The log says why.'.$Lol);
+      continue; }
+    if ($timerStatus !== 'unchanged') $unitsWereWritten = TRUE;
+    print('  '.str_pad(ucfirst($timerStatus), 12).$timerPath.$Lol);
+    print('  '.str_pad('', 12).$timerRecord['Description'].'. Calendar: '.$timerRecord['Calendar'].$Lol);
+    if ($timerStatus === 'installed') {
+      print('  '.str_pad('', 12).'The timer is NOT enabled. Run the command by hand before scheduling root.'.$Lol);
+      print('  '.str_pad('', 12).'  sudo php '.engineApplicationEntryPoint().' '.$timerRecord['Argument'].$Lol);
+      print('  '.str_pad('', 12).'  sudo systemctl enable --now '.$timerUnit.$Lol); }
+    else if ($timerStatus === 'updated') {
+      print('  '.str_pad('', 12).'Whether it is enabled is unchanged. To be sure a running timer holds a new calendar:'.$Lol);
+      print('  '.str_pad('', 12).'  sudo systemctl restart '.$timerUnit.$Lol);
+      print('  '.str_pad('', 12).'systemd may start the command at once, where the new calendar names a time since its last run.'.$Lol); } }
+  if ($unitsWereWritten) {
+    // / This runs unsandboxed, as every systemctl call does, because reloading the host's service
+    // / manager is its whole purpose. It takes no argument from anywhere.
+    exec('systemctl daemon-reload 2>&1', $commandOutput, $commandExitCode);
+    if ($commandExitCode !== 0) warningEntry('The timers of '.engineApplicationName().' were written & systemd could not be told to read them again. '.printableText(implode(' ', $commandOutput), TRUE)); }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $TimerStatuses is not purged, because it is a return value.
+  purgeSensitiveMemory($EnableMemoryProtection, $providerIsNamed, $systemdIsReady, $unitsWereBuilt, $timerIsCurrent, $unitsWereWritten, $headingWasPrinted, $applicationTimers, $timerNotices, $timerRecord, $commandOutput, $timerKey, $timerNotice, $systemdReason, $serviceContents, $timerContents, $buildNotice, $timerStatus, $timerPath, $timerUnit, $commandExitCode, $installMissing);
+  return array($NothingFailed, $TimerStatuses); }
+// / -----------------------------------------------------------------------------------
 // / A function to perform a complete installation.
 // / Accepts the dependency authorization token & a confirmation boolean, in that order.
 // / Returns a completion boolean & the number of stages that succeeded, in that order.
@@ -2341,6 +2712,8 @@ function runCompleteInstall($authorizationToken, $operatorConfirmed) {
   $StagesCompleted = 0;
   $stageSucceeded = $permissionsWereFixed = $locationsAreReady = $serviceWasInstalled = FALSE;
   $dependenciesReady = FALSE;
+  $schedulesAreCurrent = TRUE;
+  $scheduleStatuses = array();
   // / A missing Dependency Core is recorded rather than returned from, so this function keeps one exit.
   $componentIsAvailable = TRUE;
   $stageCount = $pathsCorrected = $locationsCreated = $optionalProblems = 0;
@@ -2404,6 +2777,10 @@ function runCompleteInstall($authorizationToken, $operatorConfirmed) {
           // / what one pass reports rather than something a setup wizard does on their behalf.
           print($Lol.'Environment Manager schedule.'.$Lol);
           installEnvironmentTimer(FALSE);
+          // / The timers the application asks for are written with it, from v4.2.5, & are NOT enabled either, for the same reason.
+          // / One that could not be written has been logged & printed, & the stage is not failed for it, as it is not for the manager's.
+          list ($schedulesAreCurrent, $scheduleStatuses) = installApplicationTimers(TRUE);
+          if (!$schedulesAreCurrent) print('  '.str_pad('', 12).'Run  --setup --install-service  again once what stopped it is mended.'.$Lol);
           // / Stage six. Permissions again, because stages four & five both wrote files.
           // / Stage three cannot be the last word on ownership when work happens after it.
           // / writeConfigFile() leaves config.php root's & 0644 as it renames it into place, &
@@ -2432,7 +2809,7 @@ function runCompleteInstall($authorizationToken, $operatorConfirmed) {
           print('  The public URL, for share links. Set it with --config.'.$Lol);
           print('  A web server virtual host, if the installation is not served yet.'.$Lol.$Lol); } } } }
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $componentIsAvailable, $stageSucceeded, $permissionsWereFixed, $locationsAreReady, $serviceWasInstalled, $dependenciesReady, $stageCount, $pathsCorrected, $locationsCreated, $optionalProblems, $operatorChoice, $serviceStatus, $dependencyFindings, $authorizationToken, $operatorConfirmed, $stageTotal);
+  purgeSensitiveMemory($EnableMemoryProtection, $componentIsAvailable, $stageSucceeded, $permissionsWereFixed, $locationsAreReady, $serviceWasInstalled, $dependenciesReady, $stageCount, $pathsCorrected, $locationsCreated, $optionalProblems, $operatorChoice, $serviceStatus, $dependencyFindings, $schedulesAreCurrent, $scheduleStatuses, $authorizationToken, $operatorConfirmed, $stageTotal);
   return array($InstallCompleted, $StagesCompleted); }
 // / -----------------------------------------------------------------------------------
 

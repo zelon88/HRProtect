@@ -334,6 +334,8 @@ HRConvert2 WRITES SYSTEM FILES. -fp WRITES ALL BUT TWO, & ONLY AN UPDATE WRITES 
   changed nothing.
   The listener's systemd service unit, & the Environment Manager's where they are installed,
   generated from the live configuration.
+  A systemd service & a timer for each command an application puts on a schedule, from v4.2.5,
+  where they are installed. --setup --install-service writes them, & nothing enables one.
   A systemd drop in delegating cgroup controllers to the web server user.
 
 A FILE ANOTHER PROGRAM ALSO READS IS NOT CHANGED FOR THIS APPLICATION'S SAKE. Until v4.0.5 -fp

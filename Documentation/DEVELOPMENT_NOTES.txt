@@ -865,6 +865,15 @@ it, & ignores it where it has not. A command is handed no number for a handle, s
 could have been relying on one.
 IT WAS FOUND BY LOOKING, & NOTHING CHECKED FOR IT. What a sandboxed program can reach is the folders
 it is shown, the handles it is handed & the environment it is given. Only the first was ever listed.
+
+WHAT PHP OPENS WHEN IT IS HANDED A PATH, AS MEASURED. v4.2.5.
+The comment above enterFolderWithoutFollowing() said fopen() opens the whole path, which looks
+every folder up again. It may not look. PHP keeps where each path last led, & fopen(),
+file_get_contents(), hash_file() & file_put_contents() go there until clearstatcache(TRUE) has it
+forget every path. lstat(), stat(), scandir(), unlink() & rename() go where the path leads now.
+The comment says so now. What it concluded is unchanged. A caller compares the open handle with
+what lstat showed it, & creates no file by name in a folder held only by entering it.
+No line of code changed.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1105,6 +1114,42 @@ letters, digits & dashes. What the work is stays wherever the application keeps 
 NO MANAGER IS TOLD. The managers are the web server account's, & the first user of this is root.
 A manager cannot signal root's process, & root reads no manager's state. Whether work root starts
 should also be given a token of the budget is not decided, & nothing here prevents it.
+
+AN APPLICATION PUTS A COMMAND OF ITS OWN ON A SCHEDULE THROUGH THE ENGINE. v4.2.5.
+The Setup Core wrote the units of the listener & of the Environment Manager, each by a function of
+its own. An application with a command to run on a schedule, as a scan of a server is, had no way
+to have one written that did not copy those functions & write to /etc itself.
+$EngineTimerProvider names a function that returns such commands as data, & the Setup Core writes a
+service & a timer for each. The application writes no unit & runs no systemctl.
+EVERY FIELD IS HELD TO WHAT A UNIT MAY BE MADE OF. A unit is a file root's service manager obeys.
+A line break in a field would be a directive, & a percent sign or a dollar sign is where systemd
+begins a name of its own. So each field has its characters, the argument is one word beginning
+--app-, & the paths to PHP & to the application are refused where they hold anything else.
+Nothing is escaped, because nothing that would need escaping is written.
+A TIMER IS REFUSED WHOLE, & A CALENDAR FALLS BACK. A unit written from half of a record would run
+something nobody asked for. A calendar is the one field an administrator's configuration supplies,
+so one systemd cannot read becomes daily, with a warning, & the command still runs.
+NOTHING ENABLES A TIMER. Writing a unit changes nothing a server does. Enabling one puts a root
+process on a schedule, & that is printed & left to an administrator, as it is for the Environment Manager.
+A HOST UNIT IS GIVEN NO DIRECTIVE THAT HIDES ANYTHING. ProtectHome & PrivateTmp are right for the
+Environment Manager, which reads neither. A scanner of files that is told /home is empty would call
+it clean. So the reach is the application's to state, & a host unit is one command as root.
+A UNIT THAT IS A LINK IS NOT WRITTEN OVER. An administrator masks a unit by putting a link to
+/dev/null where it was. The kernel puts a file it writes in the place of whatever held its name, &
+never writes through a link, so writing the unit would have taken the mask away without a word.
+Neither unit is written where either is a link, & the timer is failed with a warning. Links that
+lead to units which are already as they should be need nothing written, & are left alone.
+WARNINGS, & NO NEW ERROR. A number in the Engine's ranges is the maintainer's to give. Every refusal
+here is a warning, & so is a unit that could not be written, which deserves a number beside 32015.
+WHAT IS NOT KNOWN. No unit this writes has been started by systemd in a test. The tests hold the
+text to the letter & have systemd-analyze read it. Whether a reload alone moves a running timer to
+a new calendar is not known either, so -fp prints the restart that is sure to.
+
+--setup --install-service DOES NOT FAIL AN APPLICATION FOR HAVING NO LISTENER. v4.2.5.
+The command exited 1 wherever the listener was skipped. An application that switches resource
+awareness off has no listener, so the command could only fail for it, whatever it wrote.
+A listener that is skipped because the application has none is no longer a failure. One that is
+wanted & skipped, as where systemd is not running, fails the command as it did.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -2556,4 +2601,56 @@ THE PARTS ARE LISTED UNDER WHAT EACH WORKS FOR.
 Every part works for this machine, this server, this network or the blue team, & the command
 lists it there. As of v0.0.5 nothing works for the second or the third. A sensor added later is
 placed in $PartCategories & needs no line of the command changed.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--A Scan On A Schedule--
+
+A SCAN THAT NOBODY TYPES IS STILL A SCAN.
+From v0.0.7 systemd runs --app-scan-scheduled, which hands each path of --Scheduled Scan Paths-- to
+performScan() in turn. Nothing about a scan was changed for it. Each path takes the lock, has an
+identifier, a report & events of its own, & is stopped as any scan is.
+
+THE UNIT NAMES NO PATH.
+The timer runs one argument, & the command reads its paths from config.php as it runs. So what an
+administrator typed is never written into a file root's service manager obeys, a path that is
+added needs no unit written again, & the calendar is all a unit holds of config.php.
+
+THE PATHS ARE TEXT, WITH A COMMA BETWEEN THEM.
+An array is the natural thing in PHP. The Engine's merge of an old configuration into a new one
+carries text & does not carry an array, so paths kept as an array would be lost by the Engine's
+own update. A path that holds a comma cannot be named, & the folder that holds it can.
+
+A PATH THAT WAS NOT SCANNED IS NEVER CALLED CLEAN.
+An entry that is not an absolute path is counted as asked for & not scanned. So is a path that
+does not exist, & one the lock refused. A run that left one out exits 3, & one that scanned
+nothing exits 2.
+
+A SCAN THAT IS STOPPED ENDS THE RUN.
+Stopping the unit sends TERM to the scan that is running, which stops itself. If the run went on
+to the next path, stopping a schedule would stop one path of it. --app-scan-stop ends the run for
+the same reason. A scan that stopped itself, at --Maximum Scan Findings-- or for a scanner that is
+not working, does not, because the next path is another scan.
+$ScanWasToldToStop says a scan obeyed one of the two. $ScanSignalReceived is read as well, because
+a signal that came after the scan last asked is noted & would be forgotten as the next scan began.
+
+EXIT STATUS 1 IS A SUCCESS TO THE UNIT.
+A scan that found something did its work. A unit that failed each time a file was found would
+teach an administrator to pass over it. Status 2 & status 3 leave the unit failed.
+
+THE ROW IS THE TIMER'S.
+--app-coverage says whether the schedule is in place, which is a path set & a timer systemd says
+is installed, enabled & running. How the last run went is in the note of the row, & is an event &
+a warning of its own.
+
+AN ENABLED TIMER WITH NO PATH IS UNABLE, & NOT OFF.
+-fp run from a whole new tree installs the config.php that tree carries. An upgrade therefore
+empties the paths & leaves the timer enabled, & nobody switched that schedule off. It is said as
+a part that is expected & is not watching, & each run of it is a warning, an event & a failed unit.
+
+IT DOES NOT WAIT FOR ANOTHER SCAN.
+A scan the lock refused is not scanned later. Waiting would be a queue, & a scan has none.
+
+WHAT HAS NOT BEEN RUN.
+The tests run where systemd is not running. No test has had systemd start the service or fire the timer.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------

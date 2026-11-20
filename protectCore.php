@@ -12,7 +12,7 @@
 // / & keeps what it is told to keep in a quarantine only root can open.
 // /
 // / File Information ...
-// / v0.0.6.
+// / v0.0.7.
 // / HRProtect Protect Core.
 // / This file contains the core logic of the application.
 // /
@@ -44,7 +44,7 @@ function verifyInstallation() {
   $CoreLoaded = TRUE;
   // / Define what version of HRProtect this core file represents.
   // / Note that this number does not have to match the version numbers of the Engine's components listed below.
-  $HRProtectVersion = 'v0.0.6';
+  $HRProtectVersion = 'v0.0.7';
   $HRProtectVersion = ltrim($HRProtectVersion, 'vV');
   // / Handed to the Engine here, where it is defined, so there is only ever one copy.
   $EngineApplicationVersion = $HRProtectVersion;
@@ -52,7 +52,7 @@ function verifyInstallation() {
   // / This is only raised when a release adds or removes a config setting, in either half of the configuration template.
   // / A release that changes no settings leaves this alone, so existing config files keep working.
   // / Any config.php version that is greater (newer) than the version listed below is considered acceptable.
-  $RequiredConfigVersion = 'v0.0.3';
+  $RequiredConfigVersion = 'v0.0.7';
   $RequiredConfigVersion = ltrim($RequiredConfigVersion, 'vV');
   // / No Core Manager version is pinned here. Every manager role is a subcomponent of the
   // / Engine & getAcceptedManagers() inside the Engine pins each one exactly.
@@ -156,7 +156,7 @@ function verifyInputs() {
 // / The four locations are declared in the contract's $EngineManagedLocations, so -fp makes each & gives it the root-only role.
 function verifyGlobals() {
   // / Set variables.
-  global $DataRootLoc, $DirSep, $QuarantineLoc, $ReportLoc, $ScanWorkLoc, $ScanStageDir, $ScanScratchDir, $ScanStateFile, $ScanStopFile, $ScanStartWait, $ScanStopWait, $ScanBreakerLimit, $FileActions, $KernelFilesystems, $ProtectionCategories, $PartCategories, $EventLoc, $EventCoreState, $EventCoreNotice, $EventRecordFailed, $EnableMemoryProtection;
+  global $DataRootLoc, $DirSep, $QuarantineLoc, $ReportLoc, $ScanWorkLoc, $ScanStageDir, $ScanScratchDir, $ScanStateFile, $ScanStopFile, $ScheduleStateFile, $ScanStartWait, $ScanStopWait, $ScanBreakerLimit, $FileActions, $KernelFilesystems, $ProtectionCategories, $PartCategories, $EventLoc, $EventCoreState, $EventCoreNotice, $EventRecordFailed, $EnableMemoryProtection;
   $GlobalsAreVerified = FALSE;
   $QuarantineLoc = $DataRootLoc.$DirSep.'Quarantine';
   $ReportLoc = $DataRootLoc.$DirSep.'Reports';
@@ -165,6 +165,8 @@ function verifyGlobals() {
   // / What the scan that is running has done so far, & a request for it to stop. Each is one file in the scan folder, which only root can open.
   $ScanStateFile = $ScanWorkLoc.$DirSep.'scan.state';
   $ScanStopFile = $ScanWorkLoc.$DirSep.'scan.stop';
+  // / How the last scan on a schedule went, from v0.0.7. It is one more file in the scan folder, & --app-coverage reads it.
+  $ScheduleStateFile = $ScanWorkLoc.$DirSep.'schedule.state';
   // / Where the event record is kept, & what this command has learned about the core that keeps it. Nothing is asked until a command has an event to keep or to read.
   $EventLoc = $DataRootLoc.$DirSep.'Events';
   $EventCoreState = $EventCoreNotice = '';
@@ -175,9 +177,9 @@ function verifyGlobals() {
   // / How many single files in a row a scanner may leave unfinished before a scan hands it a file of this application's own, to learn whether it is working.
   $ScanBreakerLimit = 3;
   // / The four things this application protects or serves, by number, & which of them each of its parts works for. --app-coverage lists the parts under them.
-  // / A part is named as the contract names its pipeline, or as this application names a Core of its own. One that is not placed here is listed last.
+  // / A part is named as the contract names its pipeline, or as this application names a Core or a schedule of its own. One that is not placed here is listed last.
   $ProtectionCategories = array(1 => 'This machine', 2 => 'This server', 3 => 'This network', 4 => 'The blue team');
-  $PartCategories = array('ScanCore' => 1, 'ClamAV' => 1, 'Quarantine' => 1, 'Event Core' => 4);
+  $PartCategories = array('ScanCore' => 1, 'ClamAV' => 1, 'Quarantine' => 1, 'Event Core' => 4, 'Scheduled scan' => 1);
   $FileActions = array('quarantine', 'report');
   $KernelFilesystems = array('proc', 'sysfs', 'devtmpfs', 'devpts', 'cgroup', 'cgroup2', 'securityfs', 'debugfs', 'tracefs', 'pstore', 'bpf', 'configfs', 'fusectl', 'hugetlbfs', 'mqueue', 'binfmt_misc', 'autofs', 'efivarfs', 'nsfs', 'rpc_pipefs', 'selinuxfs');
   $GlobalsAreVerified = TRUE;
@@ -271,7 +273,9 @@ function applicationConfigModel() {
       'ScanCoreMemoryLimit' => array('Type' => 'int', 'Depends' => '', 'Description' => 'ScanCore Memory Limit'),
       'ScanCoreChunkSize' => array('Type' => 'int', 'Depends' => '', 'Description' => 'ScanCore Chunk Size'),
       'ScanCoreDebug' => array('Type' => 'bool', 'Depends' => '', 'Description' => 'ScanCore Debug Mode'),
-      'ScanCoreVerbose' => array('Type' => 'bool', 'Depends' => '', 'Description' => 'ScanCore Enhanced Verbosity'))),
+      'ScanCoreVerbose' => array('Type' => 'bool', 'Depends' => '', 'Description' => 'ScanCore Enhanced Verbosity'),
+      'ScheduledScanPaths' => array('Type' => 'string', 'Depends' => '', 'Description' => 'Scheduled Scan Paths'),
+      'ScheduledScanCalendar' => array('Type' => 'string', 'Depends' => '', 'Description' => 'Scheduled Scan Calendar'))),
     'General Information' => array('Writable' => TRUE, 'Variables' => array(
       'WriteScanReports' => array('Type' => 'bool', 'Depends' => '', 'Description' => 'Write Scan Reports'),
       'RecordEvents' => array('Type' => 'bool', 'Depends' => '', 'Description' => 'Record Events'))));
@@ -285,15 +289,18 @@ function applicationConfigModel() {
 // / Accepts nothing. Returns the rows & sections the report places among its own, keyed by where each goes.
 // / The Engine prints -v & names this in $EngineReportProvider, so this application writes no report of its own.
 // / A row is a Label, a Text & whether it Failed, & a failed row is counted with the report's own.
-// / It adds one section, Protection, which says what a scan would run & do, where the Event Core stands, & whether the three folders it keeps are root's alone.
+// / It adds one section, Protection, which says what a scan would run & do, where the Event Core stands, where the scan on a schedule stands,
+// / & whether the three folders it keeps are root's alone.
 // / The Event Core is asked where it stands & is not loaded, so -v changes nothing & answers any account.
+// / The scan on a schedule is asked as --app-coverage asks, from v0.0.7, which runs nothing but what the Engine asks of systemd & changes nothing.
+// / Only root can read when it last ran, so any other account is told where its timer stands & no more.
 // / A folder that is not there yet is not a failure, because -fp or the first scan makes it. One another account can open is.
 // / -v answers any account, & only root can count what a folder holds, so every other account is told only that it is closed to it.
 function applicationVersionReport() {
   // / Set variables.
   global $DefaultVirusScanner, $InfectedFileAction, $SuspiciousFileAction, $FileActions, $QuarantineLoc, $ReportLoc, $EventLoc, $RunningAsRoot, $EnableMemoryProtection;
   $ReportSections = array('Dependencies' => array(), 'DependencyNotes' => array(), 'SectionsAfterDependencies' => array(), 'SwitchedOff' => array(), 'SectionsAfterSwitchedOff' => array(), 'SectionsAfterResources' => array());
-  $protectionRows = $folderStatus = $folderEntries = $actionSettings = array();
+  $protectionRows = $folderStatus = $folderEntries = $actionSettings = $scheduleRow = array();
   $scannerName = $folderLabel = $folderPath = $folderText = $actionLabel = $actionValue = $eventCoreState = $eventCoreVersion = $eventCoreNotice = '';
   $folderPatterns = array('Quarantine' => '/\.quarantined$/D', 'Reports' => '/^Scan-.*\.json$/D', 'Events' => '/^Events-[0-9]{8}\.jsonl$/D');
   $scannerIsUsable = $folderFailed = FALSE;
@@ -310,6 +317,11 @@ function applicationVersionReport() {
     $protectionRows[] = array('Label' => 'Event Core', 'Text' => 'SWITCHED OFF, so nothing is recorded', 'Failed' => FALSE);
     $ReportSections['SwitchedOff'][] = array('Event record', 'Record Events'); }
   else $protectionRows[] = array('Label' => 'Event Core', 'Text' => ($eventCoreState === 'detached' ? 'NOT INSTALLED' : 'REFUSED').', so nothing is recorded. '.$eventCoreNotice, 'Failed' => TRUE);
+  $scheduleRow = scheduleCoverageRow();
+  if ($scheduleRow['State'] === 'off') {
+    $protectionRows[] = array('Label' => 'Scheduled scan', 'Text' => 'SWITCHED OFF, so nothing is scanned on a schedule', 'Failed' => FALSE);
+    $ReportSections['SwitchedOff'][] = array('Scan on a schedule', 'Scheduled Scan Paths'); }
+  else $protectionRows[] = array('Label' => 'Scheduled scan', 'Text' => ($scheduleRow['State'] === 'ready' ? 'OK. ' : 'NOT WATCHING, '.$scheduleRow['State'].'. ').$scheduleRow['Note'], 'Failed' => ($scheduleRow['State'] !== 'ready'));
   foreach (array('Quarantine' => $QuarantineLoc, 'Reports' => $ReportLoc, 'Events' => $EventLoc) as $folderLabel => $folderPath) {
     clearstatcache(TRUE, (string)$folderPath);
     $folderStatus = @lstat((string)$folderPath);
@@ -326,7 +338,7 @@ function applicationVersionReport() {
   $ReportSections['SectionsAfterDependencies'] = array('Protection' => $protectionRows);
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   // / $ReportSections is not purged, because it is the return value.
-  purgeSensitiveMemory($EnableMemoryProtection, $protectionRows, $folderStatus, $folderEntries, $actionSettings, $folderPatterns, $scannerName, $folderLabel, $folderPath, $folderText, $actionLabel, $actionValue, $eventCoreState, $eventCoreVersion, $eventCoreNotice, $scannerIsUsable, $folderFailed);
+  purgeSensitiveMemory($EnableMemoryProtection, $protectionRows, $folderStatus, $folderEntries, $actionSettings, $scheduleRow, $folderPatterns, $scannerName, $folderLabel, $folderPath, $folderText, $actionLabel, $actionValue, $eventCoreState, $eventCoreVersion, $eventCoreNotice, $scannerIsUsable, $folderFailed);
   return $ReportSections; }
 // / -----------------------------------------------------------------------------------
 
@@ -344,6 +356,8 @@ function applicationHelpInfo() {
       '                              --detach after them runs the scan in the background.',
       '  --app-scan-status           Say whether a scan is running & how far it is. Root only.',
       '  --app-scan-stop [ID]        Ask the scan that is running to stop. Root only.',
+      '  --app-scan-scheduled        Scan every path --Scheduled Scan Paths-- names, as its timer does. Root only.',
+      '                              --setup --install-service writes the timer, & systemctl enables it.',
       '  --app-quarantine [ID]       List what is quarantined, or show one file. Root only.',
       '  --app-restore ID [FOLDER]   Put a quarantined file back, where it was or in FOLDER. Root only.',
       '  --app-purge ID              Remove a quarantined file for good. Asks first. Root only.',
@@ -376,6 +390,26 @@ function applicationHelpInfo() {
         '                                               What this application changed in the Engine & why.')),
     'Address' => 'https://github.com/zelon88/HRProtect');
   return $HelpInfo; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to tell the Engine which commands of this application systemd runs on a schedule, from v0.0.7.
+// / Accepts nothing. Returns the timers, each keyed by its name, as --Engine Timer Provider-- in engineConfig.php describes them.
+// / The Engine's Setup Core writes a service & a timer for each, enables neither & knows nothing about what the command does.
+// / The scan on a schedule reaches the whole host, because a scan that could not see a folder would call it clean.
+// / What it scans is not said here. --app-scan-scheduled reads --Scheduled Scan Paths-- as it runs, so a path that is added is scanned by the next run & the unit never names a file.
+// / A scan that found something has done its work, so the unit calls exit status 1 a success, as it calls 0.
+// / One that could not run, or could not call everything it was given clean, has not, & the unit is then one systemd lists as failed.
+function applicationTimers() {
+  // / Set variables.
+  global $ScheduledScanCalendar, $EnableMemoryProtection;
+  $ApplicationTimers = array();
+  $ApplicationTimers = array(
+    'scan' => array('Description' => 'Scheduled scan', 'Argument' => '--app-scan-scheduled', 'Calendar' => (is_string($ScheduledScanCalendar) ? $ScheduledScanCalendar : ''), 'Document' => 'ABOUT_SCANNING.txt', 'Reach' => 'host', 'Success' => array(1)));
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $ApplicationTimers is not purged, because it is the return value.
+  purgeSensitiveMemory($EnableMemoryProtection);
+  return $ApplicationTimers; }
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
@@ -567,10 +601,11 @@ function noteScanFailure($targetPath, $failureNotice, $scanWasDetached) {
 // /   $ScanStateSavedAt When this scan last wrote down how far it is, or tried to.
 // /   $ScanStateFailed  Whether this scan has said that it could not, which it says once.
 // /   $ScanSignalReceived  The number of the first signal to end that this scan was sent, or 0.
+// /   $ScanWasToldToStop   Whether this scan obeyed a signal to end or --app-scan-stop, from v0.0.7. A run of several scans ends with such a scan.
 // / They are globals because the walk, the staging & the judging each add to them, & a value two functions share is a global in this codebase.
 function resetScanRecord() {
   // / Set variables.
-  global $ScanTally, $ScanFindings, $ScanNotes, $ScanStopReason, $ScanBatch, $ScanBatchLoad, $ScanStageCount, $ScanIdentifier, $ScanIsDetached, $ScanTargetPath, $ScanScannerNames, $ScanStartedAt, $ScanStateSavedAt, $ScanStateFailed, $ScanSignalReceived, $ScanScannerHealth, $ScanScannersSetAside, $ScanCoverage, $EnableMemoryProtection;
+  global $ScanTally, $ScanFindings, $ScanNotes, $ScanStopReason, $ScanBatch, $ScanBatchLoad, $ScanStageCount, $ScanIdentifier, $ScanIsDetached, $ScanTargetPath, $ScanScannerNames, $ScanStartedAt, $ScanStateSavedAt, $ScanStateFailed, $ScanSignalReceived, $ScanWasToldToStop, $ScanScannerHealth, $ScanScannersSetAside, $ScanCoverage, $EnableMemoryProtection;
   $RecordIsReset = FALSE;
   $ScanTally = array('Read' => 0, 'Clean' => 0, 'Partial' => 0, 'Infected' => 0, 'Suspicious' => 0, 'Incomplete' => 0, 'Quarantined' => 0, 'Folders' => 0, 'Links' => 0, 'Special' => 0, 'Elsewhere' => 0, 'ScannerRuns' => 0);
   $ScanFindings = $ScanNotes = $ScanBatch = array();
@@ -580,7 +615,7 @@ function resetScanRecord() {
   $ScanCoverage = array('Whole' => FALSE, 'Parts' => array(), 'Notes' => array());
   $ScanStopReason = $ScanIdentifier = $ScanTargetPath = '';
   $ScanScannerNames = array();
-  $ScanIsDetached = $ScanStateFailed = FALSE;
+  $ScanIsDetached = $ScanStateFailed = $ScanWasToldToStop = FALSE;
   $ScanBatchLoad = $ScanStageCount = $ScanStartedAt = $ScanStateSavedAt = $ScanSignalReceived = 0;
   $RecordIsReset = TRUE;
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
@@ -876,9 +911,10 @@ function watchForScanSignals($watchSignals) {
 // / A scan obeys only its own identifier, so a request an earlier scan left stops nothing.
 // / A signal to end that noteScanSignal() noted is obeyed the same way.
 // / It is asked between two files & between two runs of a scanner. A file is never left half read, & what was staged & not judged is not called clean.
+// / A scan that is told to stop says so in $ScanWasToldToStop, from v0.0.7, so that a run of several scans ends with it. A scan that stops itself does not.
 function scanShouldStop() {
   // / Set variables.
-  global $ScanIdentifier, $ScanStopFile, $ScanStopReason, $ScanSignalReceived, $EnableMemoryProtection;
+  global $ScanIdentifier, $ScanStopFile, $ScanStopReason, $ScanSignalReceived, $ScanWasToldToStop, $EnableMemoryProtection;
   $StopWasAsked = FALSE;
   $stopText = $readNotice = $signalName = '';
   $fileWasRead = FALSE;
@@ -898,6 +934,7 @@ function scanShouldStop() {
     if ($StopWasAsked && $ScanStopReason === '') {
       $ScanStopReason = 'The scan was stopped by an administrator. What it had not read was not scanned.';
       warningEntry('The scan '.$ScanIdentifier.' was stopped by an administrator before it had read everything.'); } }
+  if ($StopWasAsked) $ScanWasToldToStop = TRUE;
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   purgeSensitiveMemory($EnableMemoryProtection, $stopText, $readNotice, $signalName, $fileWasRead, $signalNames);
   return $StopWasAsked; }
@@ -1662,6 +1699,143 @@ function eventCoreCoverageRow() {
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
+// / A function to read --Scheduled Scan Paths-- from config.php, as the paths a scan on a schedule is to read, from v0.0.7.
+// / Accepts nothing. Returns whether the setting is text, the paths that are fit to be scanned & what is said of each entry that is not, in that order.
+// / The setting is text with a comma between two paths, so that a configuration that is merged or repaired carries it as it carries any other text.
+// / A path that holds a comma therefore cannot be named, & the folder that holds it can.
+// / A path is text an administrator wrote, so each is held to what a path may be by the kernel's sanitizePath(), whole or not at all.
+// / One that is not absolute is refused with it, because a command a timer runs has no working folder anybody chose.
+// / The spaces around a path & the slashes that end it are taken away first, & an entry that is then empty is nothing.
+// / Sixteen are read at most, & a path that is written twice is scanned once.
+// / Nothing is logged here, because a scan & --app-coverage both ask, & only a run of the schedule should warn of an entry it left out.
+function scheduledScanPaths() {
+  // / Set variables.
+  global $ScheduledScanPaths, $EnableMemoryProtection;
+  $PathsWereRead = $pathIsSanitized = FALSE;
+  $ScanPaths = $PathNotices = $configuredEntries = array();
+  $configuredEntry = $trimmedEntry = $cleanPath = '';
+  $entriesLookedAt = 0;
+  if (isset($ScheduledScanPaths) && is_string($ScheduledScanPaths)) {
+    $PathsWereRead = TRUE;
+    $configuredEntries = explode(',', $ScheduledScanPaths);
+    foreach ($configuredEntries as $configuredEntry) {
+      redeclare($trimmedEntry, rtrim(trim((string)$configuredEntry), DIRECTORY_SEPARATOR));
+      // / A path keeps no slash at its end, & the root of the filesystem is the one path that is nothing but a slash.
+      if ($trimmedEntry === '' && trim((string)$configuredEntry) !== '') redeclare($trimmedEntry, DIRECTORY_SEPARATOR);
+      if ($trimmedEntry === '') continue;
+      if ($entriesLookedAt >= 16) {
+        $PathNotices[] = 'Sixteen paths are read from --Scheduled Scan Paths-- at most, so every one after the sixteenth was left out.';
+        break; }
+      $entriesLookedAt++;
+      list ($cleanPath, $pathIsSanitized) = sanitizePath($trimmedEntry, TRUE);
+      if (!$pathIsSanitized or $cleanPath === '') $PathNotices[] = 'An entry of --Scheduled Scan Paths-- was left out, because it is not an absolute path a scan could be given: '.printableText($trimmedEntry, TRUE);
+      else if (!in_array($cleanPath, $ScanPaths, TRUE)) $ScanPaths[] = $cleanPath; } }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $ScanPaths & $PathNotices are not purged, because they are return values.
+  purgeSensitiveMemory($EnableMemoryProtection, $pathIsSanitized, $configuredEntries, $configuredEntry, $trimmedEntry, $cleanPath, $entriesLookedAt);
+  return array($PathsWereRead, $ScanPaths, $PathNotices); }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to write down how a scan on a schedule went, from v0.0.7.
+// / Accepts when it began, the exit status it ended with, how many paths it was asked to scan & how many it scanned, in that order.
+// / Returns whether it was written & the reason it was not, in that order.
+// / It is one small file, schedule.state, in the scan folder, which only root can open. --app-coverage reads it to say when a scan last ran on a schedule.
+// / It names no file, because the event of the run & the report of each scan do.
+// / The kernel writes it whole or not at all, & only where the scan folder is root's alone.
+function saveScheduleRecord($startedAt, $exitStatus, $pathsAsked, $pathsScanned) {
+  // / Set variables.
+  global $ScanWorkLoc, $ScheduleStateFile, $EnableMemoryProtection;
+  $RecordWasSaved = $folderIsPrivate = FALSE;
+  $SaveNotice = $recordText = '';
+  list ($folderIsPrivate, $SaveNotice) = claimPrivateFolder($ScanWorkLoc);
+  if ($folderIsPrivate) {
+    $recordText = (string)json_encode(array('Record' => 1, 'StartedAt' => (int)$startedAt, 'EndedAt' => time(), 'ExitStatus' => (int)$exitStatus, 'PathsAsked' => (int)$pathsAsked, 'PathsScanned' => (int)$pathsScanned));
+    if ($recordText === '') $SaveNotice = 'How the scan on a schedule went could not be written as JSON.';
+    else list ($RecordWasSaved, $SaveNotice) = writeFileWithoutFollowing($ScheduleStateFile, $recordText.PHP_EOL, 0600); }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $folderIsPrivate, $recordText, $startedAt, $exitStatus, $pathsAsked, $pathsScanned);
+  return array($RecordWasSaved, $SaveNotice); }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to read how the last scan on a schedule went, from v0.0.7.
+// / Accepts nothing. Returns whether a record was read & the record, in that order.
+// / A record is believed only where it is the six whole numbers saveScheduleRecord() writes, each one that could be true.
+// / The kernel reads it, & only where it is a plain file with one name in a folder nothing but root could replace.
+// / It reads 4096 bytes at most, which is many times what a record holds, so a file that never ends cannot fill memory.
+// / No record is not a fault. It is what an installation has before a scan has run on a schedule.
+function readScheduleRecord() {
+  // / Set variables.
+  global $ScheduleStateFile, $EnableMemoryProtection;
+  $RecordWasRead = $fileWasRead = FALSE;
+  $ScheduleRecord = array();
+  $recordText = $readNotice = $recordKey = '';
+  $decodedRecord = array();
+  list ($fileWasRead, $recordText, $readNotice) = readFileWithoutFollowing($ScheduleStateFile, 4096);
+  if ($fileWasRead) $decodedRecord = json_decode((string)$recordText, TRUE);
+  if (is_array($decodedRecord) && count($decodedRecord) === 6) {
+    $RecordWasRead = TRUE;
+    foreach (array('Record', 'StartedAt', 'EndedAt', 'ExitStatus', 'PathsAsked', 'PathsScanned') as $recordKey) if (!isset($decodedRecord[$recordKey]) or !is_int($decodedRecord[$recordKey]) or $decodedRecord[$recordKey] < 0) $RecordWasRead = FALSE;
+    if ($RecordWasRead && ($decodedRecord['Record'] !== 1 or $decodedRecord['ExitStatus'] > 3 or $decodedRecord['StartedAt'] === 0 or $decodedRecord['EndedAt'] < $decodedRecord['StartedAt'] or $decodedRecord['PathsScanned'] > $decodedRecord['PathsAsked'])) $RecordWasRead = FALSE; }
+  if ($RecordWasRead) $ScheduleRecord = $decodedRecord;
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $ScheduleRecord is not purged, because it is a return value.
+  purgeSensitiveMemory($EnableMemoryProtection, $fileWasRead, $recordText, $readNotice, $recordKey, $decodedRecord);
+  return array($RecordWasRead, $ScheduleRecord); }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to say where the scan on a schedule stands, as a part of this application, from v0.0.7.
+// / Accepts nothing. Returns its row, which gatherCoverage() describes.
+// / --Scheduled Scan Paths-- is its switch. With no path set & no timer enabled it is off, because nothing asks for it.
+// / With a path set it is watching only where systemd says its timer is installed, enabled & running, which the Engine's applicationTimerState() asks.
+// /   detached   A path is set & the timer is not installed. --setup --install-service writes it.
+// /   unable     A path is set & the timer is written & not enabled, or enabled & not running, or systemd is not running on this server.
+// /              It is unable as well where the timer is enabled & no path is set that can be scanned, because each run then scans nothing.
+// /              A release installed over this one brings its own config.php, so that is how a schedule is lost without anybody switching it off.
+// / The row says what to run for each of those. Nothing is run here but what the Engine asks of systemd, which changes nothing.
+// / When a scan last ran on a schedule & how it ended is read from what that run wrote down, & is said whichever way the timer stands.
+// / The state is the timer's. A run that could not scan is an event & a warning of its own, & the timer that ran it is still watching.
+function scheduleCoverageRow() {
+  // / Set variables.
+  global $PartCategories, $EnableMemoryProtection;
+  $CoverageRow = array('Part' => 'Scheduled scan', 'Kind' => 'timer', 'Category' => 0, 'State' => 'unable', 'Version' => '', 'Note' => '');
+  $pathsWereRead = $stateWasAsked = $recordWasRead = FALSE;
+  $scanPaths = $pathNotices = $scheduleRecord = array();
+  $timerState = array('Installed' => FALSE, 'Enabled' => FALSE, 'Active' => FALSE, 'Next' => '');
+  $timerUnit = $entryPoint = $lastRunSentence = $leftOutSentence = '';
+  if (is_array($PartCategories) && isset($PartCategories['Scheduled scan'])) $CoverageRow['Category'] = (int)$PartCategories['Scheduled scan'];
+  list ($pathsWereRead, $scanPaths, $pathNotices) = scheduledScanPaths();
+  if (function_exists('applicationTimerState')) list ($stateWasAsked, $timerState) = applicationTimerState('scan');
+  list ($recordWasRead, $scheduleRecord) = readScheduleRecord();
+  $timerUnit = engineApplicationSlug().'-scan.timer';
+  $entryPoint = engineApplicationEntryPoint();
+  if ($recordWasRead) $lastRunSentence = ' It last ran '.date('F j, Y, g:i a', $scheduleRecord['EndedAt']).', scanned '.$scheduleRecord['PathsScanned'].' of '.$scheduleRecord['PathsAsked'].' path(s) & ended with status '.$scheduleRecord['ExitStatus'].'.';
+  if (count($pathNotices) > 0) $leftOutSentence = ' '.count($pathNotices).' of its entries cannot be scanned & '.(count($pathNotices) === 1 ? 'is' : 'are').' left out.';
+  if (!$pathsWereRead) $CoverageRow['Note'] = '--Scheduled Scan Paths-- in config.php is not text, so nothing can be scanned on a schedule.';
+  else if (count($scanPaths) === 0 && count($pathNotices) === 0 && $timerState['Enabled'] !== TRUE) {
+    $CoverageRow['State'] = 'off';
+    $CoverageRow['Note'] = 'No path is set in --Scheduled Scan Paths--, so no scan is scheduled.'; }
+  else if (count($scanPaths) === 0 && count($pathNotices) === 0) $CoverageRow['Note'] = 'Its timer is enabled & --Scheduled Scan Paths-- in config.php is empty, so each run scans nothing.  sudo systemctl disable --now '.$timerUnit.'  switches it off.';
+  else if (count($scanPaths) === 0) $CoverageRow['Note'] = '--Scheduled Scan Paths-- in config.php names nothing that can be scanned.';
+  else if (!$stateWasAsked) $CoverageRow['Note'] = 'systemd is not running on this server, so nothing HRProtect writes runs the schedule.  sudo php '.$entryPoint.' --app-scan-scheduled  runs it by hand.';
+  else if ($timerState['Installed'] !== TRUE) {
+    $CoverageRow['State'] = 'detached';
+    $CoverageRow['Note'] = 'Its timer is not installed.  sudo php '.$entryPoint.' --setup --install-service  writes it.'; }
+  else if ($timerState['Enabled'] !== TRUE) $CoverageRow['Note'] = 'Its timer is written & not enabled.  sudo systemctl enable --now '.$timerUnit.'  enables it.';
+  else if ($timerState['Active'] !== TRUE) $CoverageRow['Note'] = 'Its timer is enabled & is not running.  sudo systemctl start '.$timerUnit.'  starts it.';
+  else {
+    $CoverageRow['State'] = 'ready';
+    $CoverageRow['Note'] = 'It scans '.count($scanPaths).' path(s).'.((string)$timerState['Next'] === '' ? '' : ' systemd runs it next on '.(string)$timerState['Next'].'.'); }
+  $CoverageRow['Note'] = printableText($CoverageRow['Note'].$leftOutSentence.$lastRunSentence, TRUE);
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $CoverageRow is not purged, because it is the return value.
+  purgeSensitiveMemory($EnableMemoryProtection, $pathsWereRead, $stateWasAsked, $recordWasRead, $scanPaths, $pathNotices, $scheduleRecord, $timerState, $timerUnit, $entryPoint, $lastRunSentence, $leftOutSentence);
+  return $CoverageRow; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
 // / A function to load every pipeline that is no scanner, as its first use would load it, & to say in its row whether it could be.
 // / Accepts the rows gatherCoverage() made. Returns the rows as they now stand.
 // / The Engine keeps a pipeline whose declarations are in order, & loads its code only when something is dispatched to it.
@@ -1682,6 +1856,7 @@ function loadCoverageRows($coverageRows) {
     if ($coverageRow['Kind'] === 'scanner' or !in_array($coverageRow['State'], array('ready', 'off'), TRUE)) continue;
     redeclare($partName, (string)$coverageRow['Part']);
     // / The Event Core is a row & no pipeline, so it is passed over here. eventCoreCoverageRow() loaded it.
+    // / The scan on a schedule is a row & no pipeline either, & has no code of its own to load.
     if (!is_array($Pipelines) or !isset($Pipelines[$partName])) continue;
     list ($pipelineIsReady, $entryPointName) = loadPipelineCore($partName);
     if ($pipelineIsReady === TRUE) $LoadedRows[$rowIndex]['Note'] = trim((string)$coverageRow['Note'].' Its code loads.');
@@ -1770,10 +1945,11 @@ function coverageShortfall($coverageRows) {
 // / Returns whether the parts could be listed, whether coverage is whole, a row for each part, what else an administrator should be told
 // / & whether every scanner that could be asked was handed a file, in that order.
 // /
-// / A part is a pipeline the contract accepts, or the Event Core. A row holds Part, Kind, Category, State, Version & Note, each fit to print.
+// / A part is a pipeline the contract accepts, the Event Core, or from v0.0.7 the scan on a schedule. A row holds Part, Kind, Category, State, Version & Note, each fit to print.
 // / Category is which of the four things this application protects or serves the part works for, by number, & 0 where this application has not placed it.
 // /   ready      It is installed, it is the version that is pinned & it is switched on.
-// /   off        Nothing asks for it as config.php stands: a scanner that is not the default, a quarantine no verdict is sent to, a record that is switched off.
+// /   off        Nothing asks for it as config.php stands: a scanner that is not the default, a quarantine no verdict is sent to, a record that is switched off,
+// /              a schedule with no path set.
 // /   detached   It is not installed.
 // /   refused    It is installed, & it is not the version that is pinned, or what it declares was refused.
 // /   unable     It is installed, pinned & switched on, & it cannot do its work.
@@ -1797,6 +1973,7 @@ function gatherCoverage($probeParts) {
     else {
       foreach ($acceptedPipelines as $folderName => $acceptedVersion) $CoverageRows[] = pipelineCoverageRow((string)$folderName, $acceptedVersion);
       $CoverageRows[] = eventCoreCoverageRow();
+      $CoverageRows[] = scheduleCoverageRow();
       if ($probeParts === TRUE) {
         $CoverageRows = loadCoverageRows($CoverageRows);
         list ($everyScannerWasAsked, $lockIsHeld, $CoverageRows, $probeNotes) = probeCoverageRows($CoverageRows);
@@ -2123,6 +2300,87 @@ function runScanStopCommand($scanIdentifier) {
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
+// / A function to run --app-scan-scheduled, which scans every path --Scheduled Scan Paths-- names, from v0.0.7.
+// / Accepts what was typed after the command, which must be nothing. Returns the exit status.
+// /   0  Every path was scanned, everything in each was read & nothing was found.
+// /   1  Something infected or suspicious was found in one of them, whatever was done with it.
+// /   2  Nothing was scanned. No path is set, no scanner could be chosen, no path could be scanned, or another scan was running.
+// /   3  Nothing was found, & a path was not scanned, or not everything in one was read in full & judged by every scanner asked for.
+// / They are the four of --app-scan, said of the whole run, so a threat outranks a path that was not read.
+// / systemd runs this from the timer the Engine's Setup Core writes for it, & root runs it by hand to see what the timer will do.
+// / Each path is scanned in turn by performScan(), in the foreground, with the scanner a scan that names none runs.
+// / So each is a scan like any other, with an identifier, events & a report of its own, & --app-scan-status shows the one that is running.
+// / A scan that was stopped, by a signal or by --app-scan-stop, ends the run with it, & a path that was not reached is counted as not scanned.
+// / So stopping the unit, or the scan, stops the schedule & not one path of it. A scan that stopped itself does not end the run.
+// / A scanner is chosen once, for every path, & only once there is a path to scan.
+// / An entry of the setting that cannot be scanned is counted as a path that was asked for & not scanned, so a path that was mistyped is never called clean.
+// / How the run went is written down for --app-coverage, & is one event, schedule.finished. Neither is waited on, & the status is the same without them.
+function runScheduledScanCommand($typedValue) {
+  // / Set variables.
+  global $ScanSignalReceived, $ScanWasToldToStop, $Lol, $EnableMemoryProtection;
+  $CommandStatus = 2;
+  $pathsWereRead = $scannersAreResolved = $targetIsUsable = $runWasEnded = $recordWasSaved = $eventWasNoted = FALSE;
+  $scanPaths = $pathNotices = $scannerNames = array();
+  $scanPath = $pathNotice = $scannerNotice = $targetPath = $targetNotice = $saveNotice = $entryPoint = $runSentence = $nothingReason = $stoppedSentence = '';
+  $startedAt = $scanStatus = $pathsAsked = $pathsScanned = $pathsWithFindings = $pathsNotReadInFull = 0;
+  $entryPoint = engineApplicationEntryPoint();
+  $startedAt = time();
+  if (trim((string)$typedValue) !== '') {
+    warningEntry('The command --app-scan-scheduled was refused, because it takes no value & one was typed.');
+    print($Lol.'--app-scan-scheduled takes no value. It scans what --Scheduled Scan Paths-- in config.php names.'.$Lol.$Lol.'  php '.$entryPoint.' --app-scan-scheduled'.$Lol.$Lol); }
+  else {
+    list ($pathsWereRead, $scanPaths, $pathNotices) = scheduledScanPaths();
+    $pathsAsked = count($scanPaths) + count($pathNotices);
+    foreach ($pathNotices as $pathNotice) {
+      warningEntry('The scan on a schedule was not given every path it was asked for. '.$pathNotice);
+      // / A notice holds its entry cut to length already, so it is made fit to print here & is not cut a second time.
+      print($Lol.printableText((string)$pathNotice, FALSE).$Lol); }
+    if (!$pathsWereRead) $nothingReason = '--Scheduled Scan Paths-- in config.php is not text.';
+    else if ($pathsAsked === 0) $nothingReason = 'No path is set in --Scheduled Scan Paths-- in config.php.';
+    else if (count($scanPaths) === 0) $nothingReason = '--Scheduled Scan Paths-- in config.php names nothing that can be scanned.';
+    else {
+      list ($scannersAreResolved, $scannerNames, $scannerNotice) = resolveScanners('');
+      if (!$scannersAreResolved) $nothingReason = 'No scanner could be chosen. '.$scannerNotice;
+      else {
+        print($Lol.'Scanning '.count($scanPaths).' path(s) on the schedule.'.$Lol);
+        foreach ($scanPaths as $scanPath) {
+          list ($targetIsUsable, $targetPath, $targetNotice) = resolveScanTarget($scanPath);
+          if (!$targetIsUsable) {
+            warningEntry('The scan on a schedule passed over '.printableText((string)$scanPath, TRUE).'. '.$targetNotice);
+            print($Lol.$targetNotice.$Lol);
+            continue; }
+          $scanStatus = performScan($targetPath, $scannerNames, '');
+          if (in_array($scanStatus, array(0, 1, 3), TRUE)) $pathsScanned++;
+          if ($scanStatus === 1) $pathsWithFindings++;
+          if ($scanStatus === 3) $pathsNotReadInFull++;
+          // / A signal that came after the scan last asked is still noted in $ScanSignalReceived, & the next scan would forget it as it began.
+          if ($ScanWasToldToStop === TRUE or (int)$ScanSignalReceived !== 0) {
+            $runWasEnded = TRUE;
+            break; } }
+        if ($pathsScanned === 0) $CommandStatus = 2;
+        else if ($pathsWithFindings > 0) $CommandStatus = 1;
+        else if ($pathsNotReadInFull > 0 or $pathsScanned < $pathsAsked) $CommandStatus = 3;
+        else $CommandStatus = 0;
+        if ($runWasEnded) $stoppedSentence = ' A scan of it was stopped, & the run ended there.';
+        $runSentence = 'The scan on a schedule scanned '.$pathsScanned.' of '.$pathsAsked.' path(s) & ended with status '.$CommandStatus.'.'.$stoppedSentence; } }
+    // / A run that scanned nothing, & one that could not call everything it was given clean, is a warning. One that did its work only narrates.
+    if ($nothingReason !== '') {
+      $runSentence = 'The scan on a schedule scanned nothing. '.$nothingReason;
+      warningEntry('The scan on a schedule scanned nothing. '.$nothingReason); }
+    else if ($CommandStatus === 2 or $CommandStatus === 3) warningEntry('The scan on a schedule scanned '.$pathsScanned.' of '.$pathsAsked.' path(s) & ended with status '.$CommandStatus.'.'.$stoppedSentence);
+    else logEntry($runSentence);
+    print($Lol.$runSentence.$Lol);
+    if ($pathsAsked === 0 or !$pathsWereRead) print($Lol.'  sudo php '.$entryPoint.' --config    Sets --Scheduled Scan Paths--, where  \'/home, /var/www\'  names two paths.'.$Lol);
+    print($Lol);
+    list ($recordWasSaved, $saveNotice) = saveScheduleRecord($startedAt, $CommandStatus, $pathsAsked, $pathsScanned);
+    if (!$recordWasSaved) warningEntry('How the scan on a schedule went could not be written down, so --app-coverage will not say when it last ran. '.$saveNotice);
+    $eventWasNoted = noteEvent(array('Source' => 'schedule', 'Kind' => 'schedule.finished', 'Category' => 1, 'Severity' => ($CommandStatus === 0 ? 'info' : ($CommandStatus === 1 ? 'low' : 'medium')), 'Summary' => $runSentence, 'Detail' => array('ExitStatus' => $CommandStatus, 'PathsAsked' => $pathsAsked, 'PathsScanned' => $pathsScanned, 'PathsWithFindings' => $pathsWithFindings, 'PathsNotReadInFull' => $pathsNotReadInFull, 'Stopped' => $runWasEnded))); }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $pathsWereRead, $scannersAreResolved, $targetIsUsable, $runWasEnded, $recordWasSaved, $eventWasNoted, $scanPaths, $pathNotices, $scannerNames, $scanPath, $pathNotice, $scannerNotice, $targetPath, $targetNotice, $saveNotice, $entryPoint, $runSentence, $nothingReason, $stoppedSentence, $startedAt, $scanStatus, $pathsAsked, $pathsScanned, $pathsWithFindings, $pathsNotReadInFull, $typedValue);
+  return $CommandStatus; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
 // / A function to run --app-quarantine, which lists what is quarantined or shows one quarantined file.
 // / Accepts an identifier, which may be empty. Returns the exit status, 0 where it could answer & 2 where it could not.
 // / With no identifier every quarantined file is listed, oldest first, & whatever else is in the folder is named rather than passed over.
@@ -2421,11 +2679,12 @@ function runCoverageCommand($typedValue, $probeWasAsked) {
 // / The kernel hands over the two values that follow the command, so a value typed after a flag is in neither & would be lost. A command is not run with one.
 // / Each argument is sanitized before it is compared, & is a flag only where sanitize() changed nothing but the dashes it begins with.
 // / --app-scan-worker is what a scan in the background runs as. It is answered here & is not listed, because nobody types it.
+// / --app-scan-scheduled is what the timer of the scan on a schedule runs, from v0.0.7. It is listed, because root types it to see what the timer will do.
 function applicationArgumentHandler($applicationCommand, $commandTarget, $commandSecondTarget) {
   // / Set variables.
   global $RunningAsRoot, $EngineActive, $Lol, $EnableMemoryProtection;
   $CommandStatus = 2;
-  $knownCommands = array('app-scan', 'app-scan-status', 'app-scan-stop', 'app-quarantine', 'app-restore', 'app-purge', 'app-events', 'app-event', 'app-coverage');
+  $knownCommands = array('app-scan', 'app-scan-status', 'app-scan-stop', 'app-scan-scheduled', 'app-quarantine', 'app-restore', 'app-purge', 'app-events', 'app-event', 'app-coverage');
   $commandFlags = array('-y', '--yes', '--detach', '--probe');
   $cliArgument = $typedArgument = $flagName = '';
   $detachWasAsked = $probeWasAsked = $flagIsSanitized = $argumentIsFlag = $flagWasTyped = $valueFollowsFlag = FALSE;
@@ -2472,6 +2731,7 @@ function applicationArgumentHandler($applicationCommand, $commandTarget, $comman
   else if ($commandName === 'app-scan-worker') $CommandStatus = runScanWorker($commandTarget);
   else if ($commandName === 'app-scan-status') $CommandStatus = runScanStatusCommand();
   else if ($commandName === 'app-scan-stop') $CommandStatus = runScanStopCommand($commandTarget);
+  else if ($commandName === 'app-scan-scheduled') $CommandStatus = runScheduledScanCommand($commandTarget);
   else if ($commandName === 'app-quarantine') $CommandStatus = runQuarantineCommand($commandTarget);
   else if ($commandName === 'app-restore') $CommandStatus = runRestoreCommand($commandTarget, $commandSecondTarget);
   else if ($commandName === 'app-events') $CommandStatus = runEventsCommand($commandTarget, $commandSecondTarget);

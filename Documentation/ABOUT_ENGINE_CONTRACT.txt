@@ -275,6 +275,24 @@ watches it & stops it. Work a manager should supervise is a workflow's, or a pip
 A worker logs to a file of its own where the application's contract sets $EnginePerWorkerLogFiles
 TRUE & the application sets $LogWorkerIdentifier before the logging environment is verified.
 HRProtect starts a scan in the background this way, & names the worker for the scan.
+AN APPLICATION MAY PUT A COMMAND OF ITS OWN ON A SCHEDULE, FROM v4.2.5. The function
+$EngineTimerProvider names returns the commands systemd is to run, each keyed by a name & holding a
+Description, the one Argument beginning --app- it is run with, a Calendar as systemd writes one, &
+its Reach. The Setup Core writes a service & a timer for each, named for the application's slug &
+that name, beside the Environment Manager's. --setup --install-service & --setup --install-complete
+write them, -fp writes again whichever are installed, & nothing enables one. An administrator does.
+A unit that is a link, as one an administrator masked is, is never written over.
+Every field is written into a unit root runs, so each is held to the characters it may have. A timer
+with a field that is refused is refused whole, with a warning. A calendar systemd cannot read falls
+back to daily, with a warning, because a calendar is usually a setting an administrator typed.
+Reach is confined, for what the Environment Manager's own unit is confined by, or host, for a
+command that must see the whole server. A host unit hides nothing from its command & takes nothing
+from it. Success is optional, & lists the exit statuses other than 0 that mean the command did its work.
+A unit sets no limit on how long its command runs, so a command put on a schedule ends itself.
+The Engine's applicationTimerState() says whether a timer is installed, enabled & running, & when
+systemd runs it next, for an application that reports on its own parts.
+HRProtect puts --app-scan-scheduled on a schedule this way, with the host reach, because a scan
+that could not see a folder would call it clean.
 -v IS THE ENGINE'S REPORT, FROM v4.2.4. The kernel recognizes -v & prints the Engine's
 showVersionReport(), which places what the application's report provider adds among the
 Engine's own sections. Without an Engine it prints the kernel's showKernelVersionReport(), a short

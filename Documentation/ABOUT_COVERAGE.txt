@@ -52,12 +52,13 @@ It is root's alone, as every command of HRProtect is.
 
 What is printed, as HRProtect is shipped, on a server that has ClamAV:
 
-  What is watching, as HRProtect 0.0.6 stands on this server.
+  What is watching, as HRProtect 0.0.7 stands on this server.
 
     This machine
       ScanCore        scanner   ready     0.0.2     It is the default scanner.
       ClamAV          scanner   off       0.0.2     It is not the default scanner, so a scan runs it only where it is named, or with all.
       Quarantine      file      ready     0.0.3     A file a scan finds infected is quarantined.
+      Scheduled scan  timer     off       -         No path is set in --Scheduled Scan Paths--, so no scan is scheduled.
 
     The blue team
       Event Core      core      ready     0.0.3     What is done & found is recorded.
@@ -94,10 +95,11 @@ Every part works for one of four things, & coverage lists the parts under them, 
 
 A part HRProtect has not placed is listed last, under Not placed. A pipeline an administrator adds to the contract is one.
 
-As of v0.0.5 every part works for the first or the fourth.
+As of v0.0.7 every part works for the first or the fourth.
 
   ScanCore, ClamAV      1     Each judges the files of this machine.
   Quarantine            1     It keeps what a scan was told to keep.
+  Scheduled scan        1     It has the files of this machine read without anybody asking, from v0.0.7.
   Event Core            4     It keeps the record a defender reads.
 
 Nothing is listed under This server or This network, because nothing of HRProtect watches either yet. A thing that has no line is not being watched.
@@ -109,7 +111,8 @@ The Event Core is of the fourth, & the events it keeps of a scan are of the firs
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 --Where A Part Stands--
 
-A part is a pipeline the contract accepts, in $EngineAcceptedPipelines, or the Event Core. Each stands in one of five places.
+A part is a pipeline the contract accepts, in $EngineAcceptedPipelines, the Event Core, or from v0.0.7 the scan on a schedule.
+Each stands in one of five places.
 
   ready       It is installed, it is the version that is pinned & it is switched on.
   off         Nothing asks for it as config.php stands. Somebody switched it off, or never switched it on.
@@ -135,12 +138,28 @@ How each is learned, without --probe. Nothing is run, & no pipeline's code is lo
   Event Core      It is asked as every command that keeps or reads an event asks it, through loadEventCore().
                   --Record Events-- FALSE is off. No file is detached. Another version, or a file that could not be loaded, is refused.
                   A folder for the record that is not root's alone is unable.
+  Scheduled scan  From v0.0.7. --Scheduled Scan Paths-- is its switch, & systemd is asked where its timer stands, by the Engine's
+                  applicationTimerState(). That runs systemctl three times, each of which only reads.
+                  No path set & no timer enabled is off, because nothing asks for a schedule.
+                  A path set & no timer installed is detached.  --setup --install-service  writes the timer.
+                  A path set & a timer that is written & not enabled, or enabled & not running, is unable.
+                  So is a path set where systemd is not running, because nothing HRProtect writes then runs the schedule.
+                  So is a timer that is enabled with no path that can be scanned, because each run then scans nothing.
+                  A path set & a timer that is installed, enabled & running is ready.
+                  It reports no version, because it is a part of protectCore.php & has no file of its own.
 
 A pipeline that is not installed is detached even where config.php asks nothing of it.
 The Event Core is off where the record is switched off, installed or not.
 The two differ because the Engine does. It looks for every pipeline the contract accepts each time it starts, & warns of one it does not find.
 Nothing looks for the Event Core while the record is switched off.
 A pipeline an administrator means to do without is taken out of $EngineAcceptedPipelines in Resources/Contract/app-engine-config.php. It is then no part.
+
+A timer that is enabled with no path set is unable & not off, on purpose. A release installed over another brings its own config.php,
+so an upgrade empties --Scheduled Scan Paths-- & leaves the timer enabled. Nobody switched that schedule off, so it is not called off.
+
+The note of the schedule's row also says when a scan last ran on a schedule, how many paths it scanned & the status it ended with,
+& when systemd runs it next. It reads the first from schedule.state in the Scans folder, which the run wrote, & the second from systemd.
+Where it stands is the timer's. A run that could not scan is a warning & an event of its own, & the timer that ran it is still ready.
 
 A tool that is installed & too old is believed without --probe, because only running it could say.
 Asking the Event Core loads it where it is ready, & makes the Events folder where there is none, as  --app-events  does.
@@ -193,6 +212,8 @@ Every other pipeline has its code loaded, as its first use would load it. As of 
 
 A part that is off is tried as one that is ready is, because one line of config.php switches it on.
 
+The scan on a schedule is not tried. Trying it would be a scan of every path it names, & what it would run is each part that is tried above.
+
 The scanners are handed their file under the lock that keeps two scans apart, because a scanner is handed a file from the scan folder & writes into it.
 
   A scan started while it runs is refused, & is told that another scan is running or that this is. It takes as long as each scanner takes to start,
@@ -238,6 +259,10 @@ It does not say how old a scanner's signatures are, or whether a scanner knows a
 It does not try the quarantine by quarantining anything. --probe loads its code, & that is as far as trying it changes nothing.
 
 It keeps no event. Nothing is recorded when a part stops watching, unless a scan meets it, & nothing asks on a schedule.
+From v0.0.7 a scan can be put on a schedule. Coverage itself still is not, so a timer somebody disabled is found when somebody asks.
+
+It does not say what a scan on a schedule found, or whether its last run could scan. Its row says when that run was & the status it
+ended with.  --app-events  &  sudo journalctl -u hrprotect-scan.service  say the rest.
 
 It does not repair anything.  --setup --check-depends  says what each tool needs,  -fp  gives each folder back to root, &  --config  changes a setting.
 
@@ -256,6 +281,9 @@ All of it is in protectCore.php, above the main logic.
   keptPipelineStanding()     Says where a pipeline the Engine kept stands, & whether the Engine kept it.
   unkeptPipelineStanding()   Says whether a pipeline the Engine did not keep is not installed or was refused.
   eventCoreCoverageRow()     Says where the Event Core stands.
+  scheduleCoverageRow()      Says where the scan on a schedule stands, from v0.0.7.
+  scheduledScanPaths()       Reads the paths the schedule was given, which are its switch.
+  readScheduleRecord()       Reads what the last run on a schedule wrote down.
   loadCoverageRows()         Loads the code of every pipeline that is no scanner, for --probe.
   probeCoverageRows()        Hands every scanner that could be run a file, for --probe, under the lock that keeps two scans apart.
   coverageShortfall()        Names every part that is expected & is not watching, in one sentence. It alone says which states those are.
@@ -266,4 +294,6 @@ All of it is in protectCore.php, above the main logic.
 
 The Engine's getAcceptedPipelines(), pipelineToolsAreInstalled(), scannerPipelineFolder(), scannerIsInstalled() & loadPipelineCore(),
 & the kernel's readComponentVersion(), are what a row is learned from. No file of the Engine was changed for coverage.
+From v0.0.7 the Engine's applicationTimerState() is what the row of the schedule is learned from. Change 10 in
+ENGINE_RECONCILIATION_HRPROTECT.txt added it, with the timers themselves.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------

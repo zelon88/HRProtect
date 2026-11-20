@@ -25,6 +25,33 @@ The authoritative list of dependencies is Resources/Engine/depends.php & Resourc
 
 
 --------------------
+COMMIT 11/19/2026
+v0.0.7 - A scan runs on a schedule, from a timer the Engine writes & an administrator enables.
+
+-v0.0.7, on the HRProprietary Engine v4.2.5. Three changes to the Engine, 10, 11 & 12, are entered in ENGINE_RECONCILIATION_HRPROTECT.txt.
+-New --app-scan-scheduled. It scans each path --Scheduled Scan Paths-- names in turn, with the default scanner. Root only.
+-It exits as a scan does, said of the whole run. 2 where nothing was scanned, & 3 where a path was not scanned or not read in full.
+-A scan that is stopped ends the run. New $ScanWasToldToStop says a scan obeyed a signal or --app-scan-stop.
+-Two new settings, --Scheduled Scan Paths-- & --Scheduled Scan Calendar--. $ConfigVersion & $RequiredConfigVersion are v0.0.7.
+-An installation that keeps its own config.php runs --config --repair & then -fp.
+-New applicationTimers(), which the contract names in new $EngineTimerProvider. The Engine writes hrprotect-scan.service & hrprotect-scan.timer.
+-Nothing HRProtect does enables the timer. --setup --install-service writes the units, & -fp writes again the ones that are installed.
+-A unit that is a link, as a masked one is, is never written over. Its timer fails to install, with a warning.
+-The service runs as root, is confined by nothing & calls exit status 1 a success.
+-New row in --app-coverage, Scheduled scan. Off with no path set. Ready only where systemd says the timer is installed, enabled & running.
+-A timer that is enabled with no path set is unable, so an upgrade that brings its own config.php is said.
+-New scheduledScanPaths(), saveScheduleRecord(), readScheduleRecord(), scheduleCoverageRow() & runScheduledScanCommand().
+-A run writes schedule.state in the Scans folder, & keeps one new event, schedule.finished.
+-The report -v prints says where the schedule stands, under Protection.
+-Engine Change 10. New $EngineTimerProvider, systemdUnitFolder(), applicationTimerNameIsValid(), applicationTimerState() & six functions of the Setup Core.
+-engineConfig.php is v4.2.5.
+-Engine Change 11. --setup --install-service no longer exits 1 for an application that has no listener.
+-Engine Change 12. The kernel's comment on enterFolderWithoutFollowing() says what PHP was measured to do with a path it opens. No code changed.
+-The Engine raises no new error. Fifteen new warnings documented, six of HRProtect's & nine of the Setup Core's.
+-ABOUT_SCANNING.txt gains a section. ABOUT_COVERAGE.txt, ABOUT_EVENTS.txt & five of the Engine's documents say what each has to say of it.
+-No test has had systemd start the service or fire the timer. The tests hold both units to the letter.
+
+--------------------
 COMMIT 11/18/2026
 v0.0.6 - A file copied back out of the quarantine is held to the length of the file kept.
 

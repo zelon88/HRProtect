@@ -97,6 +97,88 @@ function systemdIsUsable() {
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
+// / A function to name the folder an administrator's own systemd units are kept in, from v4.2.5.
+// / Accepts nothing. Returns the path.
+// / systemd reads /etc/systemd/system before any folder a package writes to, & it is where the
+// / units of the listener & the Environment Manager are written.
+// / Everything that writes or reads a timer of an application's own asks here, so the folder is named once.
+function systemdUnitFolder() {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $UnitFolder = '/etc/systemd/system';
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $UnitFolder is not purged, because it is the return value.
+  purgeSensitiveMemory($EnableMemoryProtection);
+  return $UnitFolder; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to say whether a name is one a timer of an application's own may have, from v4.2.5.
+// / Accepts the name. Returns TRUE when it is.
+// / A name is lower case letters, digits & dashes, begins with a letter & is 32 characters at most.
+// / It becomes part of the names of two files root writes & of a unit systemd obeys, so every
+// / function that puts it into either asks here first, whoever called it.
+// / environment & listener are the Engine's own, & no timer of an application's is named for either.
+function applicationTimerNameIsValid($timerKey) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $NameIsValid = FALSE;
+  $NameIsValid = (is_string($timerKey) && preg_match('/^[a-z][a-z0-9-]{0,31}$/D', $timerKey) === 1 && !in_array($timerKey, array('environment', 'listener'), TRUE));
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $timerKey);
+  return $NameIsValid; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to say where one timer of an application's own stands with systemd, from v4.2.5.
+// / Accepts the name of the timer, as the function --Engine Timer Provider-- names keys it.
+// / Returns whether systemd could be asked & what is known, in that order.
+// / What is known is a list keyed by name. Installed, Enabled & Active are each TRUE or FALSE,
+// / & Next is when systemd says the timer runs next, as systemd writes a time.
+// /
+// / An application asks this to say whether a command it put on a schedule is really on one.
+// / The Setup Core writes the units, & this only reads. It lives here, so it answers where the Setup Core is not loaded.
+// / Installed is whether the timer is a file where the Setup Core writes it, which needs no systemd.
+// / The rest is asked of systemctl, which answers for what systemd has loaded. Where systemd is
+// / not running nothing is asked, & the first return says so.
+// / Enabled is TRUE only where systemctl says enabled or enabled-runtime, & Active only where it says active.
+// / Next is empty where systemd names no time, as it does for a timer that is not running.
+// / A name applicationTimerNameIsValid() refuses is asked about nowhere.
+function applicationTimerState($timerKey) {
+  // / Set variables.
+  global $DirSep, $EnableMemoryProtection;
+  $StateWasAsked = $systemdIsReady = FALSE;
+  $TimerState = array('Installed' => FALSE, 'Enabled' => FALSE, 'Active' => FALSE, 'Next' => '');
+  $systemdReason = $timerUnit = $systemctlBinary = $nextLine = $nextText = '';
+  $enabledOutput = $activeOutput = $nextOutput = array();
+  $enabledExitCode = $activeExitCode = $nextExitCode = 1;
+  if (applicationTimerNameIsValid($timerKey)) {
+    $timerUnit = engineApplicationSlug().'-'.$timerKey.'.timer';
+    clearstatcache(TRUE);
+    $TimerState['Installed'] = is_file(systemdUnitFolder().$DirSep.$timerUnit);
+    list ($systemdIsReady, $systemdReason) = systemdIsUsable();
+    $systemctlBinary = $systemdIsReady ? locateDependency('systemctl') : '';
+    if ($systemctlBinary !== '') {
+      $StateWasAsked = TRUE;
+      // / Each of these three runs unsandboxed & convention 22 requires that to be said.
+      // / Each asks the host's own service manager about one unit, which nothing inside a namespace could answer.
+      // / None changes anything. The one value each is handed is made of a name that was just held to what a name may be, & is escaped.
+      exec(escapeshellarg($systemctlBinary).' is-enabled '.escapeshellarg($timerUnit).' 2>/dev/null', $enabledOutput, $enabledExitCode);
+      exec(escapeshellarg($systemctlBinary).' is-active '.escapeshellarg($timerUnit).' 2>/dev/null', $activeOutput, $activeExitCode);
+      exec(escapeshellarg($systemctlBinary).' show --property=NextElapseUSecRealtime '.escapeshellarg($timerUnit).' 2>/dev/null', $nextOutput, $nextExitCode);
+      $TimerState['Enabled'] = ($enabledExitCode === 0 && isset($enabledOutput[0]) && in_array(trim((string)$enabledOutput[0]), array('enabled', 'enabled-runtime'), TRUE));
+      $TimerState['Active'] = ($activeExitCode === 0 && isset($activeOutput[0]) && trim((string)$activeOutput[0]) === 'active');
+      foreach ($nextOutput as $nextLine) if ($nextExitCode === 0 && $nextText === '' && strpos((string)$nextLine, 'NextElapseUSecRealtime=') === 0) $nextText = trim(substr((string)$nextLine, 23));
+      // / systemd writes n/a, infinity or nothing at all where a timer has no next run, & none of those is a time.
+      if (in_array($nextText, array('n/a', 'infinity', '0'), TRUE) or strlen($nextText) > 64) $nextText = '';
+      $TimerState['Next'] = printableText($nextText, TRUE); } }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $TimerState is not purged, because it is a return value.
+  purgeSensitiveMemory($EnableMemoryProtection, $systemdIsReady, $systemdReason, $timerUnit, $systemctlBinary, $nextLine, $nextText, $enabledOutput, $activeOutput, $nextOutput, $enabledExitCode, $activeExitCode, $nextExitCode, $timerKey);
+  return array($StateWasAsked, $TimerState); }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
 // / A function to read one check's status back out of an environment report.
 // / Accepts the findings array & the name of the check, in that order.
 // / Returns the status word, or an empty string when that check is not in the report.
@@ -4830,6 +4912,8 @@ function repairInstallation() {
   $kernelIsReady = $phpConfigIsValid = $apacheConfigIsValid = FALSE;
   $phpConfigsWritten = $apacheConfigsWritten = 0;
   $PathsCorrected = $limitSteps = 0;
+  $applicationTimersAreCurrent = TRUE;
+  $applicationTimerStatuses = array();
   $policyStatus = '';
   $pathCorrectionRan = $provisioningReady = FALSE;
   $pathsRefused = $sessionsMoved = 0;
@@ -4981,6 +5065,11 @@ function repairInstallation() {
     // / a copy it then installs, so they are written again wherever they are installed & name the
     // / installed copy, as the listener's does. Nothing enables or starts them here.
     if ($setupIsAvailable && function_exists('refreshEnvironmentTimer')) refreshEnvironmentTimer();
+    // / The timers an application asks for are written again in the same way, from v4.2.5, wherever they are installed,
+    // / so each names the installed copy & holds the calendar config.php now asks for. Nothing enables or starts one here.
+    // / One that could not be written has been logged & printed by the Setup Core, & a repair is not failed for it,
+    // / as it is not failed for the listener's unit.
+    if ($setupIsAvailable && function_exists('installApplicationTimers')) list ($applicationTimersAreCurrent, $applicationTimerStatuses) = installApplicationTimers(FALSE);
     // / Whatever else the application keeps is its own to repair, through the provider it names, before the environment is verified.
     // / An application that names none has nothing more to repair.
     $repairFunction = (isset($EngineRepairProvider) && is_string($EngineRepairProvider)) ? trim($EngineRepairProvider) : '';
@@ -5027,7 +5116,7 @@ function repairInstallation() {
     $PermissionsWereFixed = ($codeIsTrustedNow && $applicationRepaired);
     logEntry('Permissions were corrected on '.$PathsCorrected.' managed path(s).'); }
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $secretIsReady, $placedSecretKey, $hostedStatus, $hostedDetail, $hostedWritten, $hostedRemoved, $buildEnvCleaned, $buildEnvDeleted, $devDocsDeleted, $codeIsTrustedNow, $repairIsUnattended, $configsMayChange, $scriptIsValid, $scriptStatus, $scriptDisplayStatus, $scriptDetail, $codeTrustNotice, $pathCorrectionRan, $pathsRefused, $provisioningReady, $sessionsMoved, $limitsWereEnabled, $limitSteps, $policyIsValid, $policyStatus, $exposureStatus, $setupIsAvailable, $setupVersion, $environmentIsReady, $environmentFindings, $kernelIsReady, $kernelFindings, $phpConfigIsValid, $phpConfigsWritten, $apacheConfigIsValid, $apacheConfigsWritten, $policyLines, $policyChecks, $policyRecord, $policyName, $policyLine, $policyFunction, $repairFunction, $policiesOk, $policiesTotal, $applicationCorrected, $applicationRepaired);
+  purgeSensitiveMemory($EnableMemoryProtection, $secretIsReady, $placedSecretKey, $hostedStatus, $hostedDetail, $hostedWritten, $hostedRemoved, $buildEnvCleaned, $buildEnvDeleted, $devDocsDeleted, $codeIsTrustedNow, $repairIsUnattended, $configsMayChange, $scriptIsValid, $scriptStatus, $scriptDisplayStatus, $scriptDetail, $codeTrustNotice, $pathCorrectionRan, $pathsRefused, $provisioningReady, $sessionsMoved, $limitsWereEnabled, $limitSteps, $policyIsValid, $policyStatus, $exposureStatus, $setupIsAvailable, $setupVersion, $environmentIsReady, $environmentFindings, $kernelIsReady, $kernelFindings, $phpConfigIsValid, $phpConfigsWritten, $apacheConfigIsValid, $apacheConfigsWritten, $policyLines, $policyChecks, $policyRecord, $policyName, $policyLine, $policyFunction, $repairFunction, $policiesOk, $policiesTotal, $applicationCorrected, $applicationRepaired, $applicationTimersAreCurrent, $applicationTimerStatuses);
   return array($PermissionsWereFixed, $PathsCorrected); }
 // / -----------------------------------------------------------------------------------
 
@@ -6234,8 +6323,10 @@ function runEngineConfigCommand($cliArguments, $cliConfirmed) {
 // / were here before the move. Who pins an Engine core is recorded as an open question.
 function runEngineSetupCommand($cliArguments, $cliTarget, $cliConfirmed) {
   // / Set variables.
-  global $Lol, $DirSep, $RunningAsRoot, $RequiredSetupCoreVersion, $RequiredDependencyCoreVersion, $RequiredDependsVersion, $EnableMemoryProtection;
+  global $Lol, $DirSep, $RunningAsRoot, $RequiredSetupCoreVersion, $RequiredDependencyCoreVersion, $RequiredDependsVersion, $EnableResourceAwareness, $EnableMemoryProtection;
   $CommandStatus = 0;
+  $cliSchedulesAreCurrent = TRUE;
+  $cliScheduleStatuses = array();
   $cliDependencyIsAvailable = $cliManifestIsAvailable = $cliDependenciesReady = $cliCommandSucceeded = FALSE;
   $cliCacheWasBuilt = $cliSetupSucceeded = $cliSetupIsAvailable = $cliTimerInstalled = FALSE;
   $cliSubsystemIsKnown = TRUE;
@@ -6321,8 +6412,9 @@ function runEngineSetupCommand($cliArguments, $cliTarget, $cliConfirmed) {
     $cliDependencyToken = deriveStartupKey('dependency-write');
     list ($cliSetupSucceeded, $cliSetupCount) = uninstallDepends($cliDependencyToken, $cliSubsystem, $cliConfirmed);
     if (!$cliSetupSucceeded) $CommandStatus = 1; }
-  // / The listener service unit, generated from the live configuration, & the Environment Manager's timer, never enabled here.
-  // / Setup Core owns both. Dependency Core is already loaded by the time we get here.
+  // / The listener service unit, generated from the live configuration, the Environment Manager's timer & every timer the
+  // / application asks for through --Engine Timer Provider--. No timer is enabled here.
+  // / Setup Core owns them all. Dependency Core is already loaded by the time we get here.
   else if (in_array('--install-service', $cliArguments, TRUE)) {
     list ($cliSetupIsAvailable, $cliSetupVersion) = verifyCoreComponent('Setup Core', 'Engine'.$DirSep.'Cores'.$DirSep.'setupCore.php', 'SetupCoreVersion', $RequiredSetupCoreVersion);
     if (!$cliSetupIsAvailable) {
@@ -6337,11 +6429,18 @@ function runEngineSetupCommand($cliArguments, $cliTarget, $cliConfirmed) {
       logEntry('Command line invocation. Installing the listener service unit & the Environment Manager timer.');
       print($Lol.'Installing the listener service unit.'.$Lol);
       list ($cliCommandSucceeded, $cliCommandDetail) = installListenerService(TRUE, TRUE);
-      if (!$cliCommandSucceeded) $CommandStatus = 1;
+      // / An application that runs no listener has none to install, & that is not a failure, from v4.2.5.
+      // / Until then this command could only fail for one, because a listener that is skipped is not one that was installed.
+      // / A listener that is wanted & skipped, as it is where systemd is not running, fails the command as it always did.
+      if (!$cliCommandSucceeded && !($cliCommandDetail === 'skipped' && !$EnableResourceAwareness)) $CommandStatus = 1;
       print($Lol.'Installing the Environment Manager timer.'.$Lol);
       list ($cliTimerInstalled, $cliTimerStatus) = installEnvironmentTimer(FALSE);
       // / A host without systemd skips the timer & says so, & that is not a failure.
       if (!$cliTimerInstalled && $cliTimerStatus !== 'skipped') $CommandStatus = 1;
+      // / The timers an application asks for are installed with it, from v4.2.5, & none is enabled.
+      // / A host without systemd skips them too. One that was refused or could not be written fails the command.
+      if (function_exists('installApplicationTimers')) list ($cliSchedulesAreCurrent, $cliScheduleStatuses) = installApplicationTimers(TRUE);
+      if (!$cliSchedulesAreCurrent) $CommandStatus = 1;
       print($Lol); } }
   // / These two install dependencies AND configure, so both components are needed.
   else if (in_array('--install-complete', $cliArguments, TRUE) or in_array('--reinstall-existing', $cliArguments, TRUE)) {
@@ -6369,8 +6468,8 @@ function runEngineSetupCommand($cliArguments, $cliTarget, $cliConfirmed) {
     print('  --uninstall-depends          Remove a subsystem. Requires --subsystem.'.$Lol);
     print('  --detect-capabilities       Ask every installed tool what it can read & write.'.$Lol);
     print('  --output-supply-chain[=path] Write a supply chain audit template.'.$Lol);
-    print('  --install-service            Install the listener service & the Environment Manager timer.'.$Lol);
-    print('                               The timer is not enabled.'.$Lol);
+    print('  --install-service            Install the listener service, the Environment Manager timer'.$Lol);
+    print('                               & every timer the application asks for. No timer is enabled.'.$Lol);
     print('  --install-complete           Install '.engineApplicationName().' & every dependency.'.$Lol);
     print('  --reinstall-existing         Reinstall this installation in place.'.$Lol);
     print('  --subsystem=<Name>           Restrict the operation to one subsystem.'.$Lol);
@@ -6378,7 +6477,7 @@ function runEngineSetupCommand($cliArguments, $cliTarget, $cliConfirmed) {
     print($Lol.'Every option above is used WITH --setup, never on its own.'.$Lol);
     print('  sudo php '.engineApplicationEntryPoint().' --setup --check-depends'.$Lol.$Lol); }
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $cliDependencyIsAvailable, $cliManifestIsAvailable, $cliDependenciesReady, $cliCommandSucceeded, $cliCacheWasBuilt, $cliSetupSucceeded, $cliSetupIsAvailable, $cliTimerInstalled, $cliSubsystemIsKnown, $cliDependencyVersion, $cliSubsystem, $cliManifestVersion, $cliSubsystemName, $cliCommandDetail, $cliTimerStatus, $cliDependencyToken, $cliSetupVersion, $cliManifestEntries, $cliManifestEntry, $cliSubsystemNames, $cliDependencyFindings, $cliOptionalProblems, $cliDetectedCount, $cliSetupCount, $cliArguments, $cliTarget, $cliConfirmed);
+  purgeSensitiveMemory($EnableMemoryProtection, $cliDependencyIsAvailable, $cliManifestIsAvailable, $cliDependenciesReady, $cliCommandSucceeded, $cliCacheWasBuilt, $cliSetupSucceeded, $cliSetupIsAvailable, $cliTimerInstalled, $cliSubsystemIsKnown, $cliDependencyVersion, $cliSubsystem, $cliManifestVersion, $cliSubsystemName, $cliCommandDetail, $cliTimerStatus, $cliDependencyToken, $cliSetupVersion, $cliManifestEntries, $cliManifestEntry, $cliSubsystemNames, $cliDependencyFindings, $cliOptionalProblems, $cliDetectedCount, $cliSetupCount, $cliSchedulesAreCurrent, $cliScheduleStatuses, $cliArguments, $cliTarget, $cliConfirmed);
   return $CommandStatus; }
 // / -----------------------------------------------------------------------------------
 

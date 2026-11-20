@@ -35,7 +35,7 @@
 // / & keeps what it is told to keep in a quarantine only root can open.
 // /
 // / File Information ...
-// / v0.0.3.
+// / v0.0.7.
 // / This file contains the configuration information for HRProtect.
 // / Fill out this file completely & accurately before running the application.
 // / Serious filesystem damage could occur from incorrect directory settings.
@@ -65,7 +65,7 @@ if (!isset($CoreLoaded) or $CoreLoaded !== TRUE) die('ERROR!!! HRProtect-2: This
 // /   The version of HRProtect in which this config file last gained or lost a setting.
 // /   The core refuses to run against a config file that is missing settings it requires.
 // /   Do not change this value by hand. An update & --config --repair keep it current.
-$ConfigVersion = 'v0.0.3';
+$ConfigVersion = 'v0.0.7';
 // / ------------------------------
 
 // / ------------------------------
@@ -137,6 +137,26 @@ $ScanCoreDebug = FALSE;
 // /   Valid options are TRUE or FALSE.
 // /   Default is FALSE.
 $ScanCoreVerbose = FALSE;
+// /  --Scheduled Scan Paths--
+// /   The files & folders HRProtect scans on a schedule, as absolute paths with a comma between them.
+// /   An example is '/home, /var/www'. Leave it empty & nothing is scanned on a schedule.
+// /   systemd runs the schedule, from a timer HRProtect writes & an administrator enables.
+// /     sudo php protectCore.php --setup --install-service
+// /     sudo systemctl enable --now hrprotect-scan.timer
+// /   The timer runs  --app-scan-scheduled  which scans each path in turn, as  --app-scan  scans it.
+// /   A path that holds a comma cannot be named here, & the folder that holds it can.
+// /   --app-coverage  says whether the schedule is watching & when it last ran.
+// /   A release installed over this one brings its own config.php, so set this again after one.
+// /   Default is ''.
+$ScheduledScanPaths = '';
+// /  --Scheduled Scan Calendar--
+// /   When the scan on a schedule runs, as systemd writes a calendar.
+// /   Examples are 'daily', 'hourly', 'weekly', 'Sun 03:00' & '*-*-* 02:30:00'.
+// /     systemd-analyze calendar 'Sun 03:00'    Says how systemd reads one, & when it next falls.
+// /   The timer holds the calendar. After changing it run  -fp  & then  sudo systemctl restart hrprotect-scan.timer
+// /   A calendar systemd cannot read falls back to daily, & a warning says so.
+// /   Default is 'daily'.
+$ScheduledScanCalendar = 'daily';
 // / ------------------------------
 
 // / ------------------------------

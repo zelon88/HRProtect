@@ -44,7 +44,7 @@ v4.2.4, with the Setup, Dependency, Pipeline & Workflow Cores at v4.2.4, the Aut
 Core at v4.2.3 & the Email Core at v4.2.0.
 
 The Engine in this tree is v4.2.5. The maintainer gave it that version on 11/16/2026, with
-HRProtect v0.0.2. It is the kit's v4.2.4 with the nine changes below & nothing else.
+HRProtect v0.0.2. It is the kit's v4.2.4 with the twelve changes below & nothing else.
 
 HRProtect v0.0.3 changed no file of the Engine's. Its Event Core is a Core of HRProtect's own,
 in Resources/Cores, & everything it needed of the Engine was there already. What was met on the
@@ -60,21 +60,28 @@ entered below, under what the Engine assumes about an application.
 HRProtect v0.0.6 changed no file of the Engine's either. It mends its own Quarantine pipeline,
 which is v0.0.3, & moves the one line of its contract that accepts it.
 
+HRProtect v0.0.7 changed four files of the Engine's, which are engine.php, the Setup Core,
+engineConfig.php & the kernel. It put a scan on a schedule, & the Engine had no way for an
+application to have a timer written. Changes 10, 11 & 12 are what it changed, & the last of
+them is a comment.
+
 The maintainer holds the Engine at v4.2.5 until it has been reconciled with the Engine as it is
-distributed. Changes 8 & 9 were made after the Engine was given that version, so engine.php & the
-kernel report v4.2.5 with them as they did without them. A file of the Engine's is still told
+distributed. Changes 8 through 12 were made after the Engine was given that version, so engine.php,
+the kernel & the Setup Core report v4.2.5 with them as they did without them. engineConfig.php was
+the kit's until Change 10, & reports v4.2.5 with it. A file of the Engine's is still told
 from the kit's by its version. Which build of HRProtect a change came with is said under the change.
 
 A component of the Engine reports the version it last changed in, as it does in the kit. So
-the four that changed report v4.2.5, & every other reports what the kit gave it.
+the five that changed report v4.2.5, & every other reports what the kit gave it.
 
-  The kernel                 v4.2.5     Changes 1, 2, 6, 7 & 9.
-  The Engine                 v4.2.5     Change 8, & its own version, which is the release's.
-  The Setup Core             v4.2.5     Change 3.
+  The kernel                 v4.2.5     Changes 1, 2, 6, 7, 9 & 12.
+  The Engine                 v4.2.5     Changes 8, 10 & 11, & its own version, which is the release's.
+  The Setup Core             v4.2.5     Changes 3 & 10.
   The Workflow Core          v4.2.5     Change 7.
+  The Engine's configuration v4.2.5     Change 10. engineConfig.php declares one more name, $EngineTimerProvider.
   Every other Core           As the kit's. Dependency & Pipeline v4.2.4, Authentication v4.2.3, Email v4.2.0.
   Every manager              As the kit's.
-  The Engine's settings      As the kit's, v4.2.4. No setting was added, removed or changed.
+  The Engine's settings      As the kit's, v4.2.4. No setting of config.php was added, removed or changed.
   The Engine's manifest      As the kit's, v4.2.4. No dependency was added, removed or changed.
 
 The first build of HRProtect changed the Engine & left every version as the kit gave it,
@@ -95,12 +102,13 @@ reference application, which is HRConvert2.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 --What Differs From The Kit--
 
-Nine files of the Engine's code differ from the kit's. Every other file under Resources/Kernel,
+Ten files of the Engine's code differ from the kit's. Every other file under Resources/Kernel,
 Resources/Engine & Documentation/Build is the kit's, byte for byte.
 
-  Resources/Kernel/kernel.php                        Changes 1, 2, 6, 7 & 9. v4.2.5.
-  Resources/Engine/engine.php                        Change 8. v4.2.5.
-  Resources/Engine/Cores/setupCore.php               Change 3. v4.2.5.
+  Resources/Kernel/kernel.php                        Changes 1, 2, 6, 7, 9 & 12. v4.2.5.
+  Resources/Engine/engine.php                        Changes 8, 10 & 11. v4.2.5.
+  Resources/Engine/engineConfig.php                  Change 10. v4.2.5.
+  Resources/Engine/Cores/setupCore.php               Changes 3 & 10. v4.2.5.
   Resources/Engine/Cores/workflowCore.php            Change 7. v4.2.5.
   Resources/Kernel/index.html                        Change 4.
   Resources/Engine/index.html                        Change 4.
@@ -111,12 +119,12 @@ Resources/Engine & Documentation/Build is the kit's, byte for byte.
 Eleven documents of the Engine's hold lines HRProtect added. No line of the kit's was removed
 from one or changed in one, & every other document is the kit's, byte for byte.
 
-  Documentation/ERROR_DESCRIPTIONS.txt               HRProtect's entries, its warnings, the kernel's two & seven FILE lines.
-  Documentation/CODING_CONVENTIONS.txt               Change 6.
+  Documentation/ERROR_DESCRIPTIONS.txt               HRProtect's entries, its warnings, the kernel's two, the Setup Core's nine & seven FILE lines.
+  Documentation/CODING_CONVENTIONS.txt               Changes 6 & 10.
   Documentation/CODING_CONVENTIONS.md                Changes 6 & 7.
-  Documentation/ABOUT_COMMAND_LINE_ARGUMENTS.txt     Changes 1 & 8, & HRProtect's eight commands.
+  Documentation/ABOUT_COMMAND_LINE_ARGUMENTS.txt     Changes 1, 8, 10 & 11, & HRProtect's ten commands.
   Documentation/ABOUT_COMPONENTS.txt                 A Core of an application's own, from HRProtect v0.0.3.
-  Documentation/ABOUT_ENGINE_CONTRACT.txt            Changes 1 & 8.
+  Documentation/ABOUT_ENGINE_CONTRACT.txt            Changes 1, 8 & 10.
   Documentation/ABOUT_MANAGED_LOCATIONS.txt          Changes 3 & 9.
   Documentation/ABOUT_MANAGERS.txt                   Change 8.
   Documentation/ABOUT_QUALITY_CONTROL.txt            Change 5.
@@ -498,6 +506,226 @@ DEVELOPMENT_NOTES.txt gained an entry in --Kernel--.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Change 10, An Application Puts A Command Of Its Own On A Schedule--
+
+This change was made after the Engine was given v4.2.5, in the build that gave HRProtect a scan
+on a schedule, which is HRProtect v0.0.7. engine.php & the Setup Core were v4.2.5 before it & are
+v4.2.5 with it. engineConfig.php was the kit's, v4.2.4, & is v4.2.5 with it.
+
+What changed. Three files.
+
+  engineConfig.php declares one more name, $EngineTimerProvider, which is empty, with what a
+  provider returns written above it.
+
+  engine.php gained three functions below systemdIsUsable(). systemdUnitFolder() names
+  /etc/systemd/system. applicationTimerNameIsValid() says what a timer may be named, & every
+  function that puts a name into a path or a unit asks it. applicationTimerState() takes the
+  name of a timer & returns whether systemd could be asked, whether the timer is installed,
+  enabled & running, & when systemd runs it next. It runs systemctl is-enabled, is-active &
+  show, each of which only reads.
+  --setup --install-service calls the Setup Core's installApplicationTimers() once it has
+  installed the Environment Manager's timer, & -fp calls it once it has written the Environment
+  Manager's again. Each asks function_exists first.
+
+  The Setup Core gained six functions between installEnvironmentTimer() & runCompleteInstall(),
+  which calls the last of them in its fifth stage.
+
+    applicationCalendarIsReadable()   Holds a calendar to the characters one is made of, & has
+                                      systemd-analyze read it where that is installed.
+    examineApplicationTimer()         Holds one record to what a unit may be made of, & accepts
+                                      it or refuses it whole.
+    readApplicationTimers()           Calls the provider, has each record examined & returns
+                                      the ones that were accepted. Sixteen at most.
+    generateApplicationTimer()        Builds the service & the timer as text.
+    writeApplicationTimer()           Writes the two where they differ from what is installed,
+                                      through the kernel's writeFileWithoutFollowing().
+    installApplicationTimers()        Installs every timer, or writes again the ones that are
+                                      installed, & has systemd read its units again once.
+
+What a provider returns. A list keyed by the name of each timer. A name is lower case letters,
+digits & dashes, begins with a letter, is 32 characters at most, & is neither environment nor
+listener. Each timer is a list keyed by name.
+
+  Description   Letters, digits, spaces & , . & -  & 80 characters at most. It follows the
+                application's name in both units.
+  Argument      One word beginning --app-  so nothing but the application's own handler is run.
+  Calendar      As systemd writes one. One systemd cannot read falls back to daily, with a warning.
+  Document      Optional. The name of a file in Documentation.
+  Reach         confined or host.
+  Success       Optional. Eight exit statuses at most, from 1 to 255, that the unit calls a success.
+
+What is written. <slug>-<name>.service & <slug>-<name>.timer in /etc/systemd/system, root's & 0644.
+
+  The service is Type=oneshot & runs as root. It runs PHP, the entry point of the installed
+  copy & the one argument. It sets TimeoutStartSec=infinity, so a command runs for as long as
+  its work takes, & SuccessExitStatus where the record names one. Its [Install] section is
+  empty, as the Environment Manager's is, so only the timer starts it.
+
+  A confined unit carries NoNewPrivileges, PrivateTmp, ProtectHome & RestrictSUIDSGID, which
+  are the four the Environment Manager's unit sets to yes. A host unit carries none of them.
+
+  The timer holds OnCalendar, Persistent=true, RandomizedDelaySec=300 & WantedBy=timers.target,
+  as the Environment Manager's does.
+
+  Neither names a version, so a release that changes nothing of a timer leaves its units alone.
+
+Why. generateEnvironmentTimer() & installEnvironmentTimer() write one timer, for one command
+of the Engine's own. HRProtect needed the same for a scan. Copying the two into the application
+would have had an application write into /etc/systemd/system & run systemctl, which is the
+Setup Core's work, & would have been a second copy of one pattern, with a third to follow from
+the next application. A timer is data, as a sandbox profile is. So the contract carries it &
+the Engine writes it.
+
+Why every field is held & nothing is escaped. A unit is a file root's service manager obeys.
+A line break in a field is a directive. A percent sign & a dollar sign are where systemd begins
+a name of its own. So each field is held to characters none of which means anything to systemd,
+& a record with a field outside them is refused whole. The paths to PHP & to the application
+are held the same way as a unit is built, because a unit splits a line at a space, & they come
+from the host & from config.php.
+
+Why a calendar falls back & nothing else does. A subsystem that can fall back does so before
+it fails. A calendar is the one field an administrator's configuration usually supplies, &
+daily is a calendar systemd always reads. No other field has a default that could be right, so
+a record that is wrong anywhere else is a fault in the application, & is refused.
+
+Why nothing enables a timer. installEnvironmentTimer() takes whether to enable, & the Engine
+only ever hands it FALSE. The new function takes no such argument. A timer of an application's
+puts a root process on a schedule, & that is an administrator's to do, with systemctl, after
+running the command once by hand. What to run is printed.
+
+Why a reach. The Environment Manager's unit hides /home & gives its command a /tmp of its own.
+A scan told that /home is empty calls it clean. HRProtect's scan sandboxes each scanner itself,
+& what those directives do to a sandbox started inside the unit has not been run. So an
+application states its reach, & host means that no directive of the kind is written.
+
+Why warnings & no new error. Every number the kit uses is its maintainer's to give.
+installEnvironmentTimer() raises 32015 where its units cannot be written & 32017 where it is
+not root. The like of each is a warning here, & nine warnings in all are new. A unit that could
+not be written deserves a number beside 32015 once this is taken upstream. --setup
+--install-service exits 1 for it either way.
+
+What it does not do.
+
+  It does not enable, start, stop or restart anything. Where a unit is written it has systemd
+  read its units again, as refreshEnvironmentTimer() does, & where one is written again it
+  prints the restart that makes sure of a new calendar.
+
+  It does not remove a unit. A timer an application no longer asks for is left where it is,
+  enabled or not, & an administrator disables it & removes it. HRProtect has retired none.
+
+  It does not write a unit where either of the two is a link. An administrator masks a unit by
+  putting a link to /dev/null where it was, & writeFileWithoutFollowing() puts a file it writes
+  in the place of whatever held its name. So writing would take a mask away without a word.
+  Neither unit is written, the timer is failed & a warning says why. Links that lead to units
+  which are already as they should be need nothing written, & are left alone.
+
+  It writes no unit where systemd is not running.
+
+  It sets no limit on how long a command runs, so a command put on a schedule ends itself.
+
+What is not known. No unit this writes has been started by systemd in a test, because the
+build host has none running. The tests hold both units to the letter, & have systemd-analyze
+read the calendar & verify the units where it is installed. On the build host, where systemd
+255 is installed & not running, it read the calendars & faulted neither unit of HRProtect's.
+Three things want a host with systemd.
+
+  Whether  systemctl daemon-reload  alone moves a running timer to a new calendar, & whether
+  systemd then starts the command at once where the new calendar names a time since its last run.
+
+  What  systemctl show  prints for NextElapseUSecRealtime where a timer has no next run.
+  applicationTimerState() takes n/a, infinity, 0 & nothing at all for no time.
+
+  Whether a unit of the confined reach can run a command that sandboxes something itself.
+
+Effect on the reference application. None. It names no provider, so readApplicationTimers()
+returns no timer, nothing is printed & no unit is written. Its own two units are written by
+the functions that wrote them, which were not changed.
+
+How HRProtect uses it. The contract names applicationTimers(), which returns one timer, scan.
+It runs --app-scan-scheduled with the host reach, calls exit status 1 a success & takes its
+calendar from --Scheduled Scan Calendar--. scheduleCoverageRow() asks applicationTimerState()
+for the row --app-coverage shows.
+
+How to see it. The unit tests hand examineApplicationTimer() a record that is accepted, & the
+same record with one field wrong, for every field. They read both units to the letter for each
+reach. They install into a folder of their own with systemctl stood in for, & see a unit
+written, left alone & written again, & a unit that is a link left as it is. The end to end tests
+run --setup --install-service where systemd is not running, & see the timer skipped & the
+command exit 0.
+
+What the Engine's documents say. ABOUT_ENGINE_CONTRACT.txt gained a paragraph below the one
+about a worker. ABOUT_COMMAND_LINE_ARGUMENTS.txt gained one in the section about --app & one in
+the section about --setup. CODING_CONVENTIONS.txt gained two lines in what it says of the
+system files that are written. DEVELOPMENT_NOTES.txt gained an entry in --Engine--.
+ERROR_DESCRIPTIONS.txt gained a block of the nine warnings.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Change 11, An Application With No Listener Is Not Failed For Having None--
+
+This change was made after the Engine was given v4.2.5, in the same build as Change 10.
+engine.php was v4.2.5 before it & is v4.2.5 with it.
+
+What changed. One line of runEngineSetupCommand() in engine.php. --setup --install-service set
+its exit status to 1 wherever installListenerService() did not install the listener. It leaves
+the status alone now where the listener was skipped & --Enable Resource Awareness-- is off. The
+function gained $EnableResourceAwareness among its globals. Nothing else changed.
+
+Why. installListenerService() skips the listener for three reasons, & answers the same for
+each. Resource awareness is off, systemd is not running, or /etc/systemd/system is not there.
+The command took every skip for a failure. An application whose contract switches resource
+awareness off has no listener. For it the command could only exit 1, whatever else it wrote.
+Until Change 10 that mattered little, because the command wrote nothing else such an
+application needed. With Change 10 it is the command that writes an application's timers.
+
+Why only that skip. The command says of the Environment Manager's timer that a host without
+systemd skips it & that this is no failure. It says no such thing of the listener, so a
+listener that is wanted & cannot be installed fails the command as it did. Whether it should
+is the Engine's to decide.
+
+Effect on the reference application. None as it ships, with resource awareness on. Where an
+administrator has switched it off, --setup --install-service exits 0 & not 1 once it has
+written the Environment Manager's timer.
+
+How to see it. The end to end tests run --setup --install-service & it exits 0. The same check
+run against HRProtect v0.0.6 fails, with status 1.
+
+What the Engine's documents say. ABOUT_COMMAND_LINE_ARGUMENTS.txt says so in the paragraph
+Change 10 added to the section about --setup, & DEVELOPMENT_NOTES.txt gained an entry in --Engine--.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Change 12, The Kernel Says What PHP Was Measured To Do With A Path It Opens--
+
+This change was made after the Engine was given v4.2.5, in the same build as Change 10. The
+kernel was v4.2.5 before it & is v4.2.5 with it. No line of code changed.
+
+What changed. Three lines of the comment above enterFolderWithoutFollowing(), which Change 2
+added, are five now. They said that fopen() joins a relative name to the path of the working
+folder & opens the whole path, which looks every folder up again. They say now that PHP keeps
+where each path last led & opens that, that file_get_contents(), hash_file() &
+file_put_contents() do the same, & that only clearstatcache(TRUE) has PHP forget every path.
+
+Why. Change 2 measured what PHP hands the system, with strace, & read the rest off that.
+HRProtect v0.0.6 measured what a second open of one path reaches once a folder on the way has
+been swapped. PHP does not look again. It goes where the path last led. So the comment was
+right that fopen() does not act inside the folder held, & wrong about what it does instead.
+
+What it changes. Nothing that runs. What the comment concluded stands. A caller that opens a
+file in a folder held this way compares the open handle with what lstat showed it, & creates
+no file by name there. No caller relied on fopen() looking again.
+
+Effect on the reference application. None.
+
+How to see it. HRProtect's unit tests of the kernel measure it on the PHP that runs them. They
+open one path twice with a folder on the way swapped in between, & then again after
+clearstatcache(FALSE), after forgetting the file alone, after forgetting the folder alone &
+after clearstatcache(TRUE). Only the last reaches the folder that is there.
+
+What the Engine's documents say. DEVELOPMENT_NOTES.txt gained an entry in --Kernel--.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
 --What Was Added To The Error Catalogue--
 
 ERROR_DESCRIPTIONS.txt is the kit's catalogue, whole. It documents 325 errors & holds twenty
@@ -505,10 +733,11 @@ blocks of warnings & reservations, & every line of it is here, in its order. A s
 HRProtect's part to the kit's own copy, in four steps, & writes nothing where a line of the
 kit's would be missing from what it wrote.
 
-  1. Nine lines are added to the end of ADDITIONAL INFORMATION in the header. They say what
+  1. Ten lines are added to the end of ADDITIONAL INFORMATION in the header. They say what
      HRProtect added, that everything else is the Engine's as v4.2.4 distributed it, that
      the Engine v4.2.5 raises no error v4.2.4 did not, where a scan in the background logs,
-     & from v0.0.3 what HRProtect-50005 is.
+     from v0.0.3 what HRProtect-50005 is, & from v0.0.7 that the Engine raises nine warnings
+     v4.2.4 did not.
   2. Where a file of this tree raises an entry's number, & the entry names no file that does,
      that file is added to the entry's FILE list. protectCore.php was added to seven entries,
      <APPLICATION_NAME>-3 through <APPLICATION_NAME>-9. Nothing else in an entry changes.
@@ -518,15 +747,19 @@ kit's would be missing from what it wrote.
      HRProtect-35000. Each is added after the last entry of the same number, beside the
      reference application's. The checks allow one number under two labels.
   4. HRProtect's own block is added at the end, as errors 50000 through 50006, the
-     reservation of 50000 through 50999 & four blocks of warnings. A fifth block of warnings
-     follows them, which documents the two the kernel raises for an argument beginning --app.
-     One is the kit's & was not in the kit's catalogue. The other is Change 1's.
+     reservation of 50000 through 50999 & five blocks of warnings. Two more blocks of warnings
+     follow them, for what the Engine itself raises & the kit's catalogue does not hold.
+     The first documents the two the kernel raises for an argument beginning --app. One is the
+     kit's & was not in the kit's catalogue. The other is Change 1's.
+     The second, from HRProtect v0.0.7, documents the nine the Setup Core raises for a timer of
+     an application's own, which are Change 10's.
 
 Error 50005, from v0.0.3, is the guard of a Core of HRProtect's own. It is in HRProtect's block
 & not beside the Engine's guards, because no component of the Engine's is such a Core.
 The third block of warnings, from v0.0.3, is the two about the event record.
 Error 50006, from v0.0.4, is raised for scanning, as 50000 through 50004 are.
 The fourth block of warnings, from v0.0.5, is the six about coverage.
+The fifth, from v0.0.7, is the six about a scan on a schedule.
 
 An entry for a pipeline HRProtect does not carry is one HRProtect cannot raise. It stays,
 because it is the Engine's document.
@@ -548,17 +781,22 @@ changelog records both.
 Ten documents other than the catalogue gained lines. Each addition is in
 engine_document_additions.txt, kept with HRProtect's tests, with the place it is added at.
 
-  CODING_CONVENTIONS.txt               Two lines below rule 21, which send a path to sanitizePath().
+  CODING_CONVENTIONS.txt               Two lines below rule 21, which send a path to sanitizePath(). Two in
+                                       what it says of the system files that are written, on the units of
+                                       a command an application puts on a schedule.
   CODING_CONVENTIONS.md                One line below rule 21, & two below the line about the boundary
                                        sanitize() is. One says what sanitizePath() is & is not, & the
                                        other what printableText() is for.
-  ABOUT_COMMAND_LINE_ARGUMENTS.txt     Four paragraphs at the end of the section about --app, on the exit
-                                       status, on what sanitizes a value, on a flag & on a worker. Nine
-                                       sections below it, one for each of HRProtect's commands.
+  ABOUT_COMMAND_LINE_ARGUMENTS.txt     Five paragraphs at the end of the section about --app, on the exit
+                                       status, on what sanitizes a value, on a flag, on a worker & on a
+                                       schedule. Ten sections below it, one for each of HRProtect's commands.
+                                       One paragraph in the section about --setup, on the timers
+                                       --install-service writes & on an application with no listener.
   ABOUT_COMPONENTS.txt                 One part at the end of the section about adding a component, on a
                                        Core of an application's own, from HRProtect v0.0.3.
-  ABOUT_ENGINE_CONTRACT.txt            Two paragraphs below the one about the command line, on the exit
-                                       status & on a worker of an application's own.
+  ABOUT_ENGINE_CONTRACT.txt            Three paragraphs below the one about the command line, on the exit
+                                       status, on a worker of an application's own & on a command it puts
+                                       on a schedule.
   ABOUT_MANAGED_LOCATIONS.txt          One paragraph in the data-root role, on a folder the contract declares,
                                        & one below what it says of guarding a name, on a handle.
   ABOUT_QUALITY_CONTROL.txt            One paragraph at the end of the section about the documentation
@@ -568,10 +806,11 @@ engine_document_additions.txt, kept with HRProtect's tests, with the place it is
   ABOUT_LOGGING.txt                    One paragraph below what it says of the Worker role, on HRProtect's
                                        use of it, one below what it says of root's logfile, on a handle,
                                        & one section at the end, on text nobody vetted.
-  DEVELOPMENT_NOTES.txt                Five entries at the end of --Kernel--, two at the end of --Engine--
-                                       & one at the end of --Managed Locations & Trust--. Five sections at
+  DEVELOPMENT_NOTES.txt                Six entries at the end of --Kernel--, four at the end of --Engine--
+                                       & one at the end of --Managed Locations & Trust--. Six sections at
                                        the end, which are --The Engine's Documents In An Application--,
-                                       --Scanning--, --Quarantine--, --Events-- & --Coverage--.
+                                       --Scanning--, --Quarantine--, --Events--, --Coverage-- &
+                                       --A Scan On A Schedule--.
 
 An addition names a place by a whole line of the kit's, or by the title of a section. The
 script finds every place in the kit's own copy before it adds anything. It writes nothing
@@ -674,6 +913,22 @@ It converts.
 It has a listener, accounts & workflows.
   The help lists the listener's, the accounts' & the workflows' commands for an application
   that has switched all three off.
+
+  --setup --install-service exited 1 for an application with no listener, until Change 11.
+  -fp still prints a Listener service section for one, which says the listener was skipped.
+
+It installs the configuration a release carries.
+  handOverToApplication() installs a whole tree, config.php included, & keeps the installation
+  it replaced in the backup location. So a later release begins from the settings it ships, &
+  whatever an administrator had set is in the backup & not in use.
+  For HRProtect, from v0.0.7, that empties --Scheduled Scan Paths-- & leaves the timer enabled.
+  A schedule then scans nothing, & nobody switched it off. HRProtect says so four ways, as a
+  part that is unable, a unit that failed, a warning & an event, & its documents say to set the
+  paths again.
+  An update carries the settings forward, through mergeConfigFile(). An installation of a whole
+  tree could do the same & then repair what the new release added. Nothing was changed here,
+  because what an installation carries forward is the Engine's to decide.
+  mergeConfigFile() carries text & no array, which is why HRProtect keeps its paths as text.
 
 It is run by the web server account.
   verifySystemdRun() builds the web server account's environment & asks that account's user
@@ -868,4 +1123,9 @@ what it does. Change 4 stops four protection pages sending a browser to its entr
 The Engine was v4.2.5 before Change 8 & is v4.2.5 with it. An application that took this Engine
 before Change 8 has an engine.php without startApplicationWorker(), which reports the same
 version. It takes the two folders again, & no pin moves.
+
+The same holds for Changes 10, 11 & 12. An application that took this Engine before them has no
+applicationTimerState() & a Setup Core that writes no timer for it, under the same versions.
+It takes the two folders again, & no pin moves. engineConfig.php is the one file that tells the
+two apart by its version, which was v4.2.4 before Change 10 & is v4.2.5 with it. No pin reads it.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------

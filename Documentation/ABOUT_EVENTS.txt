@@ -94,11 +94,15 @@ HRProtect keeps these. Every one of them is of category 1. Each is from v0.0.3 u
   scanner.setaside        scan          From v0.0.4. medium where another scanner is left to the scan, & high where none is.
   quarantine.restored     quarantine    medium. A file somebody chose to put back is something to look at.
   quarantine.purged       quarantine    low.
+  schedule.finished       schedule      From v0.0.7. info where the run exits 0, low where it exits 1 & medium where it exits 2 or 3.
 
 A file config.php says to report & leave where it is has the severity of its verdict. It was left on purpose.
 A file that could not be judged is not an event. It is counted in the report of its scan, which says which files they were.
 A scan in the background that could not be started is a scan.failed, as one in the foreground is.
 A scanner a scan set aside because it is not working is a scanner.setaside. ABOUT_SCANNING.txt says when a scan does that.
+A run of --app-scan-scheduled is a schedule.finished, once, as it ends, whether a timer ran it or somebody typed it.
+Each path it scanned kept the events of a scan as well, so a run of two paths that found nothing is five events.
+A run that scanned nothing is still one, of medium severity, because a schedule that scans nothing is something to look at.
 
 What each holds.
 
@@ -120,6 +124,10 @@ What each holds.
                           Detail   Notice, what the administrator was told about how it went back, or empty text.
   quarantine.purged       Subject  QuarantineId, & Path & PathEncoded, where the file came from, where its record could be read.
                           Detail   Nothing.
+  schedule.finished       Subject  Nothing. The events of each scan name what was scanned.
+                          Detail   ExitStatus, the status the run ended with. PathsAsked, how many entries --Scheduled Scan Paths-- holds,
+                                   & PathsScanned, how many of them were scanned. PathsWithFindings, how many held something that was not clean,
+                                   & PathsNotReadInFull, how many were not read in full. Stopped, whether a scan of it was stopped, which ends the run.
 
 An event holds eight lines of what the scanners printed so that its Detail always fits one line of the record. The report of the scan holds every line.
 

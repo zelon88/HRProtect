@@ -69,6 +69,7 @@ Renaming in convertCore.php reserves 23100 through 23119, the Metadata pipeline 
 The Authentication Core reserves 43000 through 43019 & the Email Core 43100 through 43119, from v4.2.0.
 HRProtect adds to this file & takes nothing from it. Everything in it that HRProtect did not add is the catalogue the HRProprietary Engine was distributed with at v4.2.4.
 The Engine HRProtect carries is v4.2.5, which raises every error v4.2.4 raises & no other.
+From HRProtect v0.0.7 that Engine raises nine warnings v4.2.4 did not, for a command an application puts on a schedule. The last block of this file documents them.
 That catalogue describes the Engine & its reference application, so an entry for a pipeline HRProtect does not carry is one HRProtect cannot raise.
 HRProtect's own errors are numbered from 50000, above every block the Engine uses, & follow the Engine's at the end of this file, with its warnings.
 HRProtect has a guard of its own beside each of the reference application's, as HRProtect-2, HRProtect-34000 & HRProtect-35000.
@@ -9276,6 +9277,40 @@ WARNINGS ABOUT COVERAGE
 
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+WARNINGS ABOUT A SCAN ON A SCHEDULE
+  A warning carries no error number & never halts anything. Each says what happened & what was done about it.
+  Every one of these is from v0.0.7. Documentation/ABOUT_SCANNING.txt says how a scan is put on a schedule & what a run does.
+  A timer runs --app-scan-scheduled, so each is also in the journal of its unit:  sudo journalctl -u hrprotect-scan.service
+  The core raises these, from protectCore.php.
+    WARNING!!! The scan on a schedule scanned nothing. <ADDITIONAL_DATA>
+      --app-scan-scheduled ran & no path was scanned. What follows says why. The command exits with status 2, so its unit is failed.
+      No path set means --Scheduled Scan Paths-- in config.php is empty. A timer that is enabled then scans nothing each time it runs.
+      A release installed over another brings its own config.php, so this follows an upgrade. Set the paths again, with  --config .
+      Not text means the setting is something other than quoted text, such as an array. It is written  '/home, /var/www' .
+      Nothing that can be scanned means every entry was left out, & a warning above this one names each.
+      No scanner means --Default Virus Scanner-- names none that is installed.  php protectCore.php -v  says which are.
+    WARNING!!! The scan on a schedule scanned <COUNT> of <COUNT> path(s) & ended with status <STATUS>.<ADDITIONAL_DATA>
+      A run ended with status 2 or 3. Status 3 means nothing was found, & a path was not scanned or was not read in full.
+      Status 2 means no path was scanned, as where another scan held the lock for the whole of the run.
+      The entries above it say which path & why, & the report of each scan says what was not read.
+      What follows says so where a scan of it was stopped, which ends the run. A run that ended with status 0 or 1 is not a warning.
+    WARNING!!! The scan on a schedule was not given every path it was asked for. <ADDITIONAL_DATA>
+      An entry of --Scheduled Scan Paths-- is not an absolute path, or there are more than sixteen. What follows names the entry.
+      It is left out & counted as a path that was asked for & not scanned, so the run ends with status 3 at best & never calls it clean.
+      A path is written from the filesystem root, as /home is. One that holds a comma cannot be named, & the folder that holds it can.
+    WARNING!!! The scan on a schedule passed over <FILE_PATH>. <ADDITIONAL_DATA>
+      A path the setting names could not be scanned, & what follows is what --app-scan would have said of it.
+      It does not exist, is not a file or a folder, or is one a scan does not read. The run went on to the next path.
+    WARNING!!! How the scan on a schedule went could not be written down, so --app-coverage will not say when it last ran. <ADDITIONAL_DATA>
+      A run writes six numbers into schedule.state in the Scans folder as it ends, & could not. What follows says why. It is usually a full disk.
+      Nothing else is affected. The scans ran, & their reports & events were kept.
+    WARNING!!! The command --app-scan-scheduled was refused, because it takes no value & one was typed.
+      Something was typed after --app-scan-scheduled. The command takes none, so nothing was scanned & it exits with status 2.
+      What it scans is --Scheduled Scan Paths-- in config.php. A path is scanned once by naming it to --app-scan.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
 WARNINGS ABOUT AN ARGUMENT BEGINNING --app
   A warning carries no error number & never halts anything. Each says what happened & what was done about it.
   The kernel raises these, from Resources/Kernel/kernel.php, for an argument that belongs to the application.
@@ -9286,4 +9321,43 @@ WARNINGS ABOUT AN ARGUMENT BEGINNING --app
     WARNING!!! The handler <FUNCTION_NAME> returned something other than an exit status for <COMMAND>, so the command is reported as failed.
       From v4.2.5. A handler sets the exit status by returning a whole number from 0 to 255, & returns nothing where the command
       succeeded. This one returned something else. The command exits 1. It is a fault in the application's handler & not in what was typed.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+WARNINGS ABOUT A TIMER OF AN APPLICATION'S OWN
+  A warning carries no error number & never halts anything. Each says what happened & what was done about it.
+  Every one of these is from v4.2.5. The Setup Core raises them, from Resources/Engine/Cores/setupCore.php, for a command an application
+  puts on a schedule through $EngineTimerProvider. The catalogue the Engine was distributed with at v4.2.4 does not hold them,
+  because that Engine had no such timers, so they are documented here. ENGINE_RECONCILIATION_HRPROTECT.txt enters them under Change 10.
+  --setup --install-service, --setup --install-complete & -fp are the commands that raise them, & each prints what it logged.
+    WARNING!!! The calendar of the timer <TIMER_NAME>, <CALENDAR>, is not one systemd reads, so the timer runs daily.
+      The calendar a timer was given holds a character a calendar is not made of, or systemd-analyze did not read it.
+      The timer is written with daily in its place, so the command still runs. For HRProtect the calendar is --Scheduled Scan Calendar--.
+      systemd-analyze calendar  followed by the calendar says what systemd makes of one. Correct it, run  -fp  & restart the timer.
+    WARNING!!! The timer <TIMER_NAME> was refused, because <ADDITIONAL_DATA>.
+      A record the application's timer provider returned is not fit to be written into a unit root runs. What follows says which field.
+      No unit is written for it. A name is lower case letters, digits & dashes, & is neither environment nor listener.
+      An Argument is one word beginning --app-, a Reach is confined or host, & a Success is eight exit statuses at most.
+      It is a fault in the application & not in what an administrator configured. HRProtect's one timer is not refused.
+    WARNING!!! A timer provider named <FUNCTION_NAME> was declared & does not exist. The application puts nothing on a schedule.
+    WARNING!!! The timer provider named <FUNCTION_NAME> answered with no list. The application puts nothing on a schedule.
+      The contract names a function in $EngineTimerProvider that is not defined, or that returned something other than a list of timers.
+      No unit is written. It is a fault in the application. HRProtect names applicationTimers(), which is defined & returns one timer.
+    WARNING!!! An application asks for sixteen timers at most, so every one after the sixteenth was refused.
+      The provider returned more than sixteen. The first sixteen were examined, & the rest have no unit.
+    WARNING!!! The timer <TIMER_NAME> was not built, because <ADDITIONAL_DATA>.
+      A unit runs PHP & the application by their whole paths, & one of the two holds something other than letters, digits, dots, dashes,
+      underscores & slashes. A unit splits a line at a space & reads a percent sign as its own, so such a path is not written into one.
+      What follows names the path. Install the application in a folder whose path holds none of those.
+    WARNING!!! The timer <TIMER_NAME> could not be written to <FILE_PATH>. <ADDITIONAL_DATA>
+      A service or a timer could not be written into /etc/systemd/system, & what follows says why. It is usually a full disk,
+      or a folder on the way there that an account other than root could replace. Nothing was enabled, & --setup --install-service exits 1.
+      A unit that is a link is left as it is, & so is the unit beside it, because an administrator masks a unit by putting a link where it was.
+      sudo systemctl unmask  takes a mask away, & the command can then be run again.
+    WARNING!!! The timers of <APPLICATION_NAME> can only be written while running as root.
+      A command that writes a unit was reached by an account that is not root. Nothing was written. Run it with sudo.
+    WARNING!!! The timers of <APPLICATION_NAME> were written & systemd could not be told to read them again. <ADDITIONAL_DATA>
+      The units are in place & systemctl daemon-reload failed. What follows is what it said.
+      systemd goes on with what it had read. Run  sudo systemctl daemon-reload  & read what it answers.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------

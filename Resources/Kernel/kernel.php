@@ -2070,8 +2070,10 @@ function folderIsHeldForRoot($folderPath) {
 // /
 // / PHP hands lstat, stat, link, unlink, rename, mkdir, rmdir & scandir a relative name as it was written, so each of them acts inside the folder held.
 // / scandir follows a link at the name it is given, so a caller lists the folder it is in, as a dot, & never a name inside it.
-// / PHP does not do that for fopen. It joins a relative name to the path of the working folder & opens the whole path,
-// / which looks every folder up again. A caller that opens a file here compares the open handle with what lstat showed it,
+// / PHP does not do that for fopen. It joins a relative name to the path of the working folder & opens the whole path.
+// / It keeps where each path last led, & opens that, so what it opens is neither the name in the folder held nor certainly
+// / where the path leads now. file_get_contents, hash_file & file_put_contents do the same, & only clearstatcache(TRUE)
+// / has PHP forget every path. A caller that opens a file here compares the open handle with what lstat showed it,
 // / by device & inode, as readFileWithoutFollowing() does, & never creates a file by name in a folder held only this way.
 // /
 // / A caller that fails here is left wherever the walk stopped, so a caller that goes on goes back to a folder it knows.

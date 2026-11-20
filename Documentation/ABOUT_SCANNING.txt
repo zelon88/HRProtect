@@ -11,7 +11,7 @@ This application scans the files on a server for threats, reports what it finds 
 
 FILE INFORMATION ...
 v0.0.1.
-This plain text file describes a scan: how root reads a tree other accounts own, why no scanner is shown a file where it lives, how a verdict is reached for one file, how a scan runs in the background, is watched & is stopped, & what a scan does not do.
+This plain text file describes a scan: how root reads a tree other accounts own, why no scanner is shown a file where it lives, how a verdict is reached for one file, how a scan runs in the background, is watched & is stopped, how one runs on a schedule, & what a scan does not do.
 
 HARDWARE REQUIREMENTS ...
 This application requires at least a Raspberry Pi Model B+ or greater.
@@ -356,6 +356,7 @@ prepareScanFolders() gets them ready. Each is in the data location & has the roo
   Reports        Where each scan writes its report.
   Scans          Where a scan works. It holds scan.lock, scan.state, Stage & Scratch, & for a moment
                  scan.stop or a job. The three sections below say what each of those is.
+                 From v0.0.7 it holds schedule.state as well, once a scan has run on a schedule.
 
 One scan runs at a time, because every scan stages files in the same folder. A lock on
 scan.lock says so. The kernel releases it when the process ends, however it ends, so a scan
@@ -508,9 +509,118 @@ where it stands, & runs as it always did. --app-scan-stop needs no signal & work
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--A Scan On A Schedule--
+
+  sudo php protectCore.php --app-scan-scheduled
+
+From v0.0.7 HRProtect scans what --Scheduled Scan Paths-- in config.php names, on a schedule
+systemd keeps. Until v0.0.7 a scan ran only when somebody typed it.
+
+  $ScheduledScanPaths = '/home, /var/www';     The paths, with a comma between them. Empty is off.
+  $ScheduledScanCalendar = 'daily';            When, as systemd writes a calendar.
+
+Three steps put a scan on a schedule, & each is an administrator's to take.
+
+  1. Set --Scheduled Scan Paths--, with  --config  or in config.php.
+  2. sudo php protectCore.php --setup --install-service     Writes hrprotect-scan.service & hrprotect-scan.timer.
+  3. sudo systemctl enable --now hrprotect-scan.timer       Enables the timer.
+
+NOTHING HRPROTECT DOES ENABLES THE TIMER. A timer puts a root process on a schedule, & that is
+decided by whoever answers for the server. Run the command by hand first, & read what it says.
+
+The Engine writes the two units, from a record applicationTimers() hands it through
+$EngineTimerProvider in the contract. HRProtect writes no unit itself. Change 10 in
+ENGINE_RECONCILIATION_HRPROTECT.txt says what the Engine holds a record to before it writes one.
+A unit that is a link is never written over, so a timer an administrator masked stays masked,
+& --setup --install-service says that it could not be written.
+
+  The service runs  protectCore.php --app-scan-scheduled  from the installed copy, as root, &
+  names no path. The command reads config.php as it runs, so a path that is added is scanned
+  by the next run, & nothing an administrator typed is ever written into a unit.
+
+  The service is confined by nothing. A scan must see every folder it is asked to read, & a
+  unit that hid /home or /tmp from it would have it call them clean. What a scan reads is
+  still handed to a scanner as a copy, in the Engine's sandbox, as in every scan.
+
+  The timer holds the calendar. It is persistent, so a server that was off when a scan was
+  due runs it once it is up, & it is spread over five minutes.
+
+  The service calls exit status 1 a success, as it calls 0, because a scan that found
+  something did its work. Status 2 or 3 leaves the unit failed, where  systemctl --failed  shows it.
+
+What a run does.
+
+  Each path is scanned in turn, in the foreground, with the scanner --Default Virus Scanner--
+  names. Each is a scan like any other. It has an identifier, a report & events of its own,
+  it takes the lock, & --app-scan-status shows it while it runs.
+
+  A path that cannot be scanned, as one that does not exist cannot, is passed over with a
+  warning, & the run goes on.
+
+  An entry that is not an absolute path is left out with a warning, & is counted as a path
+  that was asked for & not scanned. So a path that was mistyped is never called clean.
+
+  A scan that is stopped ends the run. --app-scan-stop stops the scan that is running, &
+  systemctl stop hrprotect-scan.service  sends it TERM. Either way the scan stops itself, as
+  the section above says, & no later path is scanned. A scan that stopped itself, as one does
+  at --Maximum Scan Findings--, does not end the run.
+
+  A run does not wait for a scan that is already running. A path whose scan the lock refuses
+  is not scanned, & the status says so.
+
+The exit status is that of --app-scan, said of the whole run.
+
+  0    Every path was scanned, everything in each was read & nothing was found.
+  1    Something infected or suspicious was found in one of them, whatever was done with it.
+  2    Nothing was scanned. No path is set, no scanner could be chosen, no path could be
+       scanned, or another scan was running.
+  3    Nothing was found, & a path was not scanned, or not everything in one was read in full.
+
+What a run leaves.
+
+  The report & the events of each scan, as ever.
+  One event, schedule.finished, which says how many paths were scanned & the status.
+  schedule.state, in the Scans folder, which --app-coverage reads to say when a scan last ran
+  on a schedule & how it ended. It holds six numbers & names no file.
+  What it printed, in the journal:  sudo journalctl -u hrprotect-scan.service
+
+--app-coverage has a row for the schedule, Scheduled scan, & ABOUT_COVERAGE.txt says where it
+may stand. It is off until a path is set, & ready only where systemd says the timer is
+installed, enabled & running.
+
+CHANGING THE CALENDAR. The timer holds the calendar, so config.php alone changes nothing.
+After changing --Scheduled Scan Calendar-- run  -fp  which writes the units again wherever
+they are installed, & then
+
+  sudo systemctl restart hrprotect-scan.timer
+
+systemd may start a scan at once, where the new calendar names a time since the last run.
+A calendar systemd cannot read falls back to daily, with a warning.
+
+  systemd-analyze calendar 'Sun 03:00'     Says how systemd reads one & when it next falls.
+
+A RELEASE INSTALLED OVER THIS ONE BRINGS ITS OWN config.php. -fp run from a whole new tree
+installs the config.php that tree carries. --Scheduled Scan Paths-- is then empty again &
+the timer is still enabled, so each run scans nothing & exits 2, & --app-coverage says the
+schedule is unable. Set the paths again after such an installation. The one it replaced is
+kept in Last-Installed-Version in the data location, config.php included.
+
+WHAT HAS NOT BEEN RUN. HRProtect's tests run where systemd is not running. They hold the two
+units to the letter, have systemd-analyze read them where it is installed, & run
+--app-scan-scheduled itself. One starts it with the few variables systemd gives a unit, & one
+sends every process of a run TERM, as systemd does when the service is stopped.
+No test has had systemd start the service or fire the timer.
+
+A server without systemd is written no unit. --app-scan-scheduled can then be run by whatever
+scheduler the server has, & --app-coverage says the schedule is unable, because HRProtect
+cannot see that scheduler.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
 --What A Scan Does Not Do--
 
-It does not watch. A scan runs when it is asked to & reads what is there then.
+It does not watch. A scan runs when it is asked to & reads what is there then. From v0.0.7 systemd
+can ask on a schedule, & a file that arrives between two runs is not read until the next.
 
 It does not delete. A file is quarantined or reported.
 
@@ -537,7 +647,8 @@ It does not interrupt a scanner. A scan that is asked to stop waits for the scan
 
 It does not resume. A scan that was stopped or killed is run again from the beginning.
 
-It does not queue. A scan asked for while another runs is refused, & is not run later.
+It does not queue. A scan asked for while another runs is refused, & is not run later. A scan
+on a schedule is refused the same way, & that run does not scan the path.
 
 It does not stop because a part of HRProtect is missing. It runs the scanners it was asked for.
 From v0.0.5 its report says what was watching, & a note says where coverage was not whole.
@@ -563,6 +674,12 @@ All of it is in protectCore.php, above the main logic.
   gatherCoverage()               Says which parts were watching as a scan began, from v0.0.5.
   runScanStatusCommand()         Runs --app-scan-status.
   runScanStopCommand()           Runs --app-scan-stop.
+  runScheduledScanCommand()      Runs --app-scan-scheduled, which scans each path the setting names, from v0.0.7.
+  scheduledScanPaths()           Reads the paths from --Scheduled Scan Paths--, & refuses one that is not absolute.
+  applicationTimers()            Tells the Engine which command systemd runs on a schedule, & when.
+  saveScheduleRecord()           Writes down how a run on a schedule went.
+  readScheduleRecord()           Reads it back, for --app-coverage.
+  scheduleCoverageRow()          Says where the schedule stands, as a part of this application.
   resolveScanTarget()            Decides whether a path that was typed can be scanned.
   examineScanTarget()            Decides whether a path that is already resolved can be scanned.
   resolveScanners()              Decides which scanners run.

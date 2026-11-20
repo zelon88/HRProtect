@@ -292,6 +292,15 @@ EVERY OPTION ABOVE IS USED WITH --setup & NEVER ON ITS OWN.
 An option typed alone is not a command. The core recognizes it, names the command it belongs to
 & shows the correct invocation rather than reporting an unrecognized argument.
 
+--install-service ALSO WRITES THE TIMERS AN APPLICATION ASKS FOR, FROM v4.2.5.
+An application names a function in $EngineTimerProvider, & each command that function returns is
+given a service & a timer in /etc/systemd/system, as the Environment Manager is. No timer is
+enabled, & what enables each is printed. --install-complete writes them as well, & -fp writes
+again whichever are installed, so each names the installed copy & holds the calendar the
+configuration now asks for. A host without systemd is written none, & that is not a failure.
+An application that runs no listener has none to install, & from v4.2.5 the command does not exit
+1 for that. Until then it exited 1 wherever the listener was skipped, whatever else it wrote.
+
 READING NEEDS ROOT. WRITING NEEDS ROOT & A TOKEN.
 Every --setup option is root only, & is refused before it starts rather than partway through.
 This said reading needed no privileges until v3.9.9, & the code refused it all the same.
@@ -469,9 +478,13 @@ An application may start one of these arguments as a worker, from v4.2.5. The En
 startApplicationWorker() starts the entry point with one argument beginning --app & one value,
 as a process that outlives the command that started it. ABOUT_ENGINE_CONTRACT.txt says how.
 
-HRProtect declares --app-scan, --app-scan-status, --app-scan-stop, --app-quarantine,
---app-restore, --app-purge, --app-events, --app-event & --app-coverage. Each has a section of its
-own below.
+An application may put one of these arguments on a schedule, from v4.2.5. The function its
+contract names in $EngineTimerProvider says which & when, & --setup --install-service writes a
+systemd service & a timer for each. Nothing enables a timer. ABOUT_ENGINE_CONTRACT.txt says how.
+
+HRProtect declares --app-scan, --app-scan-status, --app-scan-stop, --app-scan-scheduled,
+--app-quarantine, --app-restore, --app-purge, --app-events, --app-event & --app-coverage. Each has
+a section of its own below.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -549,6 +562,34 @@ its process.
 argument stops a scan & -k does not.
 
 This argument requires root.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About   --app-scan-scheduled----
+
+HRProtect's own, from its v0.0.7. Scans every path --Scheduled Scan Paths-- in config.php names,
+one after another, with the scanner --Default Virus Scanner-- names.
+
+  sudo php protectCore.php --app-scan-scheduled
+
+It takes no value, & one that is typed is refused. systemd runs it, from the timer
+--setup --install-service writes for it, & root types it to see what that timer will do.
+
+Each path is scanned as --app-scan scans it, with an identifier, a report & events of its own.
+A path that cannot be scanned is passed over with a warning. A scan that is stopped, by
+--app-scan-stop or by a signal to end, ends the run.
+
+The command exits as --app-scan does, said of the whole run. It exits 0 where every path was
+scanned & nothing was found, 1 where something infected or suspicious was found, 2 where nothing
+was scanned, & 3 where nothing was found & a path was not scanned or was not read in full.
+With no path set it scans nothing & exits 2.
+
+The timer is hrprotect-scan.timer. Nothing enables it but an administrator.
+
+  sudo php protectCore.php --setup --install-service
+  sudo systemctl enable --now hrprotect-scan.timer
+
+This argument requires root. ABOUT_SCANNING.txt says how a scan runs on a schedule.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
