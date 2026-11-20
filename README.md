@@ -2,6 +2,8 @@
   <img src="Documentation/Logos/HRProtect_banner.png" alt="HRProtect" width="520">
 </p>
 
+Work-In-Progress | Comprehensive A/V Client, IDS, & Blue Team C&C.
+
 <p align="center">
   No cookies &nbsp;&middot;&nbsp; No databases &nbsp;&middot;&nbsp; No third party connections &nbsp;&middot;&nbsp; No analytics &nbsp;&middot;&nbsp; No exceptions
 </p>
