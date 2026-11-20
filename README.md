@@ -2,8 +2,6 @@
   <img src="Documentation/Logos/HRProtect_banner.png" alt="HRProtect" width="520">
 </p>
 
-<h3 align="center">The scanner that tells you what it did not check.</h3>
-
 <p align="center">
   No cookies &nbsp;&middot;&nbsp; No databases &nbsp;&middot;&nbsp; No third party connections &nbsp;&middot;&nbsp; No analytics &nbsp;&middot;&nbsp; No exceptions
 </p>
