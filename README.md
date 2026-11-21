@@ -7,6 +7,10 @@
 </p>
 
 <p align="center">
+The scanner that tells you what it <i>did not</i> check.
+</p>
+
+<p align="center">
   No cookies &nbsp;&middot;&nbsp; No databases &nbsp;&middot;&nbsp; No third party connections &nbsp;&middot;&nbsp; No analytics &nbsp;&middot;&nbsp; No exceptions
 </p>
 
