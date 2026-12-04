@@ -39,6 +39,10 @@ Coverage is the answer to one question. Which parts of HRProtect are watching th
 From v0.0.5. It lists every part, where each stands & why, & exits with a status a script can read.
 It changes nothing & runs no scanner. With --probe it also tries each part, which a later section describes.
 
+  sudo php protectCore.php --app-coverage-scheduled
+
+From v0.0.8. It asks the same question from a timer, & says which part has stopped watching since it last asked. A later section describes that as well.
+
 It is root's alone, as every command of HRProtect is.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -52,7 +56,7 @@ It is root's alone, as every command of HRProtect is.
 
 What is printed, as HRProtect is shipped, on a server that has ClamAV:
 
-  What is watching, as HRProtect 0.0.7 stands on this server.
+  What is watching, as HRProtect 0.0.8 stands on this server.
 
     This machine
       ScanCore        scanner   ready     0.0.2     It is the default scanner.
@@ -62,6 +66,7 @@ What is printed, as HRProtect is shipped, on a server that has ClamAV:
 
     The blue team
       Event Core      core      ready     0.0.3     What is done & found is recorded.
+      Scheduled check timer     off       -         Its timer is not installed, so a part that stops watching is found when somebody asks.  sudo php protectCore.php --setup --install-service  writes it.
 
   Every part that is switched on is ready.
 
@@ -69,6 +74,8 @@ What is printed, as HRProtect is shipped, on a server that has ClamAV:
 
 Each line is a part, its kind, where it stands, the version it reports & a note. A part that reports no version shows a dash.
 What else there is to say, such as that no scanner is ready, is printed below the parts. The last line is left out where --probe was typed.
+The row of the check on a schedule is what a server that runs systemd shows before  --setup --install-service  has been run.
+Where systemd is not running it says that instead, & names the command that looks once.
 
 The exit status says what was found, for a script.
 
@@ -95,23 +102,26 @@ Every part works for one of four things, & coverage lists the parts under them, 
 
 A part HRProtect has not placed is listed last, under Not placed. A pipeline an administrator adds to the contract is one.
 
-As of v0.0.7 every part works for the first or the fourth.
+As of v0.0.8 every part works for the first or the fourth.
 
   ScanCore, ClamAV      1     Each judges the files of this machine.
   Quarantine            1     It keeps what a scan was told to keep.
   Scheduled scan        1     It has the files of this machine read without anybody asking, from v0.0.7.
   Event Core            4     It keeps the record a defender reads.
+  Scheduled check       4     It looks at every part without anybody asking, & has a part that stopped watching recorded, from v0.0.8.
 
 Nothing is listed under This server or This network, because nothing of HRProtect watches either yet. A thing that has no line is not being watched.
 
 An event has a category as well, which is the thing the event is about. A part's category is the thing the part works for.
 The Event Core is of the fourth, & the events it keeps of a scan are of the first.
+From v0.0.8 the event of a part that stopped watching is of the category that part works for, because that is the thing watched less.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 --Where A Part Stands--
 
-A part is a pipeline the contract accepts, in $EngineAcceptedPipelines, the Event Core, or from v0.0.7 the scan on a schedule.
+A part is a pipeline the contract accepts, in $EngineAcceptedPipelines, the Event Core, from v0.0.7 the scan on a schedule,
+or from v0.0.8 the check of coverage on a schedule.
 Each stands in one of five places.
 
   ready       It is installed, it is the version that is pinned & it is switched on.
@@ -147,6 +157,16 @@ How each is learned, without --probe. Nothing is run, & no pipeline's code is lo
                   So is a timer that is enabled with no path that can be scanned, because each run then scans nothing.
                   A path set & a timer that is installed, enabled & running is ready.
                   It reports no version, because it is a part of protectCore.php & has no file of its own.
+  Scheduled check From v0.0.8. Its timer is its switch, because it has no setting but a calendar, & systemd is asked where that timer stands,
+                  as it is asked for the scan.
+                  A timer that is not enabled is off, written or not, because nothing asks for the check.
+                  So is the check where systemd is not running, & its note then names the command that looks once.
+                  A timer that is enabled & not running is unable.
+                  A timer that is enabled & running is ready.
+                  A timer that runs is not a check that looked, so a row that is ready says when a check last looked. Where none has
+                  written down what it saw it says that instead, to root, with the reason. A unit that fails each time it is started
+                  is found out there, &  systemctl --failed  lists it.
+                  It reports no version, for the reason the scan on a schedule reports none.
 
 A pipeline that is not installed is detached even where config.php asks nothing of it.
 The Event Core is off where the record is switched off, installed or not.
@@ -160,6 +180,10 @@ so an upgrade empties --Scheduled Scan Paths-- & leaves the timer enabled. Nobod
 The note of the schedule's row also says when a scan last ran on a schedule, how many paths it scanned & the status it ended with,
 & when systemd runs it next. It reads the first from schedule.state in the Scans folder, which the run wrote, & the second from systemd.
 Where it stands is the timer's. A run that could not scan is a warning & an event of its own, & the timer that ran it is still ready.
+
+The note of the check's row says when a check last looked & whether it found coverage whole, & when systemd runs it next.
+It reads the first from coverage.state in the Scans folder, which that check wrote, & the second from systemd.
+The check is off where its timer is not enabled, & not unable, on purpose. No setting asks for it, so nothing says an administrator meant to have it.
 
 A tool that is installed & too old is believed without --probe, because only running it could say.
 Asking the Event Core loads it where it is ready, & makes the Events folder where there is none, as  --app-events  does.
@@ -248,6 +272,109 @@ Where the parts could not be listed the scan goes on, a warning says so, & the r
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Asking On A Schedule--
+
+  sudo php protectCore.php --app-coverage-scheduled
+
+From v0.0.8. It looks at every part as --app-coverage does, compares what it sees with what the last check saw, & says which part has stopped watching since.
+systemd runs it from a timer, & root runs it by hand to see what the timer will do.
+
+  sudo php protectCore.php --setup --install-service        Writes hrprotect-coverage.service & hrprotect-coverage.timer, beside those of the scan.
+  sudo systemctl enable --now hrprotect-coverage.timer      Enables the timer. Nothing HRProtect does enables it.
+  systemctl list-timers hrprotect-coverage.timer            Says when it runs next.
+  sudo journalctl -u hrprotect-coverage.service             Says what each run printed.
+
+--Scheduled Coverage Calendar-- in config.php is when it runs, as systemd writes a calendar. It is hourly as shipped.
+After changing it run  -fp  & then  sudo systemctl restart hrprotect-coverage.timer .
+The timer is the switch & no setting is. A check nobody enabled is off, & its row in --app-coverage says what enables it.
+
+IT LOOKS, & HANDS NO SCANNER A FILE.
+
+--probe is refused here, & so is any value. A scanner is handed its file under the lock that keeps two scans apart, & a check that took that lock
+every hour would sooner or later refuse a scan a timer had just started. So the check on a schedule only looks. It takes no lock, & a scan that
+begins while it runs is not refused.  --app-coverage --probe  is still an administrator's to run.
+
+What a check does with what it sees.
+
+  Compares        Each part is compared with the state the last check wrote down for it, in coverage.state in the Scans folder.
+  Lost            A part that was ready & is not is a warning in the log & an event, coverage.lost.
+                  So is a part that was ready & is no longer a part at all, as a pipeline somebody took out of the contract is.
+  Gained          A part that was not ready & is now is a warning in the log & an event, coverage.gained.
+  Nothing         A part that was not ready & still is not has not stopped watching, whichever of the other four states it moved between.
+                  Its row says where it stands, & coverage that is not whole is said every time.
+                  A part the last check did not list is new, & nothing is said of it.
+  Writes down     What it saw, for the next check, once the events are kept.
+
+What is printed is what --app-coverage prints, then a line for each part that changed, or one line saying that none did, then whether coverage is whole.
+On a server where only the timer of the check is enabled, & nothing has changed:
+
+  What is watching, as HRProtect 0.0.8 stands on this server.
+
+    This machine
+      ScanCore        scanner   ready     0.0.2     It is the default scanner.
+      ClamAV          scanner   off       0.0.2     It is not the default scanner, so a scan runs it only where it is named, or with all.
+      Quarantine      file      ready     0.0.3     A file a scan finds infected is quarantined.
+      Scheduled scan  timer     off       -         No path is set in --Scheduled Scan Paths--, so no scan is scheduled.
+
+    The blue team
+      Event Core      core      ready     0.0.3     What is done & found is recorded.
+      Scheduled check timer     ready     -         It looks at every part without being asked. systemd runs it next on Thu 2026-12-03 21:00:00 UTC. It last looked December 3, 2026, 7:00 pm & found coverage whole.
+
+    No part has stopped watching, & none has begun to, since the last check, on December 3, 2026, 7:00 pm.
+
+  Every part that is switched on is ready.
+
+A part that stopped watching has a line where that one is, & so has a part that is watching that was not. The first ends with what its row says of it.
+
+    Scheduled scan stopped watching. It was ready at the last check, on December 3, 2026, 7:00 pm, & is unable. Its timer is enabled & is not running.  sudo systemctl start hrprotect-scan.timer  starts it.
+    Event Core is watching. It was off at the last check, on December 3, 2026, 7:00 pm, & is ready.
+
+The exit status is that of --app-coverage.
+
+  0     Coverage is whole.
+  1     Coverage is not whole.
+  2     The parts were not listed, or something was typed after the command.
+
+It is never 3, because nothing is probed. The unit calls only 0 a success, so coverage that is not whole leaves hrprotect-coverage.service failed
+each time the timer runs, until coverage is whole again.  systemctl --failed  lists it, & that is how an administrator is told without asking.
+Coverage that is not whole is a warning in the log each time as well. A part that stopped watching is said once, by the check that found it.
+
+A PART THAT STOPPED WATCHING IS AN EVENT OF THE THING IT WORKED FOR.
+
+  coverage.lost       high where the part is now detached, refused or unable, because nobody chose that.
+                      medium where it is off, or is no longer listed, because somebody with root did.
+  coverage.gained     info.
+
+Each is of the category its part works for, so a scanner that stopped is an event of this machine & an Event Core that came back is one of the blue team.
+ABOUT_EVENTS.txt says what each holds.
+
+THE FIRST CHECK HAS NOTHING TO COMPARE WITH, & SAYS SO.
+
+A check that reads no record of an earlier one says nothing of what changed. It is a warning, & an event, coverage.baseline, which holds every part
+with the state it stands in. It is of category 4, & of severity info where coverage is whole & medium where it is not.
+The first check an installation runs is one. So is a check that finds coverage.state gone, unreadable or holding something no check writes,
+& the warning says which of the three it met. Nothing but HRProtect writes that file, so a second coverage.baseline that nobody expected is worth looking at.
+An upgrade does not cause one, because the Scans folder is in the data location, which an installation is not written over.
+
+A CHANGE IS IN THE EVENT RECORD ONCE AT LEAST.
+
+The events are kept before what was seen is written down. So a check that is ended between the two, or that could not write coverage.state,
+has what it found changed found again by the next check, which keeps the events again. Two checks run at one moment can each keep the event of one change.
+A change is never left out because of either. It is left out where the event record is switched off or cannot be written, & the warning in the log
+is then all there is. An Event Core that stopped watching cannot keep the event of its own stopping. The event of its return, coverage.gained,
+says what state it had been in & when the last check before that looked.
+
+THE UNIT IS CONFINED.
+
+The check looks at HRProtect's own parts & at nothing else on the server, so its unit is given what the Environment Manager's unit is given.
+It gains no privilege, has a /tmp of its own, & cannot see /home, /root or /run/user. It needs none of them. It reads the installation,
+asks systemd where two timers stand, & writes three things, each in the data location: what it saw, the event record & the log.
+An installation whose data location is beneath /home cannot be looked at from it, & its unit then fails, as the Environment Manager's would.
+Its timer still runs, so its row is still ready, & the row says that no check on a schedule has written down what it saw.
+The unit of the scan is not confined, because a scan that could not see a folder would call it clean.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
 --What Coverage Does Not Do--
 
 It does not say how a folder stands. The quarantine, the reports & the scan folder are each root's alone or a scan does not start.  -v  says how each stands.
@@ -258,8 +385,14 @@ It does not say how old a scanner's signatures are, or whether a scanner knows a
 
 It does not try the quarantine by quarantining anything. --probe loads its code, & that is as far as trying it changes nothing.
 
-It keeps no event. Nothing is recorded when a part stops watching, unless a scan meets it, & nothing asks on a schedule.
-From v0.0.7 a scan can be put on a schedule. Coverage itself still is not, so a timer somebody disabled is found when somebody asks.
+--app-coverage keeps no event & writes nothing down. From v0.0.8 --app-coverage-scheduled does both, & a timer runs it without anybody asking.
+Where nobody enabled that timer the check is off, which is no fault, & a part that stops watching is still found only when somebody asks.
+The check cannot say that its own timer was disabled, because it is then not run. Its row says off the next time anybody asks.
+
+The check on a schedule tries nothing. A scanner that is installed & judges nothing is found by  --app-coverage --probe  & by the scan that meets it.
+It keeps no event of a part that moves between two states neither of which is ready, such as one that was off & is now detached.
+That part was not watching before & is not now. Coverage that is not whole is still said by every check, & by the status it exits with.
+It does not say how long a part was not watching, only that it was ready at one check & was not at the next.
 
 It does not say what a scan on a schedule found, or whether its last run could scan. Its row says when that run was & the status it
 ended with.  --app-events  &  sudo journalctl -u hrprotect-scan.service  say the rest.
@@ -284,6 +417,15 @@ All of it is in protectCore.php, above the main logic.
   scheduleCoverageRow()      Says where the scan on a schedule stands, from v0.0.7.
   scheduledScanPaths()       Reads the paths the schedule was given, which are its switch.
   readScheduleRecord()       Reads what the last run on a schedule wrote down.
+  checkCoverageRow()         Says where the check of coverage on a schedule stands, from v0.0.8.
+  runScheduledCoverageCommand()
+                             Runs --app-coverage-scheduled & decides the exit status, from v0.0.8.
+  coverageChanges()          Says which parts stopped watching, & which are watching that were not, between two checks. It decides & does nothing else.
+  noteCoverageChange()       Logs one such change & keeps the event of it.
+  noteCoverageBaseline()     Says that a check had no earlier one to compare with, & keeps the event of that.
+  saveCoverageRecord()       Writes down what a check saw, in coverage.state.
+  readCoverageRecord()       Reads it back, & believes it only where it is what a check writes.
+  coveragePartIsRecordable() Says whether a part & its state are fit to be written down. The two above both ask it.
   loadCoverageRows()         Loads the code of every pipeline that is no scanner, for --probe.
   probeCoverageRows()        Hands every scanner that could be run a file, for --probe, under the lock that keeps two scans apart.
   coverageShortfall()        Names every part that is expected & is not watching, in one sentence. It alone says which states those are.
@@ -296,4 +438,5 @@ The Engine's getAcceptedPipelines(), pipelineToolsAreInstalled(), scannerPipelin
 & the kernel's readComponentVersion(), are what a row is learned from. No file of the Engine was changed for coverage.
 From v0.0.7 the Engine's applicationTimerState() is what the row of the schedule is learned from. Change 10 in
 ENGINE_RECONCILIATION_HRPROTECT.txt added it, with the timers themselves.
+No file of the Engine was changed for the check on a schedule. Its timer is one more record from applicationTimers(), which Change 10 already reads.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------

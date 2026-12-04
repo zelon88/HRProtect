@@ -9311,6 +9311,51 @@ WARNINGS ABOUT A SCAN ON A SCHEDULE
 
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+WARNINGS ABOUT A CHECK OF COVERAGE ON A SCHEDULE
+  A warning carries no error number & never halts anything. Each says what happened & what was done about it.
+  Every one of these is from v0.0.8. Documentation/ABOUT_COVERAGE.txt says how the check is put on a schedule & what a check does.
+  A timer runs --app-coverage-scheduled, so each is also in the journal of its unit:  sudo journalctl -u hrprotect-coverage.service
+  The core raises these, from protectCore.php.
+    WARNING!!! A part stopped watching. <PART> was <STATE> at the last check of coverage, on <DATE>, & is <STATE>. <ADDITIONAL_DATA>
+      --app-coverage-scheduled found a part that was ready when the last check looked & is not now. It is said once, by the check that found it.
+      The second state is off, detached, refused or unable, & what follows it is what the row of the part says, which names what to run.
+      Where the part is no longer a part of this installation, the contract no longer accepts its pipeline, & nothing follows.
+      It is also an event, coverage.lost, where the event record is kept. It is of high severity where the part is detached, refused or unable,
+      & of medium severity where it is off or no longer listed, because somebody with root chose that.
+      Run  sudo php protectCore.php --app-coverage  to see every part as it stands now.
+    WARNING!!! A part is watching that was not. <PART> was <STATE> at the last check of coverage, on <DATE>, & is ready.
+      --app-coverage-scheduled found a part that was off, detached, refused or unable when the last check looked & is ready now.
+      It is a warning so that the log holds both ends of the time a part was not watching, whether or not the event record is kept.
+      It is also an event, coverage.gained, of severity info. Nothing needs to be done.
+    WARNING!!! A check of coverage on a schedule had no earlier one to compare with, so it said nothing of what changed. <ADDITIONAL_DATA>
+      --app-coverage-scheduled read no record of an earlier check, & what follows says why.
+      That no check has written down what it saw is what the first check an installation runs finds, & is expected once.
+      That what the last check wrote down could not be read, or is not what a check writes, means coverage.state in the Scans folder
+      was changed by something other than HRProtect, or the Scans folder is no longer root's alone. Run  sudo php protectCore.php -fp .
+      Any of the three on an installation that has run checks before means the record of the last one is gone, which is worth looking at,
+      because a part that stopped watching in between is then not said to have. The parts are listed as they stand, & the check writes a new record.
+      It is also an event, coverage.baseline, which holds every part with its state.
+    WARNING!!! The check of coverage on a schedule found coverage not whole. <ADDITIONAL_DATA>
+      --app-coverage-scheduled ran, & a part of HRProtect that is expected is not watching. What follows names each such part & where it stands,
+      & then whatever else was said, such as that no scanner is ready. It is said by every check until coverage is whole again.
+      The command exits with status 1, so its unit is failed, &  systemctl --failed  lists hrprotect-coverage.service.
+      Run  sudo php protectCore.php --app-coverage  to see every part with the reason beside it.
+    WARNING!!! The check of coverage on a schedule could not say what is watching. <ADDITIONAL_DATA>
+      --app-coverage-scheduled could not list the parts of HRProtect, & what follows says why. The command exits with status 2, so its unit is failed.
+      Either the Pipeline Core is not loaded or the contract accepts no pipeline, as for --app-coverage.  php protectCore.php -v  says which.
+      Nothing was compared & nothing was written down, so the next check that can list the parts compares with the last one that could.
+    WARNING!!! What the check of coverage on a schedule saw could not be written down, so the next check says again what this one said had changed. <ADDITIONAL_DATA>
+      A check writes coverage.state into the Scans folder once it has kept its events, & could not. What follows says why. It is usually a full disk,
+      or a Scans folder that is not root's alone, which  -fp  corrects.
+      Nothing was left out. The next check compares with the record before this one, so a change this check found is found again & its event is kept again.
+      Where there is no record at all, each check says that it has no earlier one to compare with, until one can be written.
+    WARNING!!! The command --app-coverage-scheduled was refused, because it takes no value & no flag, & one was typed.
+      Something was typed after --app-coverage-scheduled, or --probe was. The command takes neither, so nothing was looked at & it exits with status 2.
+      It hands no scanner a file, because it would have to take the lock that keeps two scans apart to do so.  --app-coverage --probe  does.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
 WARNINGS ABOUT AN ARGUMENT BEGINNING --app
   A warning carries no error number & never halts anything. Each says what happened & what was done about it.
   The kernel raises these, from Resources/Kernel/kernel.php, for an argument that belongs to the application.
@@ -9333,17 +9378,18 @@ WARNINGS ABOUT A TIMER OF AN APPLICATION'S OWN
   --setup --install-service, --setup --install-complete & -fp are the commands that raise them, & each prints what it logged.
     WARNING!!! The calendar of the timer <TIMER_NAME>, <CALENDAR>, is not one systemd reads, so the timer runs daily.
       The calendar a timer was given holds a character a calendar is not made of, or systemd-analyze did not read it.
-      The timer is written with daily in its place, so the command still runs. For HRProtect the calendar is --Scheduled Scan Calendar--.
+      The timer is written with daily in its place, so the command still runs. For HRProtect the calendar is --Scheduled Scan Calendar--,
+      or from HRProtect v0.0.8 --Scheduled Coverage Calendar--, & the name of the timer says which: scan or coverage.
       systemd-analyze calendar  followed by the calendar says what systemd makes of one. Correct it, run  -fp  & restart the timer.
     WARNING!!! The timer <TIMER_NAME> was refused, because <ADDITIONAL_DATA>.
       A record the application's timer provider returned is not fit to be written into a unit root runs. What follows says which field.
       No unit is written for it. A name is lower case letters, digits & dashes, & is neither environment nor listener.
       An Argument is one word beginning --app-, a Reach is confined or host, & a Success is eight exit statuses at most.
-      It is a fault in the application & not in what an administrator configured. HRProtect's one timer is not refused.
+      It is a fault in the application & not in what an administrator configured. Neither of HRProtect's two timers is refused.
     WARNING!!! A timer provider named <FUNCTION_NAME> was declared & does not exist. The application puts nothing on a schedule.
     WARNING!!! The timer provider named <FUNCTION_NAME> answered with no list. The application puts nothing on a schedule.
       The contract names a function in $EngineTimerProvider that is not defined, or that returned something other than a list of timers.
-      No unit is written. It is a fault in the application. HRProtect names applicationTimers(), which is defined & returns one timer.
+      No unit is written. It is a fault in the application. HRProtect names applicationTimers(), which is defined & returns two timers from v0.0.8.
     WARNING!!! An application asks for sixteen timers at most, so every one after the sixteenth was refused.
       The provider returned more than sixteen. The first sixteen were examined, & the rest have no unit.
     WARNING!!! The timer <TIMER_NAME> was not built, because <ADDITIONAL_DATA>.

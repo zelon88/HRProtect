@@ -8,7 +8,7 @@
 // / https://www.gnu.org/licenses/gpl-3.0.html
 // /
 // / File Information ...
-// / v0.0.7.
+// / v0.0.8.
 // / This application's Engine settings, loaded after engineConfig.php, so anything it sets wins.
 // / engineConfig.php belongs to the Engine & is replaced wholesale when a newer Engine arrives, while this file belongs to the application & survives that.
 // / So an Engine upgrade is a directory copy.
@@ -71,8 +71,8 @@ $EngineSandboxProvider = 'getSandboxProfiles';
 // /   Moves a manager that has run for a while on to the logfile it should be writing now.
 $EngineLogProvider = 'refreshLogFile';
 
-// /   Returns the commands of this application's own that systemd runs on a schedule. The scan on a schedule is the only one.
-// /   The Engine writes a service & a timer for it, enables neither & knows nothing about a scan.
+// /   Returns the commands of this application's own that systemd runs on a schedule: the scan, & from v0.0.8 the check of coverage.
+// /   The Engine writes a service & a timer for each, enables neither & knows nothing about what either does.
 $EngineTimerProvider = 'applicationTimers';
 
 // /   Handles every argument beginning --app. A scan & the quarantine are reached this way.

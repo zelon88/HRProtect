@@ -2654,3 +2654,89 @@ A scan the lock refused is not scanned later. Waiting would be a queue, & a scan
 WHAT HAS NOT BEEN RUN.
 The tests run where systemd is not running. No test has had systemd start the service or fire the timer.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--A Check Of Coverage On A Schedule--
+
+A PART THAT STOPS WATCHING IS FOUND WITHOUT ANYBODY ASKING.
+Until v0.0.8 a part that stopped was found by whoever next ran --app-coverage, or by the scan
+that met it. --app-coverage-scheduled asks from a timer, writes down what it saw & says what changed.
+
+IT LOOKS, & NEVER PROBES.
+A scanner is handed its file under the lock that keeps two scans apart. Two timers on one
+calendar are started within the same few minutes, so a check that took that lock would sooner
+or later refuse the scan the other timer had just started. A schedule that scanned nothing
+because HRProtect was trying itself is worse than a scanner that is not tried every hour.
+The Engine writes no order between two units of an application, so the check takes no lock instead.
+
+AN EVENT IS A PART THAT WAS READY & IS NOT, OR WAS NOT & IS.
+A part stands in one of five states, & only ready is watching. So what is recorded is a part
+that left ready, coverage.lost, & one that reached it, coverage.gained. A part that was off & is
+now detached was not watching before & is not now. Its row says so, & coverage that is not whole
+is said by every check, but it is no event, because nothing anybody was relying on stopped.
+It is gained & not regained, because a part switched on for the first time has regained nothing.
+
+A PART THAT IS NO LONGER LISTED HAS STOPPED WATCHING AS WELL.
+A pipeline an administrator means to do without is taken out of the contract, & is then no
+part. Whoever wants a scanner gone quietly can do the same. So a part that was ready at the
+last check & is in no row now is a coverage.lost, & the state it went to is unlisted.
+
+HIGH WHERE NOBODY CHOSE IT, MEDIUM WHERE SOMEBODY DID.
+Detached, refused & unable are a part that is expected & is not watching. Off & unlisted are a
+change somebody with root made, to config.php or to the contract, as putting a file back from
+the quarantine is something an administrator chose. Both are worth a look, & the first today.
+
+THE EVENT IS OF THE THING THE PART WORKS FOR.
+A scanner that stopped leaves this machine watched less, so its event is of category 1. The
+Event Core & the check itself work for the blue team, so theirs are of category 4. The first
+check, coverage.baseline, is about the watch as a whole & is of category 4.
+
+THE FIRST CHECK SAYS THAT IT IS THE FIRST.
+A check with nothing to compare with could say nothing. It says so instead, as a warning & an
+event that holds every part & its state, because the same thing is what a record somebody took
+away looks like. Whoever switched a scanner off & removed coverage.state would otherwise leave
+nothing behind, & now leaves a second baseline that names the scanner as off.
+
+THE EVENTS ARE KEPT BEFORE THE RECORD IS WRITTEN.
+A check that ended between the two would otherwise have written down what it saw & kept no
+event of it, & the next check would find nothing changed. Kept in this order the change is found
+again instead, & is in the event record twice at worst. The same holds for a check that could
+not write the record, & for two checks at one moment. No lock was added for the last, because a
+check that found a lock held would have to say nothing, & twice is better than not at all.
+
+AN EVENT THAT CANNOT BE KEPT IS NOT WAITED FOR.
+Nothing in HRProtect does anything differently because an event could not be written, & a check
+is no exception. What it saw is written down all the same. The warning in the log is then all
+there is, which is why a part that is watching again is a warning & not an ordinary entry.
+
+THE TIMER IS THE SWITCH.
+The scan on a schedule is switched on by the paths it is given. The check has nothing to be
+given but a calendar, & a setting whose only job is to say that a timer should be enabled would
+have every new installation report a part unable until somebody enabled it. So a check nobody
+enabled is off, its row says what enables it, & coverage is whole without it.
+It follows that the check cannot say its own timer was disabled. The next --app-coverage says off.
+
+COVERAGE THAT IS NOT WHOLE FAILS THE UNIT.
+The unit of the scan calls a finding a success, because a scan that found something did its
+work. A check has no such status. Coverage that is not whole is what it exists to tell somebody,
+& a failed unit is what a server already shows its administrator.
+
+THE UNIT IS CONFINED.
+The check reads HRProtect's own installation & asks systemd about two timers. It needs no home
+folder & no shared /tmp, so it asks for the reach the Environment Manager's unit has. The scan
+has the host reach because it must see everything. It is the first unit of the confined reach
+HRProtect asks for, & no test has had systemd start it.
+
+A TIMER THAT RUNS IS NOT A CHECK THAT LOOKED.
+The row of the check is ready where its timer is enabled & running, as the row of the scan is.
+A unit that fails each time it is started leaves that timer running & nothing written down, &
+a confined unit that cannot see the installation is such a unit. So a row that is ready says
+when a check last looked, & where none has written down what it saw it says so to root, with
+the reason. The state is still the timer's, because a timer enabled a minute ago has not
+failed, & the Engine's applicationTimerState() does not say when a timer last fired.
+
+WHAT IS WRITTEN DOWN IS WHAT WILL BE BELIEVED.
+coverage.state holds each part & its state, & nothing of why. One function says what a part & a
+state may be, & the writer & the reader both ask it. So no record is written that the next check
+would refuse, which would make every check a first check.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------

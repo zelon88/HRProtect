@@ -25,6 +25,32 @@ The authoritative list of dependencies is Resources/Engine/depends.php & Resourc
 
 
 --------------------
+COMMIT 12/03/2026
+v0.0.8 - HRProtect checks which of its parts are watching on a schedule, & records a part that stopped.
+
+-v0.0.8, on the HRProprietary Engine v4.2.5. No file of the Engine changed.
+-New --app-coverage-scheduled. It looks as --app-coverage does, compares with the last check & says what changed. Root only.
+-It hands no scanner a file & takes no lock. --probe & a value are refused.
+-It exits 0 where coverage is whole, 1 where it is not & 2 where the parts were not listed.
+-New events coverage.lost, coverage.gained & coverage.baseline. The first two are of the category the part works for.
+-A part that was ready & is not is coverage.lost. High where it is detached, refused or unable. Medium where it is off or no longer listed.
+-A check with no earlier one to compare with is coverage.baseline, & says why it read none.
+-Each of the three is a warning as well. Coverage that is not whole is a warning each time.
+-A check writes coverage.state in the Scans folder, once its events are kept.
+-applicationTimers() returns a second timer, coverage. The Engine writes hrprotect-coverage.service & hrprotect-coverage.timer.
+-The service is confined, as the Environment Manager's is, & calls only 0 a success.
+-New setting, --Scheduled Coverage Calendar--, hourly as shipped. $ConfigVersion & $RequiredConfigVersion are v0.0.8.
+-An installation that keeps its own config.php runs --config --repair & then -fp.
+-New row in --app-coverage & in -v, Scheduled check, of category 4. Its timer is its switch, & it is off where that is not enabled.
+-A row that is ready where no check has written down what it saw says so to root, & why. A timer that runs is not a check that looked.
+-New checkCoverageRow(), coveragePartIsRecordable(), saveCoverageRecord(), readCoverageRecord(), coverageChanges(), noteCoverageChange(), noteCoverageBaseline() & runScheduledCoverageCommand().
+-Seven new warnings documented. No new error.
+-The contract's comment names both timers. The contract is v0.0.8.
+-ABOUT_COVERAGE.txt gains a section. ABOUT_EVENTS.txt, ABOUT_SCANNING.txt & four of the Engine's documents say what each has to say of it.
+-ENGINE_RECONCILIATION_HRPROTECT.txt records that no file of the Engine changed, & five things the Engine assumes.
+-No test has had systemd start either unit of the check.
+
+--------------------
 COMMIT 11/19/2026
 v0.0.7 - A scan runs on a schedule, from a timer the Engine writes & an administrator enables.
 

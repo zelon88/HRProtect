@@ -83,7 +83,7 @@ An event still too long without its Detail is not kept.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 --About What Is An Event--
 
-HRProtect keeps these. Every one of them is of category 1. Each is from v0.0.3 unless it says otherwise.
+HRProtect keeps these. Each is of category 1, & from v0.0.3, unless it says otherwise.
 
   Kind                    Source        Severity
   scan.started            scan          info.
@@ -95,6 +95,10 @@ HRProtect keeps these. Every one of them is of category 1. Each is from v0.0.3 u
   quarantine.restored     quarantine    medium. A file somebody chose to put back is something to look at.
   quarantine.purged       quarantine    low.
   schedule.finished       schedule      From v0.0.7. info where the run exits 0, low where it exits 1 & medium where it exits 2 or 3.
+  coverage.lost           coverage      From v0.0.8. high where the part is now detached, refused or unable, & medium where it is off
+                                        or is no longer listed. Of the category the part works for.
+  coverage.gained         coverage      From v0.0.8. info. Of the category the part works for.
+  coverage.baseline       coverage      From v0.0.8. info where coverage is whole, & medium where it is not. Of category 4.
 
 A file config.php says to report & leave where it is has the severity of its verdict. It was left on purpose.
 A file that could not be judged is not an event. It is counted in the report of its scan, which says which files they were.
@@ -103,6 +107,11 @@ A scanner a scan set aside because it is not working is a scanner.setaside. ABOU
 A run of --app-scan-scheduled is a schedule.finished, once, as it ends, whether a timer ran it or somebody typed it.
 Each path it scanned kept the events of a scan as well, so a run of two paths that found nothing is five events.
 A run that scanned nothing is still one, of medium severity, because a schedule that scans nothing is something to look at.
+A part of HRProtect that was ready at one check of coverage on a schedule & is not at the next is a coverage.lost, once, by the check that found it.
+One that was not ready & is now is a coverage.gained. A part that moves between two states neither of which is ready is no event.
+A check with no earlier one to compare with is a coverage.baseline. Only --app-coverage-scheduled keeps these three. --app-coverage keeps none.
+A part works for one of the four things, & its event is of that category: 1 for a scanner, the quarantine & the scan on a schedule,
+& 4 for the Event Core & the check on a schedule. A part HRProtect has not placed has its events kept under 4. ABOUT_COVERAGE.txt describes the check.
 
 What each holds.
 
@@ -128,6 +137,13 @@ What each holds.
                           Detail   ExitStatus, the status the run ended with. PathsAsked, how many entries --Scheduled Scan Paths-- holds,
                                    & PathsScanned, how many of them were scanned. PathsWithFindings, how many held something that was not clean,
                                    & PathsNotReadInFull, how many were not read in full. Stopped, whether a scan of it was stopped, which ends the run.
+  coverage.lost           Subject  Part, the name of the part, as --app-coverage prints it.
+  coverage.gained         Detail   From, the state the part stood in at the last check, & To, the state it stands in now. To is unlisted
+                                   for a part that is no longer a part at all. Note, why it stands where it does now, as its row says,
+                                   or empty text. LastCheckedAt, when the last check looked, as a whole number of seconds since 1970.
+  coverage.baseline       Subject  Nothing.
+                          Detail   Whole, whether coverage is whole. Parts, every part, each as its Part & its State.
+                                   Notice, why no record of an earlier check was read.
 
 An event holds eight lines of what the scanners printed so that its Detail always fits one line of the record. The report of the scan holds every line.
 
@@ -314,6 +330,8 @@ It is not forced to the disk. An event is written & flushed, & a power cut can s
 It is not sent anywhere. It stays on the machine that kept it.
 It does not hold what was found. An event names a file & says what a scanner said. The file is in the quarantine or where it was.
 It does not say who typed a command. Every command is root's, & neither the record nor the log knows which person was root.
+It does not hold its own stopping. An Event Core that is switched off or cannot write keeps no event of that. From v0.0.8 the event of its return,
+coverage.gained, says what state it had been in, where a check of coverage on a schedule is enabled.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------

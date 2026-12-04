@@ -2,6 +2,8 @@
   <img src="Documentation/Logos/HRProtect_banner.png" alt="HRProtect" width="520">
 </p>
 
+<h3 align="center">The scanner that tells you what it did not check.</h3>
+
 <p align="center">
   No cookies &nbsp;&middot;&nbsp; No databases &nbsp;&middot;&nbsp; No third party connections &nbsp;&middot;&nbsp; No analytics &nbsp;&middot;&nbsp; No exceptions
 </p>
@@ -15,7 +17,7 @@ You are also told what it did **not** do. A file that could not be read is never
 It sends nothing anywhere.
 
 > [!IMPORTANT]
-> **This is v0.0.7, an early build, on the HRProprietary Engine v4.2.5.** It is a command line program that root runs. It has no web interface & does not watch a server while it runs. From v0.0.7 systemd can run a scan on a schedule. Its tests run where systemd is not running, so the units of that schedule have been written & read by them & never started. Read [`Documentation/ABOUT_SCANNING.txt`](Documentation/ABOUT_SCANNING.txt) before you rely on it.
+> **This is v0.0.8, an early build, on the HRProprietary Engine v4.2.5.** It is a command line program that root runs. It has no web interface & does not watch a server while it runs. From v0.0.7 systemd can run a scan on a schedule, & from v0.0.8 a check of which parts are watching. Its tests run where systemd is not running, so the units of both have been written & read by them & never started. Read [`Documentation/ABOUT_SCANNING.txt`](Documentation/ABOUT_SCANNING.txt) before you rely on it.
 
 ## See it work
 
@@ -61,7 +63,7 @@ Then ask it what is watching:
 ```
 $ sudo php protectCore.php --app-coverage
 
-What is watching, as HRProtect 0.0.7 stands on this server.
+What is watching, as HRProtect 0.0.8 stands on this server.
 
   This machine
     ScanCore        scanner   ready     0.0.2     It is the default scanner.
@@ -71,6 +73,7 @@ What is watching, as HRProtect 0.0.7 stands on this server.
 
   The blue team
     Event Core      core      ready     0.0.3     What is done & found is recorded.
+    Scheduled check timer     off       -         Its timer is not installed, so a part that stops watching is found when somebody asks.  sudo php protectCore.php --setup --install-service  writes it.
 
 Every part that is switched on is ready.
 
@@ -104,6 +107,7 @@ A scanner's whole job is to open hostile files, so HRProtect treats every scanne
 | `--app-events [DAYS] [SEVERITY]` | Lists what the event record holds for the last day, or the last `DAYS`, oldest first. |
 | `--app-event ID` | Shows everything one event holds, as JSON. |
 | `--app-coverage [--probe]` | Says which parts of HRProtect are watching & which are not. `--probe` also tries each one. |
+| `--app-coverage-scheduled` | Looks at every part, & says which stopped watching since the last check. A timer runs it, & root types it to see what the timer will do. |
 
 Every one of them is root's alone. `-h` lists the rest, which are the Engine's.
 
@@ -125,6 +129,8 @@ From v0.0.4 a scanner that is not working is set aside by a scan. A scanner that
 
 From v0.0.5 `--app-coverage` lists each scanner, the quarantine & the Event Core, says where each stands & why, & exits 0 only where every part that is switched on is ready. A part is ready, off, detached, refused or unable. `--probe` hands each scanner a file of HRProtect's own & loads the code of the quarantine, so a scanner that is installed & judges nothing is found before a scan depends on it. Every scan keeps the same answer in its report, & says in a note where a part that was expected was not watching.
 
+From v0.0.8 it asks itself, on a schedule. `--app-coverage-scheduled` looks at every part, compares what it sees with what the last check saw, & keeps an event for each part that was ready & is not, `coverage.lost`, & for each that was not ready & is now, `coverage.gained`. The Engine writes `hrprotect-coverage.service` & `hrprotect-coverage.timer` for it, & enables neither. Coverage that is not whole leaves the unit failed, so `systemctl --failed` says so without anybody asking. It only looks. It hands no scanner a file, so it never holds the lock a scan needs. The first check has nothing to compare with, & says that as well, because a record somebody took away looks the same.
+
 ### It runs on a schedule
 
 From v0.0.7 a scan runs on a schedule. `--Scheduled Scan Paths--` names what to scan & `--Scheduled Scan Calendar--` says when. The Engine writes a systemd service & a timer for it, `hrprotect-scan.service` & `hrprotect-scan.timer`, & enables neither. An administrator enables the timer. Each path is scanned as `--app-scan` scans it, & a run that scanned nothing, or left a path out, says so with its exit status, a warning & an event. `--app-coverage` gains a row for the schedule, which is ready only where systemd says the timer is installed, enabled & running.
@@ -143,6 +149,8 @@ A script can act on these. No status but `0` ever means clean.
 With `--detach` the status is that of starting the scan: `0` where it began, `2` where it did not. `--app-scan-status` shows what the scan itself ended with.
 
 `--app-scan-scheduled` exits with the same four, said of the whole run. `2` means no path was scanned, & `3` that a path was not scanned or was not read in full. Its unit calls `0` & `1` a success, so `systemctl --failed` shows a run that ended with `2` or `3`.
+
+`--app-coverage` & `--app-coverage-scheduled` have statuses of their own. `0` means every part that is switched on is ready, `1` that a part is not watching, & `2` that the parts could not be listed. `--app-coverage --probe` exits `3` where it could hand no scanner a file. The unit of the check calls only `0` a success.
 
 ## Installing it
 
@@ -172,11 +180,26 @@ sudo systemctl enable --now hrprotect-scan.timer      # Enables the timer.
 sudo php protectCore.php --app-coverage               # Says whether the schedule is watching, & when it last ran.
 ```
 
+### Have it check itself on a schedule
+
+A check of which parts are watching is two steps, & it runs every hour unless `--Scheduled Coverage Calendar--` says otherwise.
+
+```
+sudo php protectCore.php --app-coverage-scheduled        # Run it by hand first. The first check says it has nothing to compare with.
+sudo php protectCore.php --setup --install-service       # Writes hrprotect-coverage.service & hrprotect-coverage.timer as well.
+sudo systemctl enable --now hrprotect-coverage.timer     # Enables the timer.
+sudo php protectCore.php --app-events 7 high             # A part that stopped watching is here, as coverage.lost.
+```
+
+The unit of the check is confined, so it cannot see `/home` or `/root`. An installation whose data location is beneath either cannot use it as it is. The unit then fails each time it is started, `systemctl --failed` lists it, & its row in `--app-coverage` says that no check on a schedule has written down what it saw.
+
 ### Keep your settings through an upgrade
 
 v0.0.3 adds one setting, `--Record Events--`. An installation that keeps its own config.php runs `sudo php protectCore.php --config --repair` & then `-fp`. Until it is repaired HRProtect stops with error 28000, which says so. `-fp` run from a whole new tree installs the config.php that tree carries, which is the one HRProtect ships with.
 
 v0.0.7 adds two more, `--Scheduled Scan Paths--` & `--Scheduled Scan Calendar--`, & the same holds for them. A release installed over this one brings its own config.php, so `--Scheduled Scan Paths--` is empty again afterwards & is set again. The installation that was replaced is kept in `Last-Installed-Version` in the data location, with its config.php. Until the paths are set again `--app-coverage` says the schedule is unable, & each run of an enabled timer scans nothing & exits `2`.
+
+v0.0.8 adds one more, `--Scheduled Coverage Calendar--`. What a check on a schedule wrote down is kept through an upgrade, because it is in the data location. So where the timer of the check is enabled, the first check after an upgrade that emptied `--Scheduled Scan Paths--` says that the schedule stopped watching.
 
 ## Built on the HRProprietary Engine
 
@@ -195,7 +218,7 @@ HRProtect is built on the [HRProprietary Engine](https://github.com/zelon88/HRPr
 | [`ABOUT_SCANNING.txt`](Documentation/ABOUT_SCANNING.txt) | How a scan reads & judges files, runs in the background, on a schedule & is stopped, & what it does not do. |
 | [`ABOUT_QUARANTINE.txt`](Documentation/ABOUT_QUARANTINE.txt) | How a file is quarantined & put back. |
 | [`ABOUT_EVENTS.txt`](Documentation/ABOUT_EVENTS.txt) | The record of what HRProtect did & found, the Event Core that keeps it, & how to read it. |
-| [`ABOUT_COVERAGE.txt`](Documentation/ABOUT_COVERAGE.txt) | Which parts are watching, how that is learned & what `--probe` adds. |
+| [`ABOUT_COVERAGE.txt`](Documentation/ABOUT_COVERAGE.txt) | Which parts are watching, how that is learned, what `--probe` adds & what a check on a schedule records. |
 | [`ABOUT_COMMAND_LINE_ARGUMENTS.txt`](Documentation/ABOUT_COMMAND_LINE_ARGUMENTS.txt) | Every command, the Engine's & HRProtect's own. |
 | [`ERROR_DESCRIPTIONS.txt`](Documentation/ERROR_DESCRIPTIONS.txt) | Every numbered error & every warning, its cause & its fix. |
 | [`CHANGELOG.txt`](Documentation/CHANGELOG.txt) | What changed & when. |

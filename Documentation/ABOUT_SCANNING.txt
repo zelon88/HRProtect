@@ -587,6 +587,8 @@ What a run leaves.
 --app-coverage has a row for the schedule, Scheduled scan, & ABOUT_COVERAGE.txt says where it
 may stand. It is off until a path is set, & ready only where systemd says the timer is
 installed, enabled & running.
+From v0.0.8 a check of coverage can be put on a schedule as well, & a schedule that was ready at
+one check & is not at the next is then a warning & an event, coverage.lost, without anybody asking.
 
 CHANGING THE CALENDAR. The timer holds the calendar, so config.php alone changes nothing.
 After changing --Scheduled Scan Calendar-- run  -fp  which writes the units again wherever
@@ -604,6 +606,8 @@ installs the config.php that tree carries. --Scheduled Scan Paths-- is then empt
 the timer is still enabled, so each run scans nothing & exits 2, & --app-coverage says the
 schedule is unable. Set the paths again after such an installation. The one it replaced is
 kept in Last-Installed-Version in the data location, config.php included.
+From v0.0.8 the next check of coverage on a schedule says that the schedule stopped watching,
+where the timer of that check is enabled, & leaves its own unit failed until the paths are set.
 
 WHAT HAS NOT BEEN RUN. HRProtect's tests run where systemd is not running. They hold the two
 units to the letter, have systemd-analyze read them where it is installed, & run

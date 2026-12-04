@@ -292,7 +292,9 @@ A unit sets no limit on how long its command runs, so a command put on a schedul
 The Engine's applicationTimerState() says whether a timer is installed, enabled & running, & when
 systemd runs it next, for an application that reports on its own parts.
 HRProtect puts --app-scan-scheduled on a schedule this way, with the host reach, because a scan
-that could not see a folder would call it clean.
+that could not see a folder would call it clean. From its v0.0.8 it puts --app-coverage-scheduled
+on one as well, with the confined reach, because that command looks at HRProtect's own parts
+& at nothing else on the server.
 -v IS THE ENGINE'S REPORT, FROM v4.2.4. The kernel recognizes -v & prints the Engine's
 showVersionReport(), which places what the application's report provider adds among the
 Engine's own sections. Without an Engine it prints the kernel's showKernelVersionReport(), a short

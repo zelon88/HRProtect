@@ -35,7 +35,7 @@
 // / & keeps what it is told to keep in a quarantine only root can open.
 // /
 // / File Information ...
-// / v0.0.7.
+// / v0.0.8.
 // / This file contains the configuration information for HRProtect.
 // / Fill out this file completely & accurately before running the application.
 // / Serious filesystem damage could occur from incorrect directory settings.
@@ -65,7 +65,7 @@ if (!isset($CoreLoaded) or $CoreLoaded !== TRUE) die('ERROR!!! HRProtect-2: This
 // /   The version of HRProtect in which this config file last gained or lost a setting.
 // /   The core refuses to run against a config file that is missing settings it requires.
 // /   Do not change this value by hand. An update & --config --repair keep it current.
-$ConfigVersion = 'v0.0.7';
+$ConfigVersion = 'v0.0.8';
 // / ------------------------------
 
 // / ------------------------------
@@ -157,6 +157,19 @@ $ScheduledScanPaths = '';
 // /   A calendar systemd cannot read falls back to daily, & a warning says so.
 // /   Default is 'daily'.
 $ScheduledScanCalendar = 'daily';
+// /  --Scheduled Coverage Calendar--
+// /   When HRProtect looks at which of its own parts are watching, without anybody asking, as systemd writes a calendar.
+// /   Examples are 'hourly', 'daily', '*:0/15' & 'Mon..Fri 08:00'.
+// /   systemd runs the check, from a timer HRProtect writes & an administrator enables.
+// /     sudo php protectCore.php --setup --install-service
+// /     sudo systemctl enable --now hrprotect-coverage.timer
+// /   The timer runs  --app-coverage-scheduled  which looks as  --app-coverage  does, & hands no scanner a file.
+// /   A part that has stopped watching since the last check is a warning & an event, & coverage that is not whole leaves the unit failed.
+// /   The timer is the switch. A check that is not enabled is off, &  --app-coverage  says so.
+// /   The timer holds the calendar. After changing it run  -fp  & then  sudo systemctl restart hrprotect-coverage.timer
+// /   A calendar systemd cannot read falls back to daily, & a warning says so.
+// /   Default is 'hourly'.
+$ScheduledCoverageCalendar = 'hourly';
 // / ------------------------------
 
 // / ------------------------------

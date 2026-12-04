@@ -12,7 +12,7 @@
 // / & keeps what it is told to keep in a quarantine only root can open.
 // /
 // / File Information ...
-// / v0.0.7.
+// / v0.0.8.
 // / HRProtect Protect Core.
 // / This file contains the core logic of the application.
 // /
@@ -44,7 +44,7 @@ function verifyInstallation() {
   $CoreLoaded = TRUE;
   // / Define what version of HRProtect this core file represents.
   // / Note that this number does not have to match the version numbers of the Engine's components listed below.
-  $HRProtectVersion = 'v0.0.7';
+  $HRProtectVersion = 'v0.0.8';
   $HRProtectVersion = ltrim($HRProtectVersion, 'vV');
   // / Handed to the Engine here, where it is defined, so there is only ever one copy.
   $EngineApplicationVersion = $HRProtectVersion;
@@ -52,7 +52,7 @@ function verifyInstallation() {
   // / This is only raised when a release adds or removes a config setting, in either half of the configuration template.
   // / A release that changes no settings leaves this alone, so existing config files keep working.
   // / Any config.php version that is greater (newer) than the version listed below is considered acceptable.
-  $RequiredConfigVersion = 'v0.0.7';
+  $RequiredConfigVersion = 'v0.0.8';
   $RequiredConfigVersion = ltrim($RequiredConfigVersion, 'vV');
   // / No Core Manager version is pinned here. Every manager role is a subcomponent of the
   // / Engine & getAcceptedManagers() inside the Engine pins each one exactly.
@@ -156,7 +156,7 @@ function verifyInputs() {
 // / The four locations are declared in the contract's $EngineManagedLocations, so -fp makes each & gives it the root-only role.
 function verifyGlobals() {
   // / Set variables.
-  global $DataRootLoc, $DirSep, $QuarantineLoc, $ReportLoc, $ScanWorkLoc, $ScanStageDir, $ScanScratchDir, $ScanStateFile, $ScanStopFile, $ScheduleStateFile, $ScanStartWait, $ScanStopWait, $ScanBreakerLimit, $FileActions, $KernelFilesystems, $ProtectionCategories, $PartCategories, $EventLoc, $EventCoreState, $EventCoreNotice, $EventRecordFailed, $EnableMemoryProtection;
+  global $DataRootLoc, $DirSep, $QuarantineLoc, $ReportLoc, $ScanWorkLoc, $ScanStageDir, $ScanScratchDir, $ScanStateFile, $ScanStopFile, $ScheduleStateFile, $CoverageStateFile, $ScanStartWait, $ScanStopWait, $ScanBreakerLimit, $FileActions, $KernelFilesystems, $ProtectionCategories, $PartCategories, $EventLoc, $EventCoreState, $EventCoreNotice, $EventRecordFailed, $EnableMemoryProtection;
   $GlobalsAreVerified = FALSE;
   $QuarantineLoc = $DataRootLoc.$DirSep.'Quarantine';
   $ReportLoc = $DataRootLoc.$DirSep.'Reports';
@@ -167,6 +167,8 @@ function verifyGlobals() {
   $ScanStopFile = $ScanWorkLoc.$DirSep.'scan.stop';
   // / How the last scan on a schedule went, from v0.0.7. It is one more file in the scan folder, & --app-coverage reads it.
   $ScheduleStateFile = $ScanWorkLoc.$DirSep.'schedule.state';
+  // / What the last check of coverage on a schedule saw, from v0.0.8. It is one more file in the scan folder, & the next check compares what it sees with it.
+  $CoverageStateFile = $ScanWorkLoc.$DirSep.'coverage.state';
   // / Where the event record is kept, & what this command has learned about the core that keeps it. Nothing is asked until a command has an event to keep or to read.
   $EventLoc = $DataRootLoc.$DirSep.'Events';
   $EventCoreState = $EventCoreNotice = '';
@@ -179,7 +181,7 @@ function verifyGlobals() {
   // / The four things this application protects or serves, by number, & which of them each of its parts works for. --app-coverage lists the parts under them.
   // / A part is named as the contract names its pipeline, or as this application names a Core or a schedule of its own. One that is not placed here is listed last.
   $ProtectionCategories = array(1 => 'This machine', 2 => 'This server', 3 => 'This network', 4 => 'The blue team');
-  $PartCategories = array('ScanCore' => 1, 'ClamAV' => 1, 'Quarantine' => 1, 'Event Core' => 4, 'Scheduled scan' => 1);
+  $PartCategories = array('ScanCore' => 1, 'ClamAV' => 1, 'Quarantine' => 1, 'Event Core' => 4, 'Scheduled scan' => 1, 'Scheduled check' => 4);
   $FileActions = array('quarantine', 'report');
   $KernelFilesystems = array('proc', 'sysfs', 'devtmpfs', 'devpts', 'cgroup', 'cgroup2', 'securityfs', 'debugfs', 'tracefs', 'pstore', 'bpf', 'configfs', 'fusectl', 'hugetlbfs', 'mqueue', 'binfmt_misc', 'autofs', 'efivarfs', 'nsfs', 'rpc_pipefs', 'selinuxfs');
   $GlobalsAreVerified = TRUE;
@@ -275,7 +277,8 @@ function applicationConfigModel() {
       'ScanCoreDebug' => array('Type' => 'bool', 'Depends' => '', 'Description' => 'ScanCore Debug Mode'),
       'ScanCoreVerbose' => array('Type' => 'bool', 'Depends' => '', 'Description' => 'ScanCore Enhanced Verbosity'),
       'ScheduledScanPaths' => array('Type' => 'string', 'Depends' => '', 'Description' => 'Scheduled Scan Paths'),
-      'ScheduledScanCalendar' => array('Type' => 'string', 'Depends' => '', 'Description' => 'Scheduled Scan Calendar'))),
+      'ScheduledScanCalendar' => array('Type' => 'string', 'Depends' => '', 'Description' => 'Scheduled Scan Calendar'),
+      'ScheduledCoverageCalendar' => array('Type' => 'string', 'Depends' => '', 'Description' => 'Scheduled Coverage Calendar'))),
     'General Information' => array('Writable' => TRUE, 'Variables' => array(
       'WriteScanReports' => array('Type' => 'bool', 'Depends' => '', 'Description' => 'Write Scan Reports'),
       'RecordEvents' => array('Type' => 'bool', 'Depends' => '', 'Description' => 'Record Events'))));
@@ -290,17 +293,19 @@ function applicationConfigModel() {
 // / The Engine prints -v & names this in $EngineReportProvider, so this application writes no report of its own.
 // / A row is a Label, a Text & whether it Failed, & a failed row is counted with the report's own.
 // / It adds one section, Protection, which says what a scan would run & do, where the Event Core stands, where the scan on a schedule stands,
-// / & whether the three folders it keeps are root's alone.
+// / where the check of coverage on a schedule stands, from v0.0.8, & whether the three folders it keeps are root's alone.
 // / The Event Core is asked where it stands & is not loaded, so -v changes nothing & answers any account.
 // / The scan on a schedule is asked as --app-coverage asks, from v0.0.7, which runs nothing but what the Engine asks of systemd & changes nothing.
 // / Only root can read when it last ran, so any other account is told where its timer stands & no more.
+// / The check of coverage on a schedule is asked the same way, from v0.0.8. Its timer is its switch & no setting is,
+// / so it is not listed with what config.php switches off, & its row says what switches it on.
 // / A folder that is not there yet is not a failure, because -fp or the first scan makes it. One another account can open is.
 // / -v answers any account, & only root can count what a folder holds, so every other account is told only that it is closed to it.
 function applicationVersionReport() {
   // / Set variables.
   global $DefaultVirusScanner, $InfectedFileAction, $SuspiciousFileAction, $FileActions, $QuarantineLoc, $ReportLoc, $EventLoc, $RunningAsRoot, $EnableMemoryProtection;
   $ReportSections = array('Dependencies' => array(), 'DependencyNotes' => array(), 'SectionsAfterDependencies' => array(), 'SwitchedOff' => array(), 'SectionsAfterSwitchedOff' => array(), 'SectionsAfterResources' => array());
-  $protectionRows = $folderStatus = $folderEntries = $actionSettings = $scheduleRow = array();
+  $protectionRows = $folderStatus = $folderEntries = $actionSettings = $scheduleRow = $checkRow = array();
   $scannerName = $folderLabel = $folderPath = $folderText = $actionLabel = $actionValue = $eventCoreState = $eventCoreVersion = $eventCoreNotice = '';
   $folderPatterns = array('Quarantine' => '/\.quarantined$/D', 'Reports' => '/^Scan-.*\.json$/D', 'Events' => '/^Events-[0-9]{8}\.jsonl$/D');
   $scannerIsUsable = $folderFailed = FALSE;
@@ -322,6 +327,9 @@ function applicationVersionReport() {
     $protectionRows[] = array('Label' => 'Scheduled scan', 'Text' => 'SWITCHED OFF, so nothing is scanned on a schedule', 'Failed' => FALSE);
     $ReportSections['SwitchedOff'][] = array('Scan on a schedule', 'Scheduled Scan Paths'); }
   else $protectionRows[] = array('Label' => 'Scheduled scan', 'Text' => ($scheduleRow['State'] === 'ready' ? 'OK. ' : 'NOT WATCHING, '.$scheduleRow['State'].'. ').$scheduleRow['Note'], 'Failed' => ($scheduleRow['State'] !== 'ready'));
+  $checkRow = checkCoverageRow();
+  if ($checkRow['State'] === 'off') $protectionRows[] = array('Label' => 'Scheduled check', 'Text' => 'SWITCHED OFF. '.$checkRow['Note'], 'Failed' => FALSE);
+  else $protectionRows[] = array('Label' => 'Scheduled check', 'Text' => ($checkRow['State'] === 'ready' ? 'OK. ' : 'NOT WATCHING, '.$checkRow['State'].'. ').$checkRow['Note'], 'Failed' => ($checkRow['State'] !== 'ready'));
   foreach (array('Quarantine' => $QuarantineLoc, 'Reports' => $ReportLoc, 'Events' => $EventLoc) as $folderLabel => $folderPath) {
     clearstatcache(TRUE, (string)$folderPath);
     $folderStatus = @lstat((string)$folderPath);
@@ -338,7 +346,7 @@ function applicationVersionReport() {
   $ReportSections['SectionsAfterDependencies'] = array('Protection' => $protectionRows);
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   // / $ReportSections is not purged, because it is the return value.
-  purgeSensitiveMemory($EnableMemoryProtection, $protectionRows, $folderStatus, $folderEntries, $actionSettings, $scheduleRow, $folderPatterns, $scannerName, $folderLabel, $folderPath, $folderText, $actionLabel, $actionValue, $eventCoreState, $eventCoreVersion, $eventCoreNotice, $scannerIsUsable, $folderFailed);
+  purgeSensitiveMemory($EnableMemoryProtection, $protectionRows, $folderStatus, $folderEntries, $actionSettings, $scheduleRow, $checkRow, $folderPatterns, $scannerName, $folderLabel, $folderPath, $folderText, $actionLabel, $actionValue, $eventCoreState, $eventCoreVersion, $eventCoreNotice, $scannerIsUsable, $folderFailed);
   return $ReportSections; }
 // / -----------------------------------------------------------------------------------
 
@@ -366,7 +374,9 @@ function applicationHelpInfo() {
       '                              SEVERITY is info, low, medium, high or critical, & is the least shown.',
       '  --app-event ID              Show everything one event holds, as JSON. Root only.',
       '  --app-coverage              Say which parts of HRProtect are watching, & which are not. Root only.',
-      '                              --probe after it also hands each scanner a file to judge.'),
+      '                              --probe after it also hands each scanner a file to judge.',
+      '  --app-coverage-scheduled    Look at each part as its timer does, & say which stopped watching since. Root only.',
+      '                              --setup --install-service writes the timer, & systemctl enables it.'),
     'Sections' => array(
       'Scan exit status' => array(
         '  0                           Everything was read & nothing was found.',
@@ -377,7 +387,8 @@ function applicationHelpInfo() {
         '  0                           Every part that is switched on is ready.',
         '  1                           A part is detached, refused or unable, no scanner is ready, or the scan folder could not be used.',
         '  2                           The parts were not listed.',
-        '  3                           Nothing was found wanting, & --probe handed no scanner a file, because the scan folder was in use.'),
+        '  3                           Nothing was found wanting, & --probe handed no scanner a file, because the scan folder was in use.',
+        '                              --app-coverage-scheduled exits with 0, 1 or 2, as these say, & never with 3.'),
       'Documentation' => array(
         '  Documentation/ABOUT_SCANNING.txt             How a scan reads & judges files.',
         '  Documentation/ABOUT_QUARANTINE.txt           How a file is quarantined & put back.',
@@ -393,19 +404,22 @@ function applicationHelpInfo() {
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
-// / A function to tell the Engine which commands of this application systemd runs on a schedule, from v0.0.7.
+// / A function to tell the Engine which commands of this application systemd runs on a schedule, from v0.0.7. There are two from v0.0.8.
 // / Accepts nothing. Returns the timers, each keyed by its name, as --Engine Timer Provider-- in engineConfig.php describes them.
 // / The Engine's Setup Core writes a service & a timer for each, enables neither & knows nothing about what the command does.
 // / The scan on a schedule reaches the whole host, because a scan that could not see a folder would call it clean.
 // / What it scans is not said here. --app-scan-scheduled reads --Scheduled Scan Paths-- as it runs, so a path that is added is scanned by the next run & the unit never names a file.
 // / A scan that found something has done its work, so the unit calls exit status 1 a success, as it calls 0.
 // / One that could not run, or could not call everything it was given clean, has not, & the unit is then one systemd lists as failed.
+// / The check of coverage on a schedule looks at this application's own parts & at nothing else on the server, so it is confined, as the Environment Manager's unit is.
+// / It names no status but 0 a success. Coverage that is not whole leaves its unit failed, which is how an administrator is told without asking.
 function applicationTimers() {
   // / Set variables.
-  global $ScheduledScanCalendar, $EnableMemoryProtection;
+  global $ScheduledScanCalendar, $ScheduledCoverageCalendar, $EnableMemoryProtection;
   $ApplicationTimers = array();
   $ApplicationTimers = array(
-    'scan' => array('Description' => 'Scheduled scan', 'Argument' => '--app-scan-scheduled', 'Calendar' => (is_string($ScheduledScanCalendar) ? $ScheduledScanCalendar : ''), 'Document' => 'ABOUT_SCANNING.txt', 'Reach' => 'host', 'Success' => array(1)));
+    'scan' => array('Description' => 'Scheduled scan', 'Argument' => '--app-scan-scheduled', 'Calendar' => (is_string($ScheduledScanCalendar) ? $ScheduledScanCalendar : ''), 'Document' => 'ABOUT_SCANNING.txt', 'Reach' => 'host', 'Success' => array(1)),
+    'coverage' => array('Description' => 'Coverage check', 'Argument' => '--app-coverage-scheduled', 'Calendar' => (is_string($ScheduledCoverageCalendar) ? $ScheduledCoverageCalendar : ''), 'Document' => 'ABOUT_COVERAGE.txt', 'Reach' => 'confined'));
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   // / $ApplicationTimers is not purged, because it is the return value.
   purgeSensitiveMemory($EnableMemoryProtection);
@@ -1836,6 +1850,250 @@ function scheduleCoverageRow() {
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
+// / A function to say where the check of coverage on a schedule stands, as a part of this application, from v0.0.8.
+// / Accepts nothing. Returns its row, which gatherCoverage() describes.
+// / Its timer is its switch, because it has no setting but a calendar. systemd is asked where the timer stands, by the Engine's applicationTimerState().
+// /   off        Its timer is not enabled, whether or not it is written, or systemd is not running on this server. Nothing asks for the check.
+// /   unable     Its timer is enabled & is not running.
+// /   ready      Its timer is enabled & running, so --app-coverage-scheduled is run without anybody asking.
+// / The row says what to run for each of the first two. Nothing is run here but what the Engine asks of systemd, which changes nothing.
+// / When a check last looked & what it found is read from what that check wrote down, & is said whichever way the timer stands.
+// / Only root can read that, so any other account is told where the timer stands & no more.
+// / A timer that runs is not a check that looked. A unit that fails each time it is started leaves its timer enabled & running & nothing written down.
+// / So a row that is ready with no record of a check says so to root, with the reason readCoverageRecord() gave. The state is still the timer's,
+// / because a timer enabled a minute ago has not failed, & the Engine does not say when a timer last fired.
+// / It reports no version, because it is a part of this file & has no file of its own.
+function checkCoverageRow() {
+  // / Set variables.
+  global $PartCategories, $RunningAsRoot, $EnableMemoryProtection;
+  $CoverageRow = array('Part' => 'Scheduled check', 'Kind' => 'timer', 'Category' => 0, 'State' => 'off', 'Version' => '', 'Note' => '');
+  $stateWasAsked = $recordWasRead = FALSE;
+  $coverageRecord = array();
+  $timerState = array('Installed' => FALSE, 'Enabled' => FALSE, 'Active' => FALSE, 'Next' => '');
+  $timerUnit = $entryPoint = $lastCheckSentence = $recordNotice = '';
+  if (is_array($PartCategories) && isset($PartCategories['Scheduled check'])) $CoverageRow['Category'] = (int)$PartCategories['Scheduled check'];
+  if (function_exists('applicationTimerState')) list ($stateWasAsked, $timerState) = applicationTimerState('coverage');
+  list ($recordWasRead, $coverageRecord, $recordNotice) = readCoverageRecord();
+  $timerUnit = engineApplicationSlug().'-coverage.timer';
+  $entryPoint = engineApplicationEntryPoint();
+  if ($recordWasRead) $lastCheckSentence = ' It last looked '.date('F j, Y, g:i a', $coverageRecord['CheckedAt']).' & found coverage '.($coverageRecord['Whole'] === TRUE ? 'whole' : 'not whole').'.';
+  if (!$stateWasAsked) $CoverageRow['Note'] = 'systemd is not running on this server, so nothing HRProtect writes looks at these parts on a schedule.  sudo php '.$entryPoint.' --app-coverage-scheduled  looks once.';
+  else if ($timerState['Enabled'] !== TRUE && $timerState['Installed'] !== TRUE) $CoverageRow['Note'] = 'Its timer is not installed, so a part that stops watching is found when somebody asks.  sudo php '.$entryPoint.' --setup --install-service  writes it.';
+  else if ($timerState['Enabled'] !== TRUE) $CoverageRow['Note'] = 'Its timer is written & not enabled, so a part that stops watching is found when somebody asks.  sudo systemctl enable --now '.$timerUnit.'  enables it.';
+  else if ($timerState['Active'] !== TRUE) {
+    $CoverageRow['State'] = 'unable';
+    $CoverageRow['Note'] = 'Its timer is enabled & is not running.  sudo systemctl start '.$timerUnit.'  starts it.'; }
+  else {
+    $CoverageRow['State'] = 'ready';
+    $CoverageRow['Note'] = 'It looks at every part without being asked.'.((string)$timerState['Next'] === '' ? '' : ' systemd runs it next on '.(string)$timerState['Next'].'.');
+    // / Root is told that no check has written anything down, & why. Nothing else in this application would say that the timer runs & the check does not.
+    if (!$recordWasRead && $RunningAsRoot === TRUE) $lastCheckSentence = ' '.$recordNotice; }
+  $CoverageRow['Note'] = printableText($CoverageRow['Note'].$lastCheckSentence, TRUE);
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $CoverageRow is not purged, because it is the return value.
+  purgeSensitiveMemory($EnableMemoryProtection, $stateWasAsked, $recordWasRead, $coverageRecord, $timerState, $timerUnit, $entryPoint, $lastCheckSentence, $recordNotice);
+  return $CoverageRow; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to say whether a part & the state it stands in are fit to be written down by a check of coverage, from v0.0.8.
+// / Accepts the name of the part & its state, in that order. Returns TRUE where both are.
+// / A name is text that is not empty & that printableText() would not change, as the name of every row gatherCoverage() makes is.
+// / A state is one of the five gatherCoverage() names.
+// / saveCoverageRecord() asks before it writes a part down & readCoverageRecord() before it believes one, so nothing is written that would not be read back.
+function coveragePartIsRecordable($partName, $partState) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $PartIsRecordable = FALSE;
+  $PartIsRecordable = (is_string($partName) && $partName !== '' && printableText($partName, TRUE) === $partName && in_array($partState, array('ready', 'off', 'detached', 'refused', 'unable'), TRUE));
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $partName, $partState);
+  return $PartIsRecordable; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to write down what a check of coverage on a schedule saw, from v0.0.8.
+// / Accepts the rows gatherCoverage() made & whether it found coverage whole, in that order.
+// / Returns whether it was written & the reason it was not, in that order.
+// / It is one small file, coverage.state, in the scan folder, which only root can open.
+// / The next check reads it to say which part has stopped watching since, & --app-coverage reads it to say when a check last looked.
+// / It holds each part once, by name, with the state it stood in. It holds nothing of why, because the row of a part says why each time it is asked.
+// / A part coveragePartIsRecordable() refuses is left out, & so is the second of two rows with one name.
+// / A record is 65536 bytes at most, which is what readCoverageRecord() reads. One that would be longer is not written, so nothing is written that could not be read back.
+// / The kernel writes it whole or not at all, & only where the scan folder is root's alone.
+function saveCoverageRecord($coverageRows, $coverageIsWhole) {
+  // / Set variables.
+  global $ScanWorkLoc, $CoverageStateFile, $EnableMemoryProtection;
+  $RecordWasSaved = $folderIsPrivate = FALSE;
+  $SaveNotice = $recordText = '';
+  $recordParts = $namesWritten = $coverageRow = array();
+  list ($folderIsPrivate, $SaveNotice) = claimPrivateFolder($ScanWorkLoc);
+  if ($folderIsPrivate) {
+    foreach ((array)$coverageRows as $coverageRow) {
+      if (!is_array($coverageRow) or !isset($coverageRow['Part'], $coverageRow['State']) or !coveragePartIsRecordable($coverageRow['Part'], $coverageRow['State']) or isset($namesWritten[$coverageRow['Part']])) continue;
+      $namesWritten[$coverageRow['Part']] = TRUE;
+      $recordParts[] = array('Part' => $coverageRow['Part'], 'State' => $coverageRow['State']); }
+    $recordText = (string)json_encode(array('Record' => 1, 'CheckedAt' => time(), 'Whole' => ($coverageIsWhole === TRUE), 'Parts' => $recordParts));
+    if ($recordText === '') $SaveNotice = 'What the check of coverage saw could not be written as JSON.';
+    else if (strlen($recordText) >= 65536) $SaveNotice = 'What the check of coverage saw is more than a record holds.';
+    else list ($RecordWasSaved, $SaveNotice) = writeFileWithoutFollowing($CoverageStateFile, $recordText.PHP_EOL, 0600); }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $folderIsPrivate, $recordText, $recordParts, $namesWritten, $coverageRow, $coverageRows, $coverageIsWhole);
+  return array($RecordWasSaved, $SaveNotice); }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to read what the last check of coverage on a schedule wrote down, from v0.0.8.
+// / Accepts nothing. Returns whether a record was read, the record & why none was read, in that order.
+// / A record is believed only where it is the four things saveCoverageRecord() writes & nothing else: the number 1, when the check looked,
+// / whether it found coverage whole, & a list of parts, each once, with the state it stood in, as coveragePartIsRecordable() holds each to.
+// / The record that is returned holds CheckedAt, Whole & Parts, & Parts is the state of each part keyed by its name.
+// / The kernel reads the file, & only where it is a plain file with one name in a folder nothing but root could replace.
+// / It reads 65536 bytes at most, so a file that never ends cannot fill memory, & a record cut there is not believed.
+// / No record is not a fault. It is what an installation has before a check has run.
+// / The reason says which of three things it is: that there is no file, that the file could not be read, or that what it holds is no record.
+// / The second & the third are what a record somebody took away or changed looks like, so the check that meets one says which.
+function readCoverageRecord() {
+  // / Set variables.
+  global $CoverageStateFile, $EnableMemoryProtection;
+  $RecordWasRead = $fileWasRead = FALSE;
+  $CoverageRecord = array();
+  $RecordNotice = $recordText = $readNotice = '';
+  $decodedRecord = $recordParts = $recordPart = array();
+  $partIndex = $partsLookedAt = 0;
+  list ($fileWasRead, $recordText, $readNotice) = readFileWithoutFollowing($CoverageStateFile, 65536);
+  if ($fileWasRead) $decodedRecord = json_decode((string)$recordText, TRUE);
+  if (is_array($decodedRecord) && count($decodedRecord) === 4 && isset($decodedRecord['Record'], $decodedRecord['CheckedAt'], $decodedRecord['Whole'], $decodedRecord['Parts']) && $decodedRecord['Record'] === 1 && is_int($decodedRecord['CheckedAt']) && $decodedRecord['CheckedAt'] > 0 && is_bool($decodedRecord['Whole']) && is_array($decodedRecord['Parts'])) {
+    $RecordWasRead = TRUE;
+    foreach ($decodedRecord['Parts'] as $partIndex => $recordPart) {
+      // / A list of parts is numbered from 0 with no number left out, as JSON writes a list. Parts keyed by anything else were written by nothing here.
+      if ($partIndex !== $partsLookedAt or !is_array($recordPart) or count($recordPart) !== 2 or !isset($recordPart['Part'], $recordPart['State']) or !coveragePartIsRecordable($recordPart['Part'], $recordPart['State']) or isset($recordParts[$recordPart['Part']])) $RecordWasRead = FALSE;
+      else $recordParts[$recordPart['Part']] = $recordPart['State'];
+      $partsLookedAt++; } }
+  if ($RecordWasRead) $CoverageRecord = array('CheckedAt' => $decodedRecord['CheckedAt'], 'Whole' => $decodedRecord['Whole'], 'Parts' => $recordParts);
+  else if ($fileWasRead) $RecordNotice = 'What the last check wrote down is not what a check writes, so none of it was believed.';
+  else {
+    clearstatcache(TRUE, (string)$CoverageStateFile);
+    if (@lstat((string)$CoverageStateFile) === FALSE) $RecordNotice = 'No check on a schedule has written down what it saw.';
+    else $RecordNotice = 'What the last check wrote down could not be read. '.$readNotice; }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $CoverageRecord is not purged, because it is a return value.
+  purgeSensitiveMemory($EnableMemoryProtection, $fileWasRead, $recordText, $readNotice, $decodedRecord, $recordParts, $recordPart, $partIndex, $partsLookedAt);
+  return array($RecordWasRead, $CoverageRecord, $RecordNotice); }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to say which parts stopped watching, & which are watching that were not, between two checks of coverage, from v0.0.8.
+// / Accepts the parts the last check wrote down, as the state of each keyed by its name, & the rows gatherCoverage() made now, in that order.
+// / Returns the changes, in the order of the rows, each a list keyed by name: Part, Change, From, To, Category & Note.
+// /   lost       The part was ready at the last check & is not now. To is the state it stands in.
+// /              To is unlisted where it is no longer a part at all, as a pipeline somebody took out of the contract is. Those come last.
+// /   gained     The part was listed & not ready at the last check, & is ready now.
+// / Nothing else is a change here. A part that was not ready has not stopped watching, whichever of the other four states it moves between,
+// / & its row says where it stands each time anybody asks. A part the last check did not list is new, & nothing is said of it.
+// / Category is the thing the part works for. It is 4, the blue team, where this application has not placed the part, because an event has no category 0.
+// / Note is why the part stands where it does now, as its row says it, & is empty for a part that is no longer listed.
+// / A row coveragePartIsRecordable() refuses is passed over, & so is the second of two rows with one name, as saveCoverageRecord() passes over both.
+// / This decides & does nothing else. noteCoverageChange() logs each change & keeps the event of it.
+function coverageChanges($earlierParts, $coverageRows) {
+  // / Set variables.
+  global $PartCategories, $EnableMemoryProtection;
+  $CoverageChanges = array();
+  $partsNow = $coverageRow = array();
+  $partName = $earlierState = $stateNow = '';
+  $partCategory = 0;
+  foreach ((array)$coverageRows as $coverageRow) {
+    if (!is_array($coverageRow) or !isset($coverageRow['Part'], $coverageRow['State']) or !coveragePartIsRecordable($coverageRow['Part'], $coverageRow['State']) or isset($partsNow[$coverageRow['Part']])) continue;
+    redeclare($partName, $coverageRow['Part']);
+    redeclare($stateNow, $coverageRow['State']);
+    $partsNow[$partName] = $stateNow;
+    if (!is_array($earlierParts) or !isset($earlierParts[$partName]) or !is_string($earlierParts[$partName])) continue;
+    redeclare($earlierState, $earlierParts[$partName]);
+    // / A part that was ready & is ready, or was not & is not, has neither stopped watching nor begun to.
+    if (($earlierState === 'ready') === ($stateNow === 'ready')) continue;
+    redeclare($partCategory, (isset($coverageRow['Category']) && is_int($coverageRow['Category']) && $coverageRow['Category'] >= 1 && $coverageRow['Category'] <= 4) ? $coverageRow['Category'] : 4);
+    $CoverageChanges[] = array('Part' => $partName, 'Change' => ($stateNow === 'ready' ? 'gained' : 'lost'), 'From' => $earlierState, 'To' => $stateNow, 'Category' => $partCategory, 'Note' => ((isset($coverageRow['Note']) && is_string($coverageRow['Note'])) ? $coverageRow['Note'] : '')); }
+  if (is_array($earlierParts)) foreach ($earlierParts as $partName => $earlierState) {
+    if ($earlierState !== 'ready' or isset($partsNow[$partName])) continue;
+    redeclare($partCategory, (is_array($PartCategories) && isset($PartCategories[$partName]) && is_int($PartCategories[$partName]) && $PartCategories[$partName] >= 1 && $PartCategories[$partName] <= 4) ? $PartCategories[$partName] : 4);
+    $CoverageChanges[] = array('Part' => (string)$partName, 'Change' => 'lost', 'From' => 'ready', 'To' => 'unlisted', 'Category' => $partCategory, 'Note' => ''); }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $CoverageChanges is not purged, because it is the return value.
+  purgeSensitiveMemory($EnableMemoryProtection, $partsNow, $coverageRow, $partName, $earlierState, $stateNow, $partCategory, $earlierParts, $coverageRows);
+  return $CoverageChanges; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to say that a part stopped watching, or is watching that was not, & to keep the event of it, from v0.0.8.
+// / Accepts one change, as coverageChanges() returns it, & when the last check looked, in that order.
+// / Returns the sentence that says it, which the command prints.
+// / Each is a warning in the log, because it is what an administrator should know has happened, & the log is kept whether or not the event record is.
+// / Each is an event as well, coverage.lost or coverage.gained, of the category the part works for.
+// / A part that stopped watching & is now detached, refused or unable is of high severity, because nobody chose that.
+// / One that is now off, or is no longer listed, is of medium severity, because somebody with root did.
+// / A part that is watching is of severity info.
+// / Whatever a change holds is made fit to print here, whoever made the change.
+// / Nothing is done differently where the event could not be kept. noteEvent() says so once for a command.
+function noteCoverageChange($coverageChange, $lastCheckedAt) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $ChangeSentence = '';
+  $changeFacts = array();
+  $partName = $earlierState = $stateNow = $rowNote = $sinceText = $shownState = $eventSeverity = '';
+  $partCategory = 4;
+  $eventWasNoted = FALSE;
+  $changeFacts = array_merge(array('Part' => '', 'Change' => 'lost', 'From' => '', 'To' => '', 'Category' => 4, 'Note' => ''), is_array($coverageChange) ? $coverageChange : array());
+  $partName = printableText($changeFacts['Part'], TRUE);
+  $earlierState = printableText($changeFacts['From'], TRUE);
+  $stateNow = printableText($changeFacts['To'], TRUE);
+  $rowNote = printableText($changeFacts['Note'], TRUE);
+  if (is_int($changeFacts['Category']) && $changeFacts['Category'] >= 1 && $changeFacts['Category'] <= 4) $partCategory = $changeFacts['Category'];
+  $sinceText = date('F j, Y, g:i a', (int)$lastCheckedAt);
+  if ($changeFacts['Change'] === 'gained') {
+    $ChangeSentence = $partName.' is watching. It was '.$earlierState.' at the last check, on '.$sinceText.', & is ready.';
+    warningEntry('A part is watching that was not. '.$partName.' was '.$earlierState.' at the last check of coverage, on '.$sinceText.', & is ready.');
+    $eventWasNoted = noteEvent(array('Source' => 'coverage', 'Kind' => 'coverage.gained', 'Category' => $partCategory, 'Severity' => 'info', 'Summary' => $ChangeSentence, 'Subject' => array('Part' => $partName), 'Detail' => array('From' => $earlierState, 'To' => 'ready', 'Note' => $rowNote, 'LastCheckedAt' => (int)$lastCheckedAt))); }
+  else {
+    $shownState = ($stateNow === 'unlisted') ? 'no longer a part of this installation' : $stateNow;
+    $eventSeverity = in_array($stateNow, array('detached', 'refused', 'unable'), TRUE) ? 'high' : 'medium';
+    $ChangeSentence = rtrim($partName.' stopped watching. It was '.$earlierState.' at the last check, on '.$sinceText.', & is '.$shownState.'. '.$rowNote);
+    warningEntry(rtrim('A part stopped watching. '.$partName.' was '.$earlierState.' at the last check of coverage, on '.$sinceText.', & is '.$shownState.'. '.$rowNote));
+    $eventWasNoted = noteEvent(array('Source' => 'coverage', 'Kind' => 'coverage.lost', 'Category' => $partCategory, 'Severity' => $eventSeverity, 'Summary' => $ChangeSentence, 'Subject' => array('Part' => $partName), 'Detail' => array('From' => $earlierState, 'To' => $stateNow, 'Note' => $rowNote, 'LastCheckedAt' => (int)$lastCheckedAt))); }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $ChangeSentence is not purged, because it is the return value.
+  purgeSensitiveMemory($EnableMemoryProtection, $changeFacts, $partName, $earlierState, $stateNow, $rowNote, $sinceText, $shownState, $eventSeverity, $partCategory, $eventWasNoted, $coverageChange, $lastCheckedAt);
+  return $ChangeSentence; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to say that a check of coverage has no earlier check to compare with, & to keep the event of it, from v0.0.8.
+// / Accepts the rows gatherCoverage() made, whether it found coverage whole & why no record of an earlier check was read, in that order.
+// / Returns the sentence that says it, which the command prints.
+// / The first check an installation runs is one. So is a check that finds what the last one wrote down gone or changed,
+// / which is why it is a warning & an event & is not left unsaid: where nobody installed anything, something took the record away.
+// / The event is coverage.baseline, of category 4, the blue team. It holds every part with the state it stands in, so the record says what such a check saw.
+// / It is of severity info where coverage is whole, & medium where it is not.
+// / Nothing is done differently where the event could not be kept. noteEvent() says so once for a command.
+function noteCoverageBaseline($coverageRows, $coverageIsWhole, $recordNotice) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $BaselineSentence = '';
+  $partStates = $coverageRow = array();
+  $shownNotice = $foundSentence = '';
+  $eventWasNoted = FALSE;
+  foreach ((array)$coverageRows as $coverageRow) if (is_array($coverageRow) && isset($coverageRow['Part'], $coverageRow['State']) && coveragePartIsRecordable($coverageRow['Part'], $coverageRow['State'])) $partStates[] = array('Part' => $coverageRow['Part'], 'State' => $coverageRow['State']);
+  $shownNotice = printableText($recordNotice, TRUE);
+  $foundSentence = ($coverageIsWhole === TRUE) ? 'It listed '.count($partStates).' part(s) & found coverage whole.' : rtrim('It listed '.count($partStates).' part(s) & found coverage not whole. '.coverageShortfall($coverageRows));
+  $BaselineSentence = rtrim('This check has no earlier one to compare with, so it says nothing of what changed. '.$shownNotice);
+  warningEntry(rtrim('A check of coverage on a schedule had no earlier one to compare with, so it said nothing of what changed. '.$shownNotice));
+  $eventWasNoted = noteEvent(array('Source' => 'coverage', 'Kind' => 'coverage.baseline', 'Category' => 4, 'Severity' => ($coverageIsWhole === TRUE ? 'info' : 'medium'), 'Summary' => 'A check of coverage had no earlier one to compare with. '.$foundSentence, 'Detail' => array('Whole' => ($coverageIsWhole === TRUE), 'Parts' => $partStates, 'Notice' => $shownNotice)));
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $BaselineSentence is not purged, because it is the return value.
+  purgeSensitiveMemory($EnableMemoryProtection, $partStates, $coverageRow, $shownNotice, $foundSentence, $eventWasNoted, $coverageRows, $coverageIsWhole, $recordNotice);
+  return $BaselineSentence; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
 // / A function to load every pipeline that is no scanner, as its first use would load it, & to say in its row whether it could be.
 // / Accepts the rows gatherCoverage() made. Returns the rows as they now stand.
 // / The Engine keeps a pipeline whose declarations are in order, & loads its code only when something is dispatched to it.
@@ -1856,7 +2114,7 @@ function loadCoverageRows($coverageRows) {
     if ($coverageRow['Kind'] === 'scanner' or !in_array($coverageRow['State'], array('ready', 'off'), TRUE)) continue;
     redeclare($partName, (string)$coverageRow['Part']);
     // / The Event Core is a row & no pipeline, so it is passed over here. eventCoreCoverageRow() loaded it.
-    // / The scan on a schedule is a row & no pipeline either, & has no code of its own to load.
+    // / The scan on a schedule & the check on a schedule are rows & no pipelines either, & neither has code of its own to load.
     if (!is_array($Pipelines) or !isset($Pipelines[$partName])) continue;
     list ($pipelineIsReady, $entryPointName) = loadPipelineCore($partName);
     if ($pipelineIsReady === TRUE) $LoadedRows[$rowIndex]['Note'] = trim((string)$coverageRow['Note'].' Its code loads.');
@@ -1945,11 +2203,12 @@ function coverageShortfall($coverageRows) {
 // / Returns whether the parts could be listed, whether coverage is whole, a row for each part, what else an administrator should be told
 // / & whether every scanner that could be asked was handed a file, in that order.
 // /
-// / A part is a pipeline the contract accepts, the Event Core, or from v0.0.7 the scan on a schedule. A row holds Part, Kind, Category, State, Version & Note, each fit to print.
+// / A part is a pipeline the contract accepts, the Event Core, from v0.0.7 the scan on a schedule, or from v0.0.8 the check of coverage on a schedule.
+// / A row holds Part, Kind, Category, State, Version & Note, each fit to print.
 // / Category is which of the four things this application protects or serves the part works for, by number, & 0 where this application has not placed it.
 // /   ready      It is installed, it is the version that is pinned & it is switched on.
 // /   off        Nothing asks for it as config.php stands: a scanner that is not the default, a quarantine no verdict is sent to, a record that is switched off,
-// /              a schedule with no path set.
+// /              a schedule with no path set, a check whose timer nobody enabled.
 // /   detached   It is not installed.
 // /   refused    It is installed, & it is not the version that is pinned, or what it declares was refused.
 // /   unable     It is installed, pinned & switched on, & it cannot do its work.
@@ -1974,6 +2233,7 @@ function gatherCoverage($probeParts) {
       foreach ($acceptedPipelines as $folderName => $acceptedVersion) $CoverageRows[] = pipelineCoverageRow((string)$folderName, $acceptedVersion);
       $CoverageRows[] = eventCoreCoverageRow();
       $CoverageRows[] = scheduleCoverageRow();
+      $CoverageRows[] = checkCoverageRow();
       if ($probeParts === TRUE) {
         $CoverageRows = loadCoverageRows($CoverageRows);
         list ($everyScannerWasAsked, $lockIsHeld, $CoverageRows, $probeNotes) = probeCoverageRows($CoverageRows);
@@ -2667,6 +2927,62 @@ function runCoverageCommand($typedValue, $probeWasAsked) {
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
+// / A function to run --app-coverage-scheduled, which looks at every part as --app-coverage does & says which has stopped watching since it last looked, from v0.0.8.
+// / Accepts what was typed after the command, which must be nothing, & whether --probe was typed, which it must not have been, in that order.
+// / Returns the exit status: 0 where coverage is whole, 1 where it is not, & 2 where the parts were not listed or the command was refused.
+// / systemd runs this from the timer the Engine's Setup Core writes for it, & root runs it by hand to see what the timer will do.
+// / It looks & hands no scanner a file, so it never holds the lock a scan needs, & a scan that begins while it runs is not refused.
+// / What it sees is compared with what the last check wrote down, by coverageChanges(). Each part that stopped watching, or is watching that was not,
+// / is a warning & an event, which noteCoverageChange() makes. A check with no earlier one to compare with says so, through noteCoverageBaseline().
+// / Then what it saw is written down for the next check. The events are kept first, so a check that is ended between the two has its changes found again
+// / by the next, & a change is in the event record once at least.
+// / Coverage that is not whole is a warning each time, & leaves the unit of the timer failed, which is how an administrator is told without asking.
+// / Nothing is waited on, & the status is the same whether or not an event or the record could be written.
+function runScheduledCoverageCommand($typedValue, $probeWasAsked) {
+  // / Set variables.
+  global $EngineApplicationVersion, $Lol, $EnableMemoryProtection;
+  $CommandStatus = 2;
+  $coverageWasGathered = $coverageIsWhole = $recordWasRead = $recordWasSaved = FALSE;
+  $coverageRows = $coverageNotes = $coverageRecord = $coverageChanges = $coverageChange = array();
+  $coverageNote = $shortfallSentence = $notesText = $entryPoint = $recordNotice = $saveNotice = '';
+  $partsPrinted = 0;
+  $entryPoint = engineApplicationEntryPoint();
+  if (trim((string)$typedValue) !== '' or $probeWasAsked === TRUE) {
+    warningEntry('The command --app-coverage-scheduled was refused, because it takes no value & no flag, & one was typed.');
+    print($Lol.'--app-coverage-scheduled takes no value & no flag. It looks at each part & hands no scanner a file.'.$Lol.$Lol.'  php '.$entryPoint.' --app-coverage-scheduled'.$Lol.'  php '.$entryPoint.' --app-coverage --probe     Also hands each scanner a file to judge.'.$Lol.$Lol); }
+  else {
+    list ($coverageWasGathered, $coverageIsWhole, $coverageRows, $coverageNotes) = gatherCoverage(FALSE);
+    $notesText = printableText(implode(' ', array_map('strval', (array)$coverageNotes)), TRUE);
+    if ($coverageWasGathered !== TRUE) {
+      warningEntry('The check of coverage on a schedule could not say what is watching. '.$notesText);
+      print($Lol.'What is watching could not be said. '.$notesText.$Lol.$Lol.'  php '.$entryPoint.' -v    Says what is installed & what was refused.'.$Lol.$Lol); }
+    else {
+      $CommandStatus = ($coverageIsWhole === TRUE) ? 0 : 1;
+      $shortfallSentence = coverageShortfall($coverageRows);
+      list ($recordWasRead, $coverageRecord, $recordNotice) = readCoverageRecord();
+      print($Lol.'What is watching, as HRProtect '.printableText((string)$EngineApplicationVersion, TRUE).' stands on this server.'.$Lol);
+      $partsPrinted = printCoverageParts($coverageRows);
+      print($Lol);
+      foreach ((array)$coverageNotes as $coverageNote) print('  '.printableText((string)$coverageNote, TRUE).$Lol);
+      if ($recordWasRead !== TRUE) print('  '.noteCoverageBaseline($coverageRows, $coverageIsWhole, $recordNotice).$Lol);
+      else {
+        $coverageChanges = coverageChanges($coverageRecord['Parts'], $coverageRows);
+        foreach ($coverageChanges as $coverageChange) print('  '.noteCoverageChange($coverageChange, $coverageRecord['CheckedAt']).$Lol);
+        if (count($coverageChanges) === 0) print('  No part has stopped watching, & none has begun to, since the last check, on '.date('F j, Y, g:i a', $coverageRecord['CheckedAt']).'.'.$Lol); }
+      list ($recordWasSaved, $saveNotice) = saveCoverageRecord($coverageRows, $coverageIsWhole);
+      if (!$recordWasSaved) warningEntry('What the check of coverage on a schedule saw could not be written down, so the next check says again what this one said had changed. '.$saveNotice);
+      if ($CommandStatus === 1) {
+        print($Lol.rtrim('Coverage is not whole. '.$shortfallSentence).$Lol.$Lol);
+        warningEntry(rtrim('The check of coverage on a schedule found coverage not whole. '.trim($shortfallSentence.' '.$notesText))); }
+      else {
+        print($Lol.'Every part that is switched on is ready.'.$Lol.$Lol);
+        logEntry('The check of coverage on a schedule found every part that is switched on ready.'); } } }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $coverageWasGathered, $coverageIsWhole, $recordWasRead, $recordWasSaved, $coverageRows, $coverageNotes, $coverageRecord, $coverageChanges, $coverageChange, $coverageNote, $shortfallSentence, $notesText, $entryPoint, $recordNotice, $saveNotice, $partsPrinted, $typedValue, $probeWasAsked);
+  return $CommandStatus; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
 // / A function to handle every command line argument beginning --app, which the kernel hands to this application.
 // / Accepts the command, its target & its second target, in that order. Returns the exit status the command earned, which the kernel exits with.
 // / The kernel hands the command over in lower case & both targets as they were typed. Each is sanitized here, before anything reads it.
@@ -2680,11 +2996,12 @@ function runCoverageCommand($typedValue, $probeWasAsked) {
 // / Each argument is sanitized before it is compared, & is a flag only where sanitize() changed nothing but the dashes it begins with.
 // / --app-scan-worker is what a scan in the background runs as. It is answered here & is not listed, because nobody types it.
 // / --app-scan-scheduled is what the timer of the scan on a schedule runs, from v0.0.7. It is listed, because root types it to see what the timer will do.
+// / --app-coverage-scheduled is what the timer of the check of coverage runs, from v0.0.8, & is listed for the same reason.
 function applicationArgumentHandler($applicationCommand, $commandTarget, $commandSecondTarget) {
   // / Set variables.
   global $RunningAsRoot, $EngineActive, $Lol, $EnableMemoryProtection;
   $CommandStatus = 2;
-  $knownCommands = array('app-scan', 'app-scan-status', 'app-scan-stop', 'app-scan-scheduled', 'app-quarantine', 'app-restore', 'app-purge', 'app-events', 'app-event', 'app-coverage');
+  $knownCommands = array('app-scan', 'app-scan-status', 'app-scan-stop', 'app-scan-scheduled', 'app-quarantine', 'app-restore', 'app-purge', 'app-events', 'app-event', 'app-coverage', 'app-coverage-scheduled');
   $commandFlags = array('-y', '--yes', '--detach', '--probe');
   $cliArgument = $typedArgument = $flagName = '';
   $detachWasAsked = $probeWasAsked = $flagIsSanitized = $argumentIsFlag = $flagWasTyped = $valueFollowsFlag = FALSE;
@@ -2737,6 +3054,7 @@ function applicationArgumentHandler($applicationCommand, $commandTarget, $comman
   else if ($commandName === 'app-events') $CommandStatus = runEventsCommand($commandTarget, $commandSecondTarget);
   else if ($commandName === 'app-event') $CommandStatus = runEventCommand($commandTarget);
   else if ($commandName === 'app-coverage') $CommandStatus = runCoverageCommand($commandTarget, $probeWasAsked);
+  else if ($commandName === 'app-coverage-scheduled') $CommandStatus = runScheduledCoverageCommand($commandTarget, $probeWasAsked);
   else $CommandStatus = runPurgeCommand($commandTarget, $cliConfirmed);
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   purgeSensitiveMemory($EnableMemoryProtection, $knownCommands, $commandFlags, $cliArgument, $typedArgument, $flagName, $detachWasAsked, $probeWasAsked, $flagIsSanitized, $argumentIsFlag, $flagWasTyped, $valueFollowsFlag, $cliArguments, $userRecord, $cliArgumentCount, $cliCommand, $cliTarget, $cliSecondTarget, $userName, $commandName, $cliConfirmed, $cliVectorParsed, $commandIsSanitized, $commandWasTyped, $targetIsSanitized, $secondIsSanitized, $applicationCommand, $commandTarget, $commandSecondTarget);

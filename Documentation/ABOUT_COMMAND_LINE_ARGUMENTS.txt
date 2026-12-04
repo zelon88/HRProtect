@@ -483,8 +483,8 @@ contract names in $EngineTimerProvider says which & when, & --setup --install-se
 systemd service & a timer for each. Nothing enables a timer. ABOUT_ENGINE_CONTRACT.txt says how.
 
 HRProtect declares --app-scan, --app-scan-status, --app-scan-stop, --app-scan-scheduled,
---app-quarantine, --app-restore, --app-purge, --app-events, --app-event & --app-coverage. Each has
-a section of its own below.
+--app-quarantine, --app-restore, --app-purge, --app-events, --app-event, --app-coverage &
+--app-coverage-scheduled. Each has a section of its own below.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -694,9 +694,10 @@ HRProtect's own, from its v0.0.5. Says which parts of HRProtect are watching & w
 
   sudo php protectCore.php --app-coverage [--probe]
 
-It takes no value, & one that is typed is refused. A part is a pipeline the contract accepts, or
-the Event Core. Each is shown with its kind, where it stands, its version & a note, under which
-of the four things HRProtect protects or serves it works for.
+It takes no value, & one that is typed is refused. A part is a pipeline the contract accepts, the
+Event Core, from v0.0.7 the scan on a schedule, or from v0.0.8 the check of coverage on a schedule.
+Each is shown with its kind, where it stands, its version & a note, under which of the four
+things HRProtect protects or serves it works for.
 A part is ready, off, detached, refused or unable. Nothing is run to learn which.
 
 --probe also tries each part. Every scanner that could be run is handed a file of HRProtect's
@@ -709,6 +710,34 @@ be used, & 2 where the parts were not listed. With --probe it exits 3 where noth
 wanting & no scanner was handed a file, because the scan folder was in use.
 
 This argument requires root. ABOUT_COVERAGE.txt says how each part is learned.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--About   --app-coverage-scheduled----
+
+HRProtect's own, from its v0.0.8. Looks at every part as --app-coverage does, & says which has
+stopped watching since the last check looked.
+
+  sudo php protectCore.php --app-coverage-scheduled
+
+It takes no value & no flag, & --probe is refused with it. It hands no scanner a file, so it takes
+no lock & never keeps a scan from starting.
+systemd runs it from the timer --setup --install-service writes for it, & root types it to see
+what that timer will do. --Scheduled Coverage Calendar-- in config.php says when, & is hourly as shipped.
+The timer is hrprotect-coverage.timer. Nothing enables it but an administrator.
+
+  sudo php protectCore.php --setup --install-service
+  sudo systemctl enable --now hrprotect-coverage.timer
+
+What it sees is compared with what the last check wrote down. A part that was ready & is not is a
+warning & an event, coverage.lost. One that was not ready & is now is a warning & an event,
+coverage.gained. A check with no earlier one to compare with says so, as coverage.baseline.
+
+The command exits 0 where coverage is whole, 1 where it is not, & 2 where the parts were not
+listed or something was typed after it. It never exits 3. Its unit calls only 0 a success, so
+coverage that is not whole leaves the unit failed.
+
+This argument requires root. ABOUT_COVERAGE.txt says what a check does & what it does not.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
