@@ -5,6 +5,14 @@
 <h3 align="center">The scanner that tells you what it did not check.</h3>
 
 <p align="center">
+  Work-In-Progress | Comprehensive A/V Client, IDS, & Blue Team C&C.
+</p>
+
+<p align="center">
+The scanner that tells you what it <i>did not</i> check.
+</p>
+
+<p align="center">
   No cookies &nbsp;&middot;&nbsp; No databases &nbsp;&middot;&nbsp; No third party connections &nbsp;&middot;&nbsp; No analytics &nbsp;&middot;&nbsp; No exceptions
 </p>
 
