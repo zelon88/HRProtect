@@ -1,14 +1,14 @@
 <?php
 // / -----------------------------------------------------------------------------------
 // / Copyright Information ...
-// / HRProtect, Copyright on 11/16/2026 by Justin Grimes, www.github.com/zelon88
+// / HRProprietary Engine, Copyright on 11/16/2026 by Justin Grimes, www.github.com/zelon88
 // /
 // / License Information ...
 // / This project is protected by the GNU GPLv3 Open-Source license.
 // / https://www.gnu.org/licenses/gpl-3.0.html
 // /
 // / File Information ...
-// / v0.0.3.
+// / v4.3.1.
 // / The Quarantine pipeline. It moves a file into a quarantine, lists what a quarantine holds, puts a file back & removes one.
 // /
 // / It is a pipeline of kind file. Moving a file out of reach is the same work whatever the file holds, which is why it declares no formats.
@@ -27,7 +27,7 @@ if (!isset($CoreLoaded) or $CoreLoaded !== TRUE) die('ERROR!!! HRProtect-34000, 
 
 // / -----------------------------------------------------------------------------------
 // / The version this pipeline reports. Pinned in the application's contract.
-$PipelineVersion = 'v0.0.3';
+$PipelineVersion = 'v4.3.1';
 
 // / What this pipeline does. A file operation rather than a conversion or a scan.
 $PipelineKind = 'file';

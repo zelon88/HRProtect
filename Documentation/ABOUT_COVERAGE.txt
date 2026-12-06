@@ -56,16 +56,16 @@ It is root's alone, as every command of HRProtect is.
 
 What is printed, as HRProtect is shipped, on a server that has ClamAV:
 
-  What is watching, as HRProtect 0.0.8 stands on this server.
+  What is watching, as HRProtect 0.0.9 stands on this server.
 
     This machine
-      ScanCore        scanner   ready     0.0.2     It is the default scanner.
-      ClamAV          scanner   off       0.0.2     It is not the default scanner, so a scan runs it only where it is named, or with all.
-      Quarantine      file      ready     0.0.3     A file a scan finds infected is quarantined.
+      ScanCore        scanner   ready     5.0.1     It is the default scanner.
+      ClamAV          scanner   off       4.3.1     It is not the default scanner, so a scan runs it only where it is named, or with all.
+      Quarantine      file      ready     4.3.1     A file a scan finds infected is quarantined.
       Scheduled scan  timer     off       -         No path is set in --Scheduled Scan Paths--, so no scan is scheduled.
 
     The blue team
-      Event Core      core      ready     0.0.3     What is done & found is recorded.
+      Event Core      core      ready     4.3.1r    What is done & found is recorded.
       Scheduled check timer     off       -         Its timer is not installed, so a part that stops watching is found when somebody asks.  sudo php protectCore.php --setup --install-service  writes it.
 
   Every part that is switched on is ready.
@@ -73,6 +73,9 @@ What is printed, as HRProtect is shipped, on a server that has ClamAV:
     php protectCore.php --app-coverage --probe    Also hands each scanner a file to judge, & loads every other pipeline.
 
 Each line is a part, its kind, where it stands, the version it reports & a note. A part that reports no version shows a dash.
+From v0.0.9 the three pipelines & the Event Core are the HRProprietary Engine's own, so each reports the Engine's version of it, where until then
+each reported a version HRProtect gave it. The Event Core's ends in r, the mark the copy of an Engine file an application carries has where it is
+the Engine's, unchanged. A pipeline carries no such mark. Documentation/CODING_CONVENTIONS.txt describes the marks.
 What else there is to say, such as that no scanner is ready, is printed below the parts. The last line is left out where --probe was typed.
 The row of the check on a schedule is what a server that runs systemd shows before  --setup --install-service  has been run.
 Where systemd is not running it says that instead, & names the command that looks once.
@@ -135,21 +138,23 @@ Off is not a fault, & coverage is whole with a part off. Detached, refused & una
 How each is learned, without --probe. Nothing is run, & no pipeline's code is loaded.
 
   A pipeline      The Engine verifies every pipeline the contract accepts as it starts, & keeps the ones it accepts.
-                  One it kept is installed & pinned. Its tools are looked for where a scan would find them, & none is started.
+                  One it kept is installed & pinned. The Engine is then asked whether it would run it, & no tool is started for that.
+                  It would where the tools the pipeline cannot run without are installed, & from v0.0.9 where an approval does not
+                  keep it back as well. The next section says when one does.
                   One it did not keep has its version read again, by the kernel's readComponentVersion(), which executes nothing.
                   No pipelineConfig.php is detached. No version, or another version, is refused.
                   The pinned version with declarations the Engine refused is refused too, & the log says why.
   A scanner       It is switched on where it is --Default Virus Scanner--, or where that setting is all.
-                  One that is not is off, whether or not its tools are installed, because a scan that names no scanner does not run it.
-                  One that is switched on without its tools is unable.
+                  One that is not is off, whether or not the Engine would run it, because a scan that names no scanner does not run it.
+                  One that is switched on & that the Engine would not run is unable, & its note says what it lacks.
                   One whose scanner another pipeline provides is off, because the Engine runs the first pipeline that provides a scanner.
   Quarantine      It is switched on where --Infected File Action-- or --Suspicious File Action-- is quarantine.
                   Where neither is, it is off, because nothing is sent to it.
-  Event Core      It is asked as every command that keeps or reads an event asks it, through loadEventCore().
+  Event Core      It is asked as every command that keeps or reads an event asks it, through loadEventCore(), which is the Engine's from v0.0.9.
                   --Record Events-- FALSE is off. No file is detached. Another version, or a file that could not be loaded, is refused.
                   A folder for the record that is not root's alone is unable.
   Scheduled scan  From v0.0.7. --Scheduled Scan Paths-- is its switch, & systemd is asked where its timer stands, by the Engine's
-                  applicationTimerState(). That runs systemctl three times, each of which only reads.
+                  applicationTimerState(). That runs systemctl five times, from the Engine's v5.1.0, each of which only reads.
                   No path set & no timer enabled is off, because nothing asks for a schedule.
                   A path set & no timer installed is detached.  --setup --install-service  writes the timer.
                   A path set & a timer that is written & not enabled, or enabled & not running, is unable.
@@ -190,6 +195,39 @@ Asking the Event Core loads it where it is ready, & makes the Events folder wher
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--A Part An Approval Keeps Back--
+
+From v0.0.9. Each pipeline carries a record, DEPENDENCY_APPROVALS.txt, of who approved each dependency it runs & until when.
+The record & the setting that reads it are the HRProprietary Engine's, from its v5.1.0, & Documentation/ABOUT_DEPENDENCIES.txt describes both.
+
+  --Require Current Dependency Approvals-- FALSE   As HRProtect is shipped. The Engine reads no record to decide what it runs, so no part is
+                                                   unable for an approval. A pipeline that runs on an approval that has lapsed says so
+                                                   in the log, once for each command that loads it, & its row is not changed by that.
+  --Require Current Dependency Approvals-- TRUE    The Engine runs a pipeline only where every dependency its record names holds a current
+                                                   approval. One it will not run is not offered, & no scan can run it.
+
+A pipeline that is switched on & is not offered is unable, & its note names the setting, the record & each dependency the record holds no
+current approval of. Where the record cannot be read the note says that instead.
+
+      ScanCore        scanner   unable    5.0.1     It is not offered, because --Require Current Dependency Approvals-- is TRUE in config.php & Resources/Pipelines/ScanCore/DEPENDENCY_APPROVALS.txt holds no current approval of Curl, Git, PHP & PHP Zlib. Run  --setup --check-depends .
+
+That row is what a server shows with the setting TRUE & the records HRProtect v0.0.9 is shipped with, while every approval those records hold is current.
+The record of the ScanCore pipeline names four dependencies nobody has audited yet, so the setting alone keeps the default scanner back,
+& coverage is then not whole. From the day after an approval expires, its dependency is named in the row as well.
+A scanner that is off & is not offered stays off, & its note says why no scan could run it.
+A pipeline that lacks a tool as well says so first, in the sentence it always did.
+
+Until v0.0.9 HRProtect asked only after a pipeline's tools. With the setting TRUE it called a scanner ready that no scan could run,
+& said that every part that was switched on was ready. A scan was refused, & was told that the scanner was not installed, though it was.
+
+  php protectCore.php --setup --check-depends    Lists every approval & where it stands, beneath the dependencies.
+  php protectCore.php -v                         Counts the approvals that are current, & names each pipeline that is not offered or runs on one that lapsed.
+
+An approval is given by auditing the dependency & writing the answers into the record, as ABOUT_DEPENDENCIES.txt says. HRProtect gives none itself,
+& neither does any command.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
 --What Whole Means--
 
 Coverage is whole where all of these are so.
@@ -221,7 +259,8 @@ A scanner is handed a file of HRProtect's own, once.
                      is made in the Stage folder of the Scans folder, which is root's alone, & is removed again.
                      ABOUT_SCANNING.txt describes it, under A Scanner That Is Not Working.
   Which scanners     Every scanner that is ready or off, & that a scan naming it would run.
-                     A scanner whose tools are not installed could be run by no scan, & is not asked. Its note already says so.
+                     A scanner whose tools are not installed, or that the Engine does not offer, could be run by no scan, & is not asked.
+                     Its note already says so.
   Judged             A scanner that calls the file clean, suspicious or infected has judged it. It keeps its place, & its note says it judged the file.
                      Where it called the file anything but clean the note says what, because the file is harmless & the scanner is mistaken about it.
   Not judged         A scanner that leaves the file unfinished, or says nothing of it, is unable, whatever it was before.
@@ -308,16 +347,16 @@ What a check does with what it sees.
 What is printed is what --app-coverage prints, then a line for each part that changed, or one line saying that none did, then whether coverage is whole.
 On a server where only the timer of the check is enabled, & nothing has changed:
 
-  What is watching, as HRProtect 0.0.8 stands on this server.
+  What is watching, as HRProtect 0.0.9 stands on this server.
 
     This machine
-      ScanCore        scanner   ready     0.0.2     It is the default scanner.
-      ClamAV          scanner   off       0.0.2     It is not the default scanner, so a scan runs it only where it is named, or with all.
-      Quarantine      file      ready     0.0.3     A file a scan finds infected is quarantined.
+      ScanCore        scanner   ready     5.0.1     It is the default scanner.
+      ClamAV          scanner   off       4.3.1     It is not the default scanner, so a scan runs it only where it is named, or with all.
+      Quarantine      file      ready     4.3.1     A file a scan finds infected is quarantined.
       Scheduled scan  timer     off       -         No path is set in --Scheduled Scan Paths--, so no scan is scheduled.
 
     The blue team
-      Event Core      core      ready     0.0.3     What is done & found is recorded.
+      Event Core      core      ready     4.3.1r    What is done & found is recorded.
       Scheduled check timer     ready     -         It looks at every part without being asked. systemd runs it next on Thu 2026-12-03 21:00:00 UTC. It last looked December 3, 2026, 7:00 pm & found coverage whole.
 
     No part has stopped watching, & none has begun to, since the last check, on December 3, 2026, 7:00 pm.
@@ -397,7 +436,11 @@ It does not say how long a part was not watching, only that it was ready at one 
 It does not say what a scan on a schedule found, or whether its last run could scan. Its row says when that run was & the status it
 ended with.  --app-events  &  sudo journalctl -u hrprotect-scan.service  say the rest.
 
-It does not repair anything.  --setup --check-depends  says what each tool needs,  -fp  gives each folder back to root, &  --config  changes a setting.
+It does not repair anything.  --setup --check-depends  says what each tool needs & which approval is not current,  -fp  gives each folder back to root,
+&  --config  changes a setting.
+
+It does not say that an approval has lapsed where none is required. The pipeline still runs, so its part is still ready. The Engine says it in the log,
+&  -v  &  --setup --check-depends  list it.
 
 It lists only the parts HRProtect has. It says nothing of what HRProtect does not watch at all, which as of v0.0.5 is everything but files.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -412,6 +455,8 @@ All of it is in protectCore.php, above the main logic.
   gatherCoverage()           Lists the parts, has each tried where that was asked, & says whether coverage is whole.
   pipelineCoverageRow()      Says where one pipeline the contract accepts stands, without running anything.
   keptPipelineStanding()     Says where a pipeline the Engine kept stands, & whether the Engine kept it.
+  pipelineShortfall()        Says whether the Engine would run a pipeline, which tools it lacks & why an approval keeps it back, from v0.0.9.
+  scannerShortfall()         Says why a scanner that is installed is not offered, for a scan & for -v, from v0.0.9.
   unkeptPipelineStanding()   Says whether a pipeline the Engine did not keep is not installed or was refused.
   eventCoreCoverageRow()     Says where the Event Core stands.
   scheduleCoverageRow()      Says where the scan on a schedule stands, from v0.0.7.
@@ -434,9 +479,11 @@ All of it is in protectCore.php, above the main logic.
   performScan()              Asks gatherCoverage() as a scan begins, keeps the answer for the report & says in a note where it was not whole.
   verifyGlobals()            Sets $ProtectionCategories & $PartCategories, the four things & which part works for which.
 
-The Engine's getAcceptedPipelines(), pipelineToolsAreInstalled(), scannerPipelineFolder(), scannerIsInstalled() & loadPipelineCore(),
+The Engine's getAcceptedPipelines(), pipelineMayBeOffered(), scannerPipelineFolder(), scannerIsInstalled() & loadPipelineCore(),
 & the kernel's readComponentVersion(), are what a row is learned from. No file of the Engine was changed for coverage.
-From v0.0.7 the Engine's applicationTimerState() is what the row of the schedule is learned from. Change 10 in
-ENGINE_RECONCILIATION_HRPROTECT.txt added it, with the timers themselves.
-No file of the Engine was changed for the check on a schedule. Its timer is one more record from applicationTimers(), which Change 10 already reads.
+Until v0.0.9 pipelineToolsAreInstalled() was asked where pipelineMayBeOffered() is now, which answers for a pipeline's tools & for its approvals.
+From v0.0.9 the Event Core is the Engine's, & so are loadEventCore(), eventCoreStanding() & noteEvent(), which were HRProtect's until then.
+From v0.0.7 the Engine's applicationTimerState() is what the row of the schedule is learned from. HRProtect added it to the Engine, with the timers
+themselves, & the Engine has carried both as its own from its v4.3.1.
+No file of the Engine was changed for the check on a schedule. Its timer is one more record from applicationTimers(), which the Engine already reads.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------

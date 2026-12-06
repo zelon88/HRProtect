@@ -12,7 +12,7 @@
 # / on a server for users of any web browser without authentication.
 # /
 # / File Information ...
-# / v4.2.4.
+# / v5.0.0ur.
 # / This file checks the documentation the way hrconvert2-check.py checks the code.
 # /
 # / Run it from the installation root, beside the application's entry point, convertCore.php for HRConvert2.
@@ -40,7 +40,8 @@
 # / answers, five entries whose FATAL field said the opposite of the code, a list of contents
 # / naming a file that does not exist, & dozens of names of settings & functions that had
 # / been renamed or removed. None of it changes what the application does, which is exactly
-# / why nothing caught it.
+# / why nothing caught it. HRConvert2's v4.3.0 found twenty messages the code raised that their
+# / entries did not document, which the messages check catches from v5.0.0.
 # / Each check below says what it CANNOT see as well as what it can.
 # /
 # / Hardware Requirements ...
@@ -65,6 +66,8 @@ LABELS = ('COPYRIGHT INFORMATION ...', 'LICENSE INFORMATION ...', 'APPLICATION I
 OPTIONAL_LABELS = ('ADDITIONAL INFORMATION ...',)
 CLOSER = '<3 Open-Source'
 FIELDS = ['ERROR MESSAGE', 'FILE', 'FATAL', 'LOGGED', 'ERROR DESCRIPTION']
+# / What stands for a part of a message the code fills in, or a placeholder in a documented one. No message holds it.
+WILDCARD = '\x00'
 # / Names a document cites on purpose that no code defines. Each one says why it is cited.
 # / A name earns a place here only when the sentence around it already explains it.
 HISTORICAL_NAMES = {
@@ -84,30 +87,49 @@ HISTORICAL_NAMES = {
 # / The Engine's documents explain the Engine by what its reference application does with it, so they name its functions.
 # / An application that adopts those documents as they are distributed keeps each of them word for word, & defines none of these.
 # / A name earns a place here only when a document the Engine distributes cites it, & never because an application's own document does.
+# / A function of the pipeline library is one of them, because an application carries only the pipelines it adopts.
+# / The kit ran this check from the Example's assembly alone, where every one of these is defined, so nothing there said when a
+# / document began to cite a name these lists lack, & twenty six such names had gathered by v5.1.0.
+# / Run it from the Starter's assembly as well, which defines none of them, to see the next one.
 REFERENCE_NAMES = {
+    'applicationConversionFamilies': 'the reference application\'s list of conversion families, cited to explain how a family is chosen',
     'applicationOperations': 'the reference application\'s operation provider, cited to show what $EngineOperationProvider names',
+    'applicationVersionReport': 'the reference application\'s report provider, cited to show what $EngineReportProvider names',
     'archiveSelection': 'the reference application\'s archiving of a selection, cited as history',
     'buildGUI': 'the reference application\'s interface builder, cited by the coding conventions',
     'buildMeshLabCommand': 'a function of the reference application\'s Model pipeline, cited to explain a decision',
+    'conversionFamilyClaims': 'the reference application\'s reading of which family claims a format, cited to explain a decision',
+    'conversionFamilyFor': 'the reference application\'s choice of a conversion family, cited by its warnings in the error catalogue',
     'convertFiles': 'the reference application\'s conversion dispatcher, cited to show where a pipeline is called from',
     'convertSCAD': 'the entry point of the reference application\'s Scad pipeline, cited as an example of one',
     'convertWithLibreOffice': 'a function of the reference application\'s shared LibreOffice module, cited as an example',
     'deleteFiles': 'the reference application\'s file removal, cited to explain a decision',
+    'ffmpegDemuxerWhitelist': 'a function of the library\'s shared FFmpeg module, cited as an example of a shared module',
     'findFreeOutputName': 'the reference application\'s output naming, cited to explain a decision',
     'getFiles': 'the reference application\'s session listing, cited to show what an operation reads',
+    'getSandboxProfiles': 'the reference application\'s sandbox profiles, cited to show what $EngineSandboxProvider names',
+    'makeWorkFolder': 'a function of the library\'s shared work folder module, cited as an example of a shared module',
+    'modelAttemptStatus': 'a function of the reference application\'s Model pipeline, cited to explain a decision',
     'placeSessionFile': 'the reference application\'s placing of a file in a session, cited as an example',
     'rectifySCAD': 'a function of the reference application\'s Scad pipeline, cited as an example',
+    'removeWorkFolder': 'a function of the library\'s shared work folder module, cited as an example of a shared module',
     'renameFiles': 'the reference application\'s renaming, cited to explain a decision',
+    'runInWorkFolder': 'a function of the library\'s shared work folder module, cited as an example of a shared module',
     'verifyColors': 'the reference application\'s check of a color scheme, cited by its entry in the error catalogue',
     'verifyDocumentConversionEngine': 'a function of the reference application\'s shared LibreOffice module, cited as an example',
     'verifyFile': 'the reference application\'s check of an uploaded file, cited to show where a scan is called from',
     'verifyIsoBootloaders': 'a function of the reference application\'s Archive pipeline, cited to explain a decision',
     'verifyLanguage': 'the reference application\'s check of a language, cited by its entry in the error catalogue',
-    'virusScan': 'the reference application\'s scan of an upload, cited to show where a scanner is called from'}
+    'virusScan': 'the reference application\'s scan of an upload, cited to show where a scanner is called from',
+    'withoutRefusedFormats': 'the reference application\'s removal of the formats a sandbox refuses, cited by its warnings in the error catalogue'}
 # / Settings the Engine's documents cite from the reference application's half of the configuration, for the same reason.
 REFERENCE_LABELS = {
+    'Default GUI': 'a setting of the reference application\'s interface',
     'Default Language': 'a setting of the reference application\'s interface',
     'Default Stream Inspection Forfeit Action': 'a setting of the reference application\'s Stream pipeline',
+    'Graph Conversion Timeout': 'a setting of the reference application\'s Graph pipeline',
+    'LaTeX Conversion Timeout': 'a setting of the reference application\'s LaTeX pipeline',
+    'Markup Conversion Timeout': 'a setting of the reference application\'s Markup pipeline',
     'Maximum Extracted Files': 'a setting of the reference application\'s archive extraction',
     'Maximum Extracted Size': 'a setting of the reference application\'s archive extraction',
     'SCAD Conversion Timeout': 'a setting of the reference application\'s Scad pipeline',
@@ -115,7 +137,19 @@ REFERENCE_LABELS = {
     'Stream Inspection Layers': 'a setting of the reference application\'s Stream pipeline',
     'Supported Archive Formats': 'a setting of the reference application\'s Archive pipeline',
     'Supported Colors': 'a setting of the reference application\'s interface',
+    'Supported Data Input Formats': 'a setting of the reference application\'s Data pipeline',
+    'Supported Data Output Formats': 'a setting of the reference application\'s Data pipeline',
+    'Supported Dearchive Formats': 'a setting of the reference application\'s archive extraction',
+    'Supported Ebook Input Formats': 'a setting of the reference application\'s Ebook pipeline',
+    'Supported Email Output Formats': 'a setting of the reference application\'s Email pipeline',
+    'Supported Graph Input Formats': 'a setting of the reference application\'s Graph pipeline',
+    'Supported Graph Output Formats': 'a setting of the reference application\'s Graph pipeline',
+    'Supported Markup Input Formats': 'a setting of the reference application\'s Markup pipeline',
+    'Supported Markup Output Formats': 'a setting of the reference application\'s Markup pipeline',
     'Supported Model Formats': 'a setting of the reference application\'s Model pipeline',
+    'Supported Stream Formats': 'a setting of the reference application\'s Stream pipeline',
+    'Supported Trace Input Formats': 'a setting of the reference application\'s Trace pipeline',
+    'Supported Trace Output Formats': 'a setting of the reference application\'s Trace pipeline',
     'Use PyMeshLab Python Bindings': 'a setting of the reference application\'s Model pipeline',
     'User File Identification': 'a setting of the reference application\'s Identify pipeline',
     'User Virus Scanning': 'a setting of the reference application\'s Scan pipeline',
@@ -166,14 +200,19 @@ def documents(root):
 
 
 # / -----------------------------------------------------------------------------------
-# / A function to tell the project's record from the documents that describe it.
-# / Accepts a path. Returns TRUE for the changelog.
-# / The changelog's entries are never changed, not even for whitespace. A fault in one is
+# / A function to tell the project's records from the documents that describe them.
+# / Accepts a path. Returns TRUE for a changelog, the application's CHANGELOG.txt or the
+# / Engine's ENGINE_CHANGELOG.txt, which is named so it never lands on the application's.
+# / A changelog's entries are never changed, not even for whitespace. A fault in one is
 # / part of the record rather than something to repair, so only its header is judged, &
 # / --fix never writes to it. A COMMIT header that is factually wrong is the one exception,
 # / & that is a correction for a person to make.
+# / An application's ENGINE_RECONCILIATION_ file is a record too, from v4.3.1. It says what that
+# / application changed in its copy of the Engine, so the names in it are that application's &
+# / are history wherever the Engine carries the file.
 def is_record(path):
-    return os.path.basename(path) == 'CHANGELOG.txt'
+    name = os.path.basename(path)
+    return name in ('CHANGELOG.txt', 'ENGINE_CHANGELOG.txt') or (name.startswith('ENGINE_RECONCILIATION_') and name.endswith('.txt'))
 
 
 # / -----------------------------------------------------------------------------------
@@ -255,7 +294,7 @@ def check_header(paths, report):
             faults += 1
         if LABELS[3] in header:
             position = header.index(LABELS[3])
-            if position + 1 >= len(header) or not re.fullmatch(r'v\d+\.\d+\.\d+\.', header[position + 1].strip()):
+            if position + 1 >= len(header) or not re.fullmatch(r'v\d+\.\d+\.\d+(?:u?r)?\.', header[position + 1].strip()):
                 report('HEADER', name + ':' + str(position + 3) + ' FILE INFORMATION does not begin with a version line such as v4.0.0.')
                 faults += 1
     return faults
@@ -272,9 +311,12 @@ def check_header(paths, report):
 # / somebody titled in sentence case is read as a subheading.
 # / The older files drawn with 83 dashes use another layout & are skipped here.
 # / ERROR_DESCRIPTIONS.txt is a list of entries rather than of sections & has its own check.
+# / A changelog is a record, so only its header is judged, whichever rule it is drawn with.
 def check_sections(paths, report):
     faults = 0
     for path in paths:
+        if is_record(path):
+            continue
         lines = read_lines(path)
         name = os.path.relpath(path)
         closing = header_end(lines) if lines[0] == RULE else None
@@ -420,6 +462,9 @@ def raised_errors(sources, root):
 # / or NO.
 # / FILE names a file that raises the number, & FATAL says what the code does, wherever
 # / the code writes both as literals & raises the number one way only.
+# / A reservation names no number it calls unused that an entry documents, & where it
+# / says which of its numbers are raised, that range holds every one documented in its
+# / block, from v5.0.0. HRConvert2's v4.3.1 documented 41009 & left its reservation calling it unused.
 # / It cannot tell whether a description is still true. Reading that is a person's job.
 def check_entries(root, report):
     path = os.path.join(root, 'Documentation', 'ERROR_DESCRIPTIONS.txt')
@@ -501,6 +546,226 @@ def check_entries(root, report):
             if lines[position].strip() in ('YES', 'NO') and lines[position].strip() != wanted:
                 report('ENTRIES', name + ':' + str(position + 1) + ' ' + label + ' says FATAL ' + lines[position].strip()
                        + ' & the code raises it with ' + ('TRUE' if wanted == 'YES' else 'FALSE') + '. Say ' + wanted)
+                faults += 1
+    # / A reservation is read as one sentence, so a range written across two lines is still found.
+    # / Two phrasings call a range unused, & a block whose raised numbers are not one range says so in words, which is not judged.
+    documented = set(number for (prefix, number) in seen)
+    for index, line in enumerate(lines):
+        if line != 'ERROR NUMBER RESERVATION':
+            continue
+        end = next((i for i in range(index + 1, len(lines)) if lines[i] == RULE), len(lines))
+        sentence = ' '.join(lines[i].strip() for i in range(index + 1, end))
+        unused = re.findall(r'(\d+) through (\d+) are currently unused', sentence)
+        unused += re.findall(r'(\d+) through (\d+) are reserved for [^,&.]* and are currently unused', sentence)
+        for first, last in unused:
+            clash = sorted(number for number in documented if int(first) <= number <= int(last))
+            if clash:
+                report('ENTRIES', name + ':' + str(index + 1) + ' the reservation calls ' + first + ' through ' + last
+                       + ' unused, & ' + ', '.join(str(number) for number in clash) + ' is documented. Say which are unused')
+                faults += 1
+        reserved = re.search(r'(\d+) through (\d+) are reserved', sentence)
+        for first, last in re.findall(r'(\d+) through (\d+) are raised', sentence):
+            if not reserved:
+                continue
+            outside = sorted(number for number in documented if int(reserved.group(1)) <= number <= int(reserved.group(2))
+                             and not int(first) <= number <= int(last))
+            if outside:
+                report('ENTRIES', name + ':' + str(index + 1) + ' the reservation says ' + first + ' through ' + last
+                       + ' are raised, & ' + ', '.join(str(number) for number in outside) + ' is documented too. Say which are raised')
+                faults += 1
+    return faults
+
+
+# / -----------------------------------------------------------------------------------
+# / A function to read the arguments of one call, from v5.0.0.
+# / Accepts the text of a PHP file & the index of the call's opening parenthesis.
+# / Returns the arguments as written, split where the call itself separates them, or None
+# / where the call never closes. A comma inside a string, a nested call or an array is not
+# / a separator, so an argument is returned whole however it is built.
+def call_arguments(text, start):
+    arguments, current = [], []
+    depth, index, quote = 0, start, None
+    while index < len(text):
+        character = text[index]
+        if quote:
+            current.append(character)
+            if character == '\\' and index + 1 < len(text):
+                current.append(text[index + 1])
+                index += 2
+                continue
+            if character == quote:
+                quote = None
+        elif character in '\'"':
+            quote = character
+            current.append(character)
+        elif character in '([{':
+            depth += 1
+            if depth > 1:
+                current.append(character)
+        elif character in ')]}':
+            depth -= 1
+            if depth == 0:
+                arguments.append(''.join(current).strip())
+                return arguments
+            current.append(character)
+        elif character == ',' and depth == 1:
+            arguments.append(''.join(current).strip())
+            current = []
+        elif depth >= 1:
+            current.append(character)
+        index += 1
+    return None
+
+
+# / -----------------------------------------------------------------------------------
+# / A function to turn the message a call writes into a pattern, from v5.0.0.
+# / Accepts the PHP expression a message is built from. Returns the message with WILDCARD
+# / in place of each part the code fills in, or None where no part of it is written out.
+# / The expression is split where the code joins parts with a full stop, outside every
+# / string & bracket. A single quoted string is its text, & so is a double quoted one that
+# / names no variable & no escape. Everything else, such as a variable, a call or a choice
+# / between two texts, is a wildcard, because it may be any text.
+def message_pattern(expression):
+    parts, current = [], []
+    depth, index, quote = 0, 0, None
+    while index < len(expression):
+        character = expression[index]
+        if quote:
+            current.append(character)
+            if character == '\\' and index + 1 < len(expression):
+                current.append(expression[index + 1])
+                index += 2
+                continue
+            if character == quote:
+                quote = None
+        elif character in '\'"':
+            quote = character
+            current.append(character)
+        elif character in '([{':
+            depth += 1
+            current.append(character)
+        elif character in ')]}':
+            depth -= 1
+            current.append(character)
+        elif character == '.' and depth == 0:
+            parts.append(''.join(current).strip())
+            current = []
+        else:
+            current.append(character)
+        index += 1
+    parts.append(''.join(current).strip())
+    pattern, written = '', False
+    for part in parts:
+        single = re.fullmatch(r"'((?:[^'\\]|\\.)*)'", part, re.S)
+        double = re.fullmatch(r'"([^"\\$]*)"', part)
+        if single:
+            pattern += single.group(1).replace("\\'", "'").replace('\\\\', '\\')
+            written = True
+        elif double:
+            pattern += double.group(1)
+            written = True
+        else:
+            pattern += WILDCARD
+    return squeeze(pattern) if written else None
+
+
+# / -----------------------------------------------------------------------------------
+# / A function to make two patterns comparable, from v5.0.0.
+# / Accepts a pattern. Returns it with every run of whitespace one space & every run of
+# / wildcards one wildcard, because a message wrapped in a document is read as one line.
+def squeeze(pattern):
+    return re.sub(WILDCARD + '+', WILDCARD, re.sub(r'\s+', ' ', pattern).strip())
+
+
+# / -----------------------------------------------------------------------------------
+# / A function to decide whether two patterns can describe one line of a log, from v5.0.0.
+# / Accepts two patterns. Returns TRUE where some text matches both. A wildcard matches any
+# / run of characters, none included, so a placeholder may stand for any part the code
+# / fills in, & a part the code fills in may hold any word the document writes out.
+# / It walks both patterns at once, as two machines reading the same text would.
+def patterns_meet(first, second):
+    seen, waiting = set(), [(0, 0)]
+    while waiting:
+        place = waiting.pop()
+        if place in seen:
+            continue
+        seen.add(place)
+        left, right = place
+        if left == len(first) and right == len(second):
+            return True
+        moves = []
+        if left < len(first) and first[left] == WILDCARD:
+            moves.append((left + 1, right))
+            if right < len(second):
+                moves.append((left, right + 1))
+        if right < len(second) and second[right] == WILDCARD:
+            moves.append((left, right + 1))
+            if left < len(first):
+                moves.append((left + 1, right))
+        if left < len(first) and right < len(second) and WILDCARD not in (first[left], second[right]) and first[left] == second[right]:
+            moves.append((left + 1, right + 1))
+        waiting.extend(move for move in moves if move not in seen)
+    return False
+
+
+# / -----------------------------------------------------------------------------------
+# / A function to read the messages ERROR_DESCRIPTIONS.txt documents, from v5.0.0.
+# / Accepts the file's lines. Returns each number's messages, as written & as patterns.
+# / Each ERROR!!! line in an entry's ERROR MESSAGE field begins a message. It runs on to the
+# / next line until it ends in a full stop, an exclamation mark or a question mark, & a
+# / line after that is a note about it, such as the wording an older release used.
+def documented_messages(lines):
+    messages = {}
+    index = 0
+    while index < len(lines):
+        if lines[index] == 'ERROR MESSAGE':
+            index += 1
+            current = None
+            while index < len(lines) and lines[index].strip():
+                found = re.match(r'\s+ERROR!!! <TIMESTAMP>, (?:<APPLICATION_NAME>|[A-Za-z0-9]+)-(\d+), <SESSION_IDENTIFIER>: (.*)$', lines[index])
+                if found:
+                    current = [found.group(2)]
+                    messages.setdefault(int(found.group(1)), []).append(current)
+                elif current is not None and not re.match(r'\s+(?:ERROR|WARNING)!!!', lines[index]) and not re.search(r'[.!?]$', current[0].rstrip()):
+                    current[0] += ' ' + lines[index].strip()
+                else:
+                    current = None
+                index += 1
+        index += 1
+    return dict((number, [(text[0], squeeze(re.sub(r'<[A-Z][A-Z0-9_]*>', WILDCARD, text[0]))) for text in texts]) for number, texts in messages.items())
+
+
+# / -----------------------------------------------------------------------------------
+# / THE MESSAGES CHECK, from v5.0.0. Each message the code raises is one ERROR_DESCRIPTIONS.txt
+# / documents under its number, so an administrator who searches for a line of the log finds it.
+# / Every errorEntry() & quickDie() whose number is written as a literal is read, & its message
+# / is compared with each one documented under that number. The two agree where some line of a
+# / log could be written by the code & read as the documented message, with each <PLACEHOLDER>
+# / standing for a part the code fills in. HRConvert2's v4.3.0 found twenty that did not agree.
+# / It cannot see a message held whole in a variable, a number held in a variable, or a number
+# / no entry documents, which the entries check reports where it is raised & never documented.
+# / It cannot tell a placeholder that names the wrong thing, because any text may fill one.
+def check_messages(root, report):
+    path = os.path.join(root, 'Documentation', 'ERROR_DESCRIPTIONS.txt')
+    if not os.path.exists(path):
+        return 0
+    documented = documented_messages(read_lines(path))
+    faults = 0
+    for source in php_sources(root)[0]:
+        text = open(source, encoding='utf-8', errors='replace').read()
+        where = os.path.relpath(source, root)
+        for found in re.finditer(r'\b(errorEntry|quickDie)\s*\(', text):
+            arguments = call_arguments(text, found.end() - 1)
+            if not arguments or len(arguments) != (3 if found.group(1) == 'errorEntry' else 2) or not re.fullmatch(r'\d+', arguments[1]):
+                continue
+            number = int(arguments[1])
+            pattern = message_pattern(arguments[0])
+            if pattern is None or number not in documented:
+                continue
+            if not any(patterns_meet(pattern, written) for message, written in documented[number]):
+                report('MESSAGES', where + ':' + str(text[:found.start()].count('\n') + 1) + ' raises ' + str(number) + ' as ' + repr(pattern.replace(WILDCARD, '<...>'))
+                       + ' & ERROR_DESCRIPTIONS.txt documents it as ' + ' or '.join(repr(message) for message, written in documented[number])
+                       + '. Document the message the code raises, with a <PLACEHOLDER> for each part it fills in')
                 faults += 1
     return faults
 
@@ -643,6 +908,7 @@ def main():
         ('sections', 'every section is a rule, a title, a body & a rule', lambda: check_sections(paths, report)),
         ('whitespace', 'no trailing whitespace & no three blank lines together', lambda: check_whitespace(paths, markdown, report)),
         ('entries', 'ERROR_DESCRIPTIONS.txt holds one true entry per number, in order', lambda: check_entries(root, report)),
+        ('messages', 'every message the code raises is one documented under its number', lambda: check_messages(root, report)),
         ('names', 'every function & setting a document names still exists', lambda: check_names(root, paths, markdown, report)))
     if '--list' in sys.argv:
         print('Checks, in the order they run.')

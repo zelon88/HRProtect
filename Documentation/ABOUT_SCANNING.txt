@@ -134,7 +134,7 @@ it starts, & a program handed an open file needs no path to it.
 
   It was handed root's logfile & the lock that keeps two scans apart, to write to as it liked.
   The kernel now opens both so that the system closes them in every command, which is Change 9 of
-  ENGINE_RECONCILIATION_HRPROTECT.txt.
+  ENGINE_RECONCILIATION_HRPROTECT.txt, & is the Engine's own from its v4.3.1.
 
   It read from whatever the scan read from, which at a terminal is the terminal.
 
@@ -285,6 +285,56 @@ A scanner is trusted again by the next scan.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--How Long A Scanner May Take--
+
+From v0.0.9. Every command that runs a scanner has a time limit, which is the HRProprietary Engine's, from its v5.0.0.
+Until then a scanner that never finished held its scan, & the lock that keeps two scans apart, for as long as it ran.
+
+  $MaximumPerConversionRuntime = array('Scan' => 3600);     The most seconds one command of a scanner may run. An hour, as shipped.
+
+The contract sets that hour, in $EngineSettingDefaults, & config.php holds it. 0 is no limit.
+It applies whether or not --Enable Per Conversion Limits-- is TRUE, & it bounds each command & not the scan. A scanner is started once for
+a set of files & again for each half of a set that was not clean, & each start has the whole of it.
+
+A scanner the Engine stops at its limit gave no verdict, & what it was reading is never called clean.
+
+  The log        ScanCore exited 124 scanning NAME, which is not a verdict.     124 is what a command stopped at its limit exits with.
+  A set          It is judged again by halves, as a set that is not clean is. So one file a scanner cannot finish costs the files
+                 beside it time, & nothing else. Each is still judged.
+  One file       It is a finding, not read in full, & the scan exits 3 where it found nothing worse.
+  The scanner    One that leaves three single files unfinished in a row is handed the file of HRProtect's own, as the last section says.
+                 One that judges that file is working, & the files were the reason.
+
+A file a scanner needs longer than the limit for is reported as not read in full every time it is scanned. Raise the limit for it,
+or name a scanner that finishes it.
+On the machine this was written on, which has two processors, ScanCore reads a file of 150 megabytes in about seven seconds. So the hour
+is reached by a file of many gigabytes, or by a scanner that has hung, & by little else.
+
+tests/e2e.sh has a scanner that never finishes one file stopped at a limit of three seconds, & holds each line above to what the scan then says.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--A Scanner The Engine Does Not Offer--
+
+From v0.0.9. A scan asks the Engine whether each scanner can be run, through scannerIsInstalled(), before it reads a file.
+From its v5.1.0 the Engine says no of a scanner that is installed, where --Require Current Dependency Approvals-- is TRUE in config.php
+& the record of the scanner's pipeline holds no current approval of something it runs. ABOUT_COVERAGE.txt says what that record is.
+The setting is FALSE as HRProtect is shipped, & no scanner is kept back for an approval then.
+
+  A scanner named alone        The scan is refused, with status 2, & reads nothing.
+                               The scancore scanner is not offered on this server, because --Require Current Dependency Approvals-- is TRUE in
+                               config.php & Resources/Pipelines/ScanCore/DEPENDENCY_APPROVALS.txt holds no current approval of ...
+  The default scanner          The same, because a scan that names no scanner names --Default Virus Scanner--.
+  all                          The scan runs without that scanner, & a warning in the log says why. Where no scanner is left it is
+                               refused: No scanner can be run on this server.
+
+Until v0.0.9 such a scanner was called not installed, which it is not, & --app-coverage called it ready. scannerShortfall() tells the two
+apart now. A scanner whose tools are not installed is still called not installed, in the words it always was.
+A scan that is refused its scanner keeps no event, as one whose scanner is not installed keeps none. The check of coverage on a schedule
+keeps the event of it, coverage.lost, the next time it runs.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
 --What A Verdict Means--
 
   infected      A scanner matched the file exactly, as a hash or a signature does.
@@ -370,7 +420,7 @@ Stage holds the copies. Scratch is where a scanner writes, which the contract ma
 ScannerScratchFolder. Both are emptied before a scan starts & removed when it ends, by the
 kernel's removeTreeWithoutFollowing(), & a copy is removed as soon as it has been judged.
 
-claimPrivateFolder() refuses a folder another account could open or replace. A scan makes
+The Engine's claimPrivateFolder(), which was HRProtect's until v0.0.9, refuses a folder another account could open or replace. A scan makes
 one that is missing & never changes one that is there, because giving a location its owner
 & its mode is the Engine's to do.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -530,7 +580,7 @@ decided by whoever answers for the server. Run the command by hand first, & read
 
 The Engine writes the two units, from a record applicationTimers() hands it through
 $EngineTimerProvider in the contract. HRProtect writes no unit itself. Change 10 in
-ENGINE_RECONCILIATION_HRPROTECT.txt says what the Engine holds a record to before it writes one.
+ENGINE_RECONCILIATION_HRPROTECT.txt says what the Engine holds a record to before it writes one, & the Engine has done so as its own from its v4.3.1.
 A unit that is a link is never written over, so a timer an administrator masked stays masked,
 & --setup --install-service says that it could not be written.
 
@@ -564,6 +614,10 @@ What a run does.
   systemctl stop hrprotect-scan.service  sends it TERM. Either way the scan stops itself, as
   the section above says, & no later path is scanned. A scan that stopped itself, as one does
   at --Maximum Scan Findings--, does not end the run.
+  systemd sends TERM to every process of the service, the scanner with them, as a terminal sends
+  Ctrl+C. So the scanner's pipeline logs what it saw of that, which may be a warning or error 502.
+  The ClamAV pipeline logs the error where the signal ends the command that reads ClamAV's version,
+  & it then calls ClamAV missing, too old or unusable, which says nothing of whether ClamAV works.
 
   A run does not wait for a scan that is already running. A path whose scan the lock refuses
   is not scanned, & the status says so.
@@ -648,6 +702,7 @@ It does not run under a budget. No manager is asked whether the server has room 
 the background is not one of the Engine's tracked workers, so -k does not stop it. --app-scan-stop does.
 
 It does not interrupt a scanner. A scan that is asked to stop waits for the scanner that is running.
+From v0.0.9 it waits no longer than the time limit of that scanner's command, because the Engine stops the command there.
 
 It does not resume. A scan that was stopped or killed is run again from the beginning.
 
@@ -657,9 +712,10 @@ on a schedule is refused the same way, & that run does not scan the path.
 It does not stop because a part of HRProtect is missing. It runs the scanners it was asked for.
 From v0.0.5 its report says what was watching, & a note says where coverage was not whole.
 
-It does not put a ceiling on a scanner as shipped. --Enable Per Conversion Limits-- is FALSE,
+It does not put a ceiling on the memory or the processor a scanner uses, as shipped. --Enable Per Conversion Limits-- is FALSE,
 because a ceiling on a command root runs has yet to be proven on a host with systemd.
 ENGINE_RECONCILIATION_HRPROTECT.txt says what is to be proven.
+From v0.0.9 the command of a scanner does have a time limit, whatever that setting says, & a section above describes it.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -687,6 +743,7 @@ All of it is in protectCore.php, above the main logic.
   resolveScanTarget()            Decides whether a path that was typed can be scanned.
   examineScanTarget()            Decides whether a path that is already resolved can be scanned.
   resolveScanners()              Decides which scanners run.
+  scannerShortfall()             Says why a scanner that is installed is not offered, from v0.0.9. pipelineShortfall() finds it.
   prepareScanFolders()           Gets the folders ready & takes the lock.
   walkScanTarget()               Walks the tree.
   stageFileForScan()             Copies one file into the batch.
@@ -701,9 +758,12 @@ All of it is in protectCore.php, above the main logic.
   readScanState()                Reads it back, & decides whether that scan is running.
   scanShouldStop()               Learns whether the scan was asked to stop or sent a signal to end.
   watchForScanSignals()          Has a signal to end noted while a scan runs.
-  noteEvent()                    Hands an event to the Event Core, where there is one, from v0.0.3.
+  noteEvent()                    Hands an event to the Event Core, where there is one, from v0.0.3. It is the Engine's from v0.0.9, in engine.php.
   noteScanFailure()              Keeps the event of a scan that could not start, from v0.0.3.
 
 The scanners are the ClamAV & ScanCore pipelines, in Resources/Pipelines. Each returns a
 verdict on the path it is handed, & never changes a file.
+From v0.0.9 both are the HRProprietary Engine's own, from its library of pipelines, where each was HRProtect's until then. ScanCore the program
+is inside its pipeline, at Resources/Pipelines/ScanCore/ScanCore, where it was at Resources/ScanCore, & is v2.0.0 where it was v1.9.
+A release that is installed over an earlier one with  -fp  takes the old folder away, because the contract retires it.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------

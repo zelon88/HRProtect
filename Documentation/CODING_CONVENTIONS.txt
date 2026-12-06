@@ -1,14 +1,14 @@
 -----------------------------------------------------------------------------------
 COPYRIGHT INFORMATION ...
-HRConvert2, Copyright on 8/20/2026 by Justin Grimes, www.github.com/zelon88
+HRProprietary Engine, Copyright on 8/20/2026 by Justin Grimes, www.github.com/zelon88
 
 LICENSE INFORMATION ...
 This project is protected by the GNU GPLv3 Open-Source license.
 https://www.gnu.org/licenses/gpl-3.0.html
 
 APPLICATION INFORMATION ...
-This application is designed to provide a web-interface for converting file formats
-on a server for users of any web browser without authentication.
+The HRProprietary Engine provides a coherent application environment. It is bundled with
+an application rather than installed beside one.
 
 FILE INFORMATION ...
 v3.7.8.
@@ -20,7 +20,7 @@ This application requires at least a Raspberry Pi Model B+ or greater.
 This application will run on just about any x86 or x64 computer.
 
 DEPENDENCY REQUIREMENTS ...
-The authoritative list of dependencies is Resources/Engine/depends.php & Resources/Contract/depends.php, the Engine's half & the application's, & nothing else. Run  php convertCore.php -v  to see what this installation has.
+What the Engine itself needs is Resources/Engine/depends.php, & --setup installs it with the application's own half. Run  php <entry point> -v  to see what an installation has.
 
 <3 Open-Source
 -----------------------------------------------------------------------------------
@@ -254,6 +254,13 @@ part one.
 
 A build that reports no parseable version is REFUSED. An unknown build cannot be cleared.
 
+A STAMP MAY CARRY A LINEAGE MARK, FROM v4.3.1. The Engine's maintainer stamps canon plainly,
+as v4.3.1. An application's copy of the Engine carries r after the numbers where it is canon's
+unchanged, as v4.3.1r, & ur where the application has changed it & the change waits in its
+ENGINE_RECONCILIATION_ file, as v4.3.1ur. An exact match compares the whole stamp, so the three
+are three builds. compareVersionMinimum() compares the numbers alone, because the mark says
+whose copy a build is & nothing of its order.
+
 A COMPONENT VERSION IS READ WITHOUT EXECUTING THE FILE. A mismatched component may define
 functions this core cannot call safely, so it is judged before it is loaded, never after.
 -----------------------------------------------------------------------------------
@@ -303,7 +310,15 @@ A COMMAND IS BUILT ONCE & WRAPPED, NEVER ASSEMBLED IN PIECES ACROSS FUNCTIONS.
 sandboxCommand() takes a finished command & returns a sandboxed one. limitCommand() takes
 that & returns a resource limited one. Each wrapper knows nothing about the command inside
 it, which is why adding the resource ceiling touched one line & covered all twenty three
-call sites at once.
+call sites at once, & why the time limit, from v5.0.0, covered every pipeline the same way.
+A new pipeline adds no timeout of its own. Seven of the library's carry one from before the
+Engine had a time limit, each with its own figure, & lose it as they are reconciled.
+
+A CONVERTER RUNS THROUGH runPipelineCommand(), SO HOW IT ENDED IS KNOWN.
+shell_exec() says nothing of how a command ended. A command the time limit stopped exits 124,
+& one a signal ended 128 plus its number, & what either left is not a result. A pipeline that
+retries through pipelineRetryIsDue() has it removed there. One that does not hands the exit
+status & the path it writes to discardInterruptedOutput() before it takes the file.
 
 A SANDBOX PROFILE NAMES ONE DEPENDENCY. The base sandbox carries what every dependency
 needs. Anything specific to one tool belongs in its profile, so a converter is never handed
@@ -334,7 +349,7 @@ HRConvert2 WRITES SYSTEM FILES. -fp WRITES ALL BUT TWO, & ONLY AN UPDATE WRITES 
   changed nothing.
   The listener's systemd service unit, & the Environment Manager's where they are installed,
   generated from the live configuration.
-  A systemd service & a timer for each command an application puts on a schedule, from v4.2.5,
+  A systemd service & a timer for each command an application puts on a schedule, from v4.3.1,
   where they are installed. --setup --install-service writes them, & nothing enables one.
   A systemd drop in delegating cgroup controllers to the web server user.
 

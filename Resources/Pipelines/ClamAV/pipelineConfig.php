@@ -1,14 +1,14 @@
 <?php
 // / -----------------------------------------------------------------------------------
 // / Copyright Information ...
-// / HRProtect, Copyright on 11/16/2026 by Justin Grimes, www.github.com/zelon88
+// / HRConvert2, Copyright on 9/22/2026 by Justin Grimes, www.github.com/zelon88
 // /
 // / License Information ...
 // / This project is protected by the GNU GPLv3 Open-Source license.
 // / https://www.gnu.org/licenses/gpl-3.0.html
 // /
 // / File Information ...
-// / v0.0.2.
+// / v4.3.1.
 // / This file declares the ClamAV scanner pipeline.
 // /
 // / A scanner declares no input or output formats & that is not an omission.
@@ -31,7 +31,7 @@ if (!isset($CoreLoaded) or $CoreLoaded !== TRUE) die('ERROR!!! HRProtect-34000, 
 // / -----------------------------------------------------------------------------------
 // / The version of this pipeline folder. Read without executing this file, then matched
 // / exactly against the pin in the application's contract.
-$PipelineVersion = 'v0.0.2';
+$PipelineVersion = 'v4.3.1';
 
 // / A scanner inspects a file & reports on it. It changes nothing.
 $PipelineKind = 'scanner';

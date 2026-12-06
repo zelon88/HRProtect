@@ -35,7 +35,7 @@
 // / & keeps what it is told to keep in a quarantine only root can open.
 // /
 // / File Information ...
-// / v0.0.8.
+// / v0.0.9.
 // / This file contains the configuration information for HRProtect.
 // / Fill out this file completely & accurately before running the application.
 // / Serious filesystem damage could occur from incorrect directory settings.
@@ -65,7 +65,7 @@ if (!isset($CoreLoaded) or $CoreLoaded !== TRUE) die('ERROR!!! HRProtect-2: This
 // /   The version of HRProtect in which this config file last gained or lost a setting.
 // /   The core refuses to run against a config file that is missing settings it requires.
 // /   Do not change this value by hand. An update & --config --repair keep it current.
-$ConfigVersion = 'v0.0.8';
+$ConfigVersion = 'v0.0.9';
 // / ------------------------------
 
 // / ------------------------------
@@ -183,13 +183,4 @@ $ScheduledCoverageCalendar = 'hourly';
 // /   Valid options are TRUE or FALSE.
 // /   Default is TRUE.
 $WriteScanReports = TRUE;
-// /  --Record Events--
-// /   Whether what HRProtect does & finds is written to the event record, in the Events folder of the data location.
-// /   An event is one line of JSON: a scan that began or ended, a file that was found, a quarantined file put back or removed.
-// /   A scan reads, judges, quarantines & reports the same whether this is TRUE or FALSE.
-// /   Only root can open the Events folder, because an event names files on this server.
-// /   See Documentation/ABOUT_EVENTS.txt.
-// /   Valid options are TRUE or FALSE.
-// /   Default is TRUE.
-$RecordEvents = TRUE;
 // / ------------------------------

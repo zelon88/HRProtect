@@ -59,6 +59,10 @@ The pipeline decides nothing. Which file is quarantined, where the quarantine is
 are the application's to say. Every operation is handed the quarantine folder, so the pipeline
 reads no setting & names no location of its own.
 
+From v0.0.9 the pipeline is the HRProprietary Engine's own, from its library of pipelines, at v4.3.1. It was HRProtect's own until then,
+& the Engine took it from HRProtect with its suite, which is Documentation/Build/Tests/test_quarantine-cli.php & is run from HRProtect's root.
+HRProtect accepts it in the contract as it accepts the two scanners, & changes nothing in it but the name its two guards give.
+
   operateOnQuarantine()         The entry point. It is handed an operation, a folder & what the operation needs.
   quarantineFile()              Moves one file in.
   restoreQuarantinedFile()      Puts one file back.

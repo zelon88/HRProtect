@@ -1,13 +1,13 @@
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 COPYRIGHT INFORMATION ...
-HRConvert2, Copyright on 11/10/2026 by Justin Grimes, www.github.com/zelon88
+HRProprietary Engine, Copyright on 11/10/2026 by Justin Grimes, www.github.com/zelon88
 
 LICENSE INFORMATION ...
 This project is protected by the GNU GPLv3 Open-Source license.
 https://www.gnu.org/licenses/gpl-3.0.html
 
 APPLICATION INFORMATION ...
-This application is designed to provide a web-interface for converting file formats on a server for users of any web browser without authentication.
+The HRProprietary Engine provides a coherent application environment. It is bundled with an application rather than installed beside one.
 
 FILE INFORMATION ...
 v4.0.6.
@@ -60,6 +60,28 @@ of a summary line. The word & the opening may not.
 LOG ENTRIES ARE NOT COMMAND LINE OUTPUT.
 Root repeats its warnings & errors on a terminal, so they appear among the output. Their text
 is the log's & did not change in v4.0.6.
+
+THE -v COUNT IS THE NUMBER OF LINES THAT SAY FAILED. v5.1.0.
+It counted lines that said NOT READY, NOT INSTALLED, MISPLACED & more, so an operator counting
+FAILED found one or two fewer than the summary named. A subsystem's NOT READY repeats a dependency
+line above it that says FAILED, so it no longer counts, & every other line the count includes says
+FAILED first. A failed row an application's provider gives without the word is given it.
+
+A TOOL THAT FAILS SAYS HOW. v5.1.0.
+Every failed dependency line said requires 9.13 or later, whether the tool was missing or too old,
+so where HRConvert2 requires Calibre 9.13, an operator whose package manager had installed Calibre
+7.6 read that Calibre had not been found. The line says not installed, the version found, or that the version cannot be read.
+
+A PACKAGE MANAGER A HOST DOES NOT USE IS NOT NEEDED. v5.1.0.
+--check-depends called DNF, YUM, APK & Pacman absent, each with a line beneath it saying it was part
+of the operating system, on every host using APT. Each is one line now, not needed, naming the
+package manager the host uses, & --install-depends says the same.
+
+AN OPTION TYPED ON ITS OWN NAMES THE COMMAND THAT CHECKS EVERYTHING. v5.1.0.
+--check-depends belongs to --setup & to --pipeline, & engineSubOptionOwners() named it under both.
+An array keeps the last of two equal keys, so --check-depends typed alone was said to be
+--pipeline's, where --setup --check-depends is the one that checks every dependency. It is named
+once, as --setup's.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -188,6 +210,96 @@ anywhere else, as sandboxCommand() always did. The environment check required bo
 container, so with --Require Sandbox-- FALSE & --Require Sandbox On Docker-- TRUE it said
 conversions would run unprotected while sandboxCommand() refused every one. config.php also said
 --Require Sandbox-- must be FALSE in a container, where it is not read at all.
+
+A TOOL THAT FOLLOWS A PATH AN UPLOAD NAMES IS STOPPED BY ITS OWN SETTING, OR NEVER RUNS UNCONFINED. v4.2.7.
+--Require Sandbox-- set to FALSE accepts the risk of a tool's own bugs where no sandbox can be
+built. A tool that reads a file an upload names by its path, & writes what it read into what it
+makes, needs no bug, so no setting can accept that. Every converter was handed an upload naming a
+file outside its folder by a relative path, an absolute path & a file URL, & was traced. Pandoc,
+TeX & Graphviz are stopped by what travels with their commands, --sandbox, paranoid TeX &
+SERVER_NAME, & ImageMagick by the policy its pipeline carries. LibreOffice drew an image a
+document, an HTML page saved as a doc & an RTF's INCLUDEPICTURE named. Calibre copied into its book
+a file an EPUB's manifest named. Inkscape & Resvg drew an image an SVG named, & Dia one a diagram
+named. Assimp wrote into its model a glTF's buffer from wherever the glTF named it. FFMPEG & FFprobe
+read a DASH manifest whatever the upload was called, & opened each file it named. Nothing passed to
+any of them stops that, so the libreoffice, calibre, inkscape, resvg, dia, meshlab & ffmpeg
+profiles set RequireSandbox, & sandboxCommand() refuses them wherever no sandbox can be built.
+Poppler, mat2, Potrace, Dasel, yq, msgconvert, 7-Zip, ClamAV & ScanCore read only the file they are
+handed, & OpenSCAD already refused to render without its own sandbox.
+
+LIBREOFFICE'S OWN LINK BLOCKING IS NOT ENOUGH. v4.2.7.
+BlockUntrustedRefererLinks stopped the image a document & an HTML page named, & not the picture an
+RTF's INCLUDEPICTURE named. sanitizeDocumentLinks() rewrites a URL a document links to, & catches
+none of the three a path names, so LibreOffice only ever runs in a sandbox.
+
+FFMPEG COULD BE STOPPED BY ITS OWN SETTING, & THAT IS LEFT FOR A LATER RELEASE. v4.2.7.
+-format_whitelist names the demuxers FFMPEG & FFprobe may use. A list leaving out every demuxer that
+opens a file another names would stop the read with the command, & the ffmpeg profile could then
+run media where no sandbox can be built. Which demuxers those are has to be traced as these were.
+
+INSIDE ITS SANDBOX A TOOL STILL SEES WHAT THE BASE SANDBOX SHOWS. v4.2.7.
+Calibre copied /etc/passwd into a book inside its sandbox, because the base sandbox shows it for
+LibreOffice's user lookup. It shows /opt as well, where the guide clones the source. Both are the
+Engine's, & ENGINE_RECONCILIATION_HRCONVERT2.txt leaves them for its maintainer.
+
+FFMPEG & FFPROBE ARE STOPPED BY THEIR OWN SETTING. v4.3.0.
+Every command names the demuxers it may use in -format_whitelist, from ffmpegDemuxers.php, & leaves
+out hls, dash, concat & imf, which open a file another file names, sdp, rtsp, rtp & sap, which open
+an address one names, & the input devices. The list follows a nested read, so a stream's playlist is
+refused at a segment that is itself a manifest. A DASH manifest & an ffconcat list named mp4 were
+traced through FFMPEG 6.1, which read each & the file it named, & the list refuses both. Every audio,
+video & subtitle sample the format suite converts reads with it as without it. A demuxer a later
+FFMPEG adds is refused until it is traced & named. The ffmpeg profile still requires a sandbox,
+because the Stream pipeline's FFMPEG follows a playlist by design & runs under it. A profile of its
+own for streams would let the rest run where no sandbox can be built.
+
+A TOOL SEES THE ENGINE'S OWN ACCOUNT & NONE OF THE HOST'S IDENTITY. v4.3.0.
+The base sandbox shows the passwd, group & machine-id in Resources/Engine/Sandbox, names the host
+sandbox, & runs its tool as sandbox, 1000, where bubblewrap makes the user namespace itself, as 0.8 &
+later do. Older bubblewrap runs a tool as the web server's account, which only the host's passwd
+names, so it shows the host's passwd & group as before, & -v's Sandbox identity line says so. /opt is
+no longer shown, & the calibre profile shows /opt/calibre. The web server's environment is still
+passed in, & ENGINE_RECONCILIATION_HRCONVERT2.txt leaves it for the Engine's maintainer.
+
+A PROFILE MAY HOLD ITS TOOL'S ADDRESS SPACE, AS HRCONVERT2'S ASSIMP PROFILE DOES. v5.0.0.
+HRConvert2 ran Assimp under the meshlab profile until its v4.3.2, as the library's Model pipeline
+still does. That profile maps its tool to root, shows MeshLab's folders & makes room for Xvfb, &
+Assimp needs none of it. HRConvert2's assimp profile runs it as the Engine's own account,
+requires a sandbox, & asks for an address space limit, which prlimit sets at the memory a model
+conversion is allowed, 2048 MiB by default. A 20 byte glb whose JSON chunk claims 4 GiB had Assimp
+take 4.1 GiB & two seconds before it gave up. Under the limit it fails at once with std::bad_alloc,
+having used 14 MiB. A scope's MemoryMax would have let it use 2 GiB first, & a host where no scope
+can be made would not have stopped it. The limit holds with per conversion limits off, because the
+profile asked for it & the host did not. An address space is not the memory used, so only a profile
+measured under it asks, & HRConvert2's Model suite converts every model it holds under it. meshlabserver
+converted a small model under 512 MiB of address space, & reached 939 MiB without a limit, so the
+meshlab profile may ask too, once large models & PyMeshLab are measured under it.
+
+A PROFILE THAT MAPS TO ROOT NAMES ONE ACCOUNT. v5.0.0.
+From v4.3.0 the base sandbox runs its tool as the Engine's own account, 1000, & the meshlab profile
+maps to root on top of it, so bubblewrap was handed --uid & --gid twice. bubblewrap 0.9 takes the
+last of each, & prints Only the last --uid option will take effect, & the same of --gid, so every
+MeshLab conversion carried two warnings in its output. The Engine's own pair is taken away where a
+profile maps to root.
+
+THE ENGINE SAYS WHETHER IT BUILT A SANDBOX. v5.0.0.
+sandboxCommand() returned the command it was handed where no sandbox could be built, & the shared
+LibreOffice module told the two apart by comparing them, because without a sandbox it builds its
+command again, with a private profile & the output folder named outright. limitCommand() wraps every
+command that may run, so with per conversion limits on the two always differed, & with the time limit
+they differ on every host. An unsandboxed LibreOffice was taken for a sandboxed one, wrote into the
+folder PHP was running in & used the shared profile in /tmp. sandboxWasBuilt() keeps the answer
+sandboxCommand() reached, because a third value would change what sandboxCommand() returns, & asking
+verifySandboxLauncher() again could answer otherwise on a loaded host, where its probe can time out.
+The command built again is limited as well, as every other command is.
+
+A REFUSED COMMAND IS NEVER RUN, THE OCR PAGE SPLIT'S INCLUDED. v5.0.0.
+sandboxCommand() refuses only where a sandbox is required & none can be built, & a refused command is
+neither sandboxed nor limited. The OCR page split ran it anyway, reasoning that ImageMagick's policy
+is a weaker control than a sandbox rather than none. That holds where no sandbox is required, & there
+sandboxCommand() lets the command run, under the policy. Where one is required, the administrator or
+the profile has said no, so the page split is refused as every other OCR command is. HRConvert2's OCR
+pipeline has refused it since its v4.3.1.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -204,6 +316,25 @@ administrator restores the original from the package or the build that provided 
 
 OPENSCAD NEEDS NO APPARMOR OVERRIDE.
 Nothing on the host confines it. The bubblewrap sandbox isolates it.
+
+IMAGEMAGICK READS WHAT A FILE HOLDS BEFORE WHAT IT IS CALLED. v4.2.7.
+PostScript named .png or .pdf reached Ghostscript under the Image, Trace & OCR policies, which
+Image's granted for writing EPS, & drew a file below /tmp, which -dSAFER lets it read. An SVG named
+.png reached the SVG coder, which drew an image it named by an absolute path or a file URL. The
+three policies refuse to read SVG & PostScript, so Image still writes PS & EPS, & Image & OCR still
+read PDF. Identify's refused both already. Outside a sandbox a rule in the host's own policy that
+names the same coder decides it, so a host that grants SVG or PostScript back grants it there.
+Naming the decoder on the command line, as Trace does, holds whatever the host's policy says, & is
+left for a later release for Image & OCR.
+
+IMAGEMAGICK IS TOLD THE DECODER IT READS WITH. v4.3.0.
+The Image & OCR pipelines name it, as DECODER:path, from imageMagickDecoders.php, so no policy decides
+what reads a file. It is named by what the file holds, so a photograph named for the wrong format is
+still read, & by the extension where a file's first bytes say nothing, as a TGA's do not. A camera raw
+file holds a TIFF's header, so its decoder is its extension's. PostScript, an SVG or an MVG named png is
+handed to the PNG decoder, which cannot read it. A file named pdf is read as a PDF only where its first
+bytes are a PDF's header, because Ghostscript reads PostScript as readily, & is refused with 8003 or
+15015 otherwise. Trace names its decoder by the extension alone, as before.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -262,12 +393,42 @@ current folder, which was refused wherever that was a home folder.
 The tree is installed into the Application folder of the data location, & then the installed
 copy's own -fp runs, which publishes the hosted location.
 
+NOTHING IS REMOVED FROM APPLICATION BEFORE THE NEW INSTALLATION IS IN PLACE. v4.3.2.
+The installation it replaces is moved aside, to the backup, or to Application.old where the
+backup cannot hold it, & the staged copy is renamed into place. Where the staged copy cannot take
+the name, the one moved aside is moved back, as an update moves back its own. One at
+Application.old is removed only once the new one is in place. Until v4.3.2 an installation the
+backup could not hold was removed first, so a rename that failed left no installation at all, &
+a mode that could not be set after a rename that worked was reported as the rename failing.
+Application.old is the name an update gives the installation it replaces, so a run of either that
+stops part way leaves one name, & the next run of either clears it. A backup that is Application,
+is inside it or holds it is not used, because emptying it would empty the installation too.
+
 A LISTENER RUNNING DURING AN INSTALLATION KEEPS RUNNING THE RELEASE IT STARTED WITH.
 It is reported, & the administrator restarts it.
+
+A COMMAND THAT MOVES THE INSTALLATION WORKS FROM /. v5.1.0.
+A shell inside Application that ran -fp from another tree was left in the installation that run
+moved to the backup, while its prompt still named Application. The next -fp removed the backup it
+stood in, & the installed copy's -fp, which inherited the folder, printed sh: 0: getcwd() failed
+for every command it ran, 27 times here. -fp, -u & --setup --install-complete now start their work
+from the filesystem root, which nothing moves, & none of them reads a path an operator names, so
+nothing is lost. The kernel keeps the folder the shell was in, with its device & inode, & where
+what that path holds is no longer the folder the shell holds, the command ends by saying so, with
+the cd that leads back to the installation.
 
 A DROP-IN HOLDS ONLY THE FILES THAT CHANGED.
 Unpacked beside the loader, it finds no Engine, because the Engine lives in the installation.
 The remedy is to unpack it into the installation & run -fp there.
+
+A RELEASE THAT RETIRES CODE INSTALLS OVER THE ONE THAT HELD IT. v5.1.0.
+-fp refuses a tree that lacks code the installation holds, because a drop-in unpacked where older
+releases went would otherwise be installed in place of the whole application. A release that drops
+code on purpose names it in $EngineRetiredPaths, & -fp takes those paths away itself, but the check
+looked for them all the same, so a release that retired code, as the Example's v5.0.0 retired
+Resources/ScanCore, was refused over an installation that held it until that was moved aside by hand.
+Nothing at or beneath a path the contract being installed retires is looked for now. Code dropped
+without being named is refused as before.
 
 A MISMATCHED ENGINE CAN ONLY BE REPLACED BY HAND.
 Every repair path reaches into the Engine. --config --repair, --setup --install-complete & -u
@@ -290,7 +451,7 @@ A LOCATION ANOTHER ACCOUNT COULD REPLACE IS SKIPPED.
 Root keeps nothing there & changes nothing there, because the account that can replace the
 folder can replace it between root's check & root's write.
 
-A FOLDER AN APPLICATION DECLARES IN THE DATA LOCATION IS MADE BY -fp. v4.2.5.
+A FOLDER AN APPLICATION DECLARES IN THE DATA LOCATION IS MADE BY -fp. v4.3.1.
 An application could declare a location & give it a role, & the role was applied, but nothing made
 the folder. One that made the folder itself was told by every -fp that a folder which does not
 belong was at the top of its data location. Setup Core makes each folder the contract declares
@@ -305,6 +466,12 @@ when there is something to keep in it.
 THE INSTALL SECRET LIVES IN SECRETS, & ONLY THE WEB SERVER ACCOUNT'S GROUP MAY READ IT.
 An older layout kept it at the top of the data location. -fp copies it into Secrets with its
 existing key, so no session ends because of the move.
+
+-fp FAILS WHERE IT LEAVES THE SECRET OR A DATA KEY UNSETTLED. v5.1.0.
+-fp printed & logged an install secret it could not settle, & exited 0, so a script that ran it was
+told it had succeeded. HRCloud3 made it exit 1 where the secret is not a file in Secrets, or a data
+key a library needs is not settled, & asked canon to weigh that for every application. Canon takes it
+for every one, because a repair that leaves the secret unsettled has not finished.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -376,6 +543,135 @@ ScanCore_Config.php carries a command line guard upstream's does not, & its inde
 HRConvert2's page, so neither is subscribed. A ScanCore release that adds a configuration entry is
 refused by ScanCore until the entry is merged by hand, which is the signal to merge it. ScanCore
 1.8, the release bundled, is the manifest's minimum.
+
+A PROGRAM NO LTS RELEASE CARRIES CORRECTLY IS THE PROJECT'S OWN RELEASE BINARY. v4.2.5.
+Dasel 2, which Debian & Ubuntu carry, writes a Go object dump into XML & CSV & invalid TOML, & says
+it succeeded. The yq they carry is a Python wrapper around jq that shares the name. Their Pandoc
+keeps its data files outside the program, so --sandbox, which Pandoc's manual asks for on untrusted
+input, cannot write DOCX, PPTX or EPUB. Debian 12 & Ubuntu 24.04 carry no Resvg, & Ubuntu 22.04's is
+0.8. Each is fetched as the binary its project publishes, pinned by version & checksum, rather than
+built, because none needs a patch & a Go, Rust or Haskell toolchain is a large thing to install on a
+server for one program. Resvg 0.50.0 was not pinned, because its binary needs glibc 2.43, which no
+supported distribution carries, & 0.49.0 needs 2.35, which all of them but Debian 11 do. Dasel, Resvg
+& Pandoc publish no checksum, so the pin is the checksum this release took, & the manifest says so.
+
+A RELEASE THAT RUNS ONLY FROM ITS OWN FOLDER IS INSTALLED WHOLE. v5.1.0.
+Calibre's release is a tree: each program is started by a launcher beside bin/, which points the
+library path at the folder the launcher is in. hrconvert2-release-fetch.sh installs such a release
+whole, beneath tree/ in the prefix, with bin/<program> a script that starts it wherever the prefix is
+renamed to, & it unpacks a tar.xz as well as a tar.gz. Every link in the tree is replaced by a copy
+of what it names, because Dependency Core runs an own copy only where it holds no link. A member
+that climbs out, a link that leads out, a device, a pipe & a socket each refuse the install.
+
+THE DATA SUBSYSTEM IS NAMED STRUCTURED DATA. v4.2.5.
+--subsystem matches any subsystem whose name holds what was typed, so --subsystem=Data would have
+installed, & removed, Metadata's MAT2 as well.
+
+EVERY PROGRAM THE APPLICATION RUNS IS A DECLARED DEPENDENCY, THE OPERATING SYSTEM'S INCLUDED. v4.3.4.
+A program nobody declared is one nobody approved, & the Engine ran more than thirty, from rm & find to
+systemctl & apt-get, while its half of the manifest named nine dependencies. Each is declared now, &
+the operating system's are Type system, which is reported like any entry & never installed, upgraded
+or removed. --uninstall-depends could otherwise ask the package manager to remove coreutils or python3,
+& --install-depends to install systemd into a container. Installing nothing for a missing one was
+weighed against installing it, & installing was refused, because the host's own package manager keeps
+those packages & a missing one is a host this application was not written for. procps is the
+exception, because a slim container lacks it & nothing else on a host depends on it being absent.
+An entry declares the other programs it runs from one dependency as Programs, so coreutils is one
+entry rather than twelve, & a host missing timeout is told so rather than failing a conversion. An
+item may be a group any one of which will do, as a pipeline's required dependencies are, because the
+Engine runs apachectl or apache2ctl, whichever is there. A missing optional system entry is no problem,
+because a host using apt has no dnf, & listing it as one would make every report on every host wrong.
+Pip, the program pip3, is not declared, because the Engine runs it only for an entry of Type pip & no
+entry is one. Tar moved to the Engine's half, whose update unpacks with it, & Git to the application's,
+because only ScanCore runs it. A pipeline declares what runs on its behalf, so the Curl that fetches a
+stream & the ps that watches its worker are the Stream pipeline's, & ScanCore's git, curl & php are the
+ScanCore pipeline's, while ScanCore's own source is unchanged. test_depends-cli.php holds each pipeline's
+declaration to what its code is seen to run, & its first run found the Document pipeline running xpstopdf,
+which nothing declared. It is GXPS Utils, manual until it is approved, as Xvfb is, because installing
+either is a decision the approval makes. The report under -v & --check-depends
+counts a problem with the same function the verdict does, because the two had drifted & a required
+program with an unreadable version was called missing beneath a verdict calling the host ready.
+
+A PACKAGE MANAGER WITH NOTHING NEW ENOUGH IS NOT ASKED. v5.1.0.
+--install-depends ran apt-get install for an entry the host's APT can only offer too old. APT said
+it had succeeded, the entry stayed outside its window, & the next run did the same, which is how
+Calibre looked to HRConvert2 on a host whose APT offers 8.5 or older, against its floor of 9.13. APT is asked first,
+with apt-cache policy, which changes nothing, & a candidate below the minimum is not installed. An
+entry with an own copy is installed as before, because the own copy is what follows. Only APT is
+asked, because its candidate is a version the manifest's numbers can be compared with once its epoch
+& everything after the numbers are taken away, & any other manager installs as it always did.
+apt-cache is declared in the Engine's half, among APT's programs, because the Dependency Core runs it
+by name. The Engine's test_depends found it undeclared on its first run with the change.
+
+AN INSTALL OF A SUBSYSTEM COVERS WHAT IT REQUIRES. v5.1.0.
+--install-depends --subsystem=Ebooks installed only what Ebooks declares, & a requirement another
+subsystem declares was left for that subsystem's install, so HRConvert2's Calibre waited on the
+libOpenGL its 3D Models declares, on a host that never installed 3D Models. The Dependency Core's new subsystemInstallNames() follows each
+entry's Requires, & theirs, wherever each is filed. The install covers those too, says so in one
+line before the list, & refreshes the copy of bubblewrap where it covers bubblewrap.
+--uninstall-depends removes only what a subsystem declares, so removing Ebooks never takes libOpenGL
+from 3D Models.
+
+THE ENGINE READS THE APPROVAL RECORDS. v5.1.0.
+Until v5.1.0 only the approvals tool read a record, & nothing an installation ran read one, so an
+approval that lapsed changed nothing anybody saw outside --check. The Dependency Core reads them now,
+for -v, for --setup --check-depends & for each pipeline it loads, &
+--Require Current Dependency Approvals-- can refuse a pipeline its record does not approve. The
+setting is FALSE by default, because every approval written so far lapses on 2 January 2027, & a
+default that stopped every pipeline that morning would be a fault nobody chose.
+
+TWO READERS OF ONE FORMAT, HELD TO EACH OTHER. v5.1.0.
+The tool is Python, which builds & checks, & what runs on a server is PHP, so a record has two
+readers. The Dependency Core reads one line by line exactly as the tool's read_existing_answers()
+does, with every label the tool writes, because a note whose second line begins Expires on is the
+note's, & read alone it would be an expiry nobody wrote. Its approvalState() judges an approval as
+the tool's approval_state() does, & --check reports from approval_state(). test_approvals-cli.php
+runs the tool's --states & compares the two on every record in the tree & on records written to be
+hard to read, & holds the Engine's labels & its reading of a date to the tool's.
+
+AN APPROVAL HOLDS THROUGH THE DAY IT EXPIRES ON. v5.1.0.
+--check reports an expiry only once it is before today, & the Engine reads it the same, so an
+approval that expires on 1 January 2027 is current that day & lapsed the next. Two readers that
+disagreed by a day would report one approval two ways.
+
+A STATUS APPROVES ONLY WHERE IT IS ADOPTED OR OWNED. v5.1.0.
+--check judged any status a person wrote as an approval, so REJECTED beside a good date passed, &
+exempted NOT APPLICABLE from the calendar whatever the status. ABOUT_DEPENDENCIES.txt names two
+statuses & gives NOT APPLICABLE to an owned dependency alone, so both readers now hold a record to
+that. No record wrote either.
+
+ONLY A LAPSED APPROVAL WARNS AS A PIPELINE RUNS. v5.1.0.
+Most sections have never been audited, & a warning for each on every conversion would bury the log
+& everything else in it. A lapsed approval was given & has run out, which is new & is something to
+act on, so it warns, once a request for each pipeline. -v & --check-depends name the rest.
+
+A PIPELINE'S DEPENDENCIES ARE THE SECTIONS OF ITS RECORD. v5.1.0.
+The tool works out what a pipeline runs from its code, its declarations & its subsystem. Doing that
+again in PHP would be a third reader, so the Engine takes the record's sections, which the tool wrote
+from the same work. A record not refreshed since its pipeline began running something new misses it,
+& --check reports that as not yet audited.
+
+A REFUSED PIPELINE IS REFUSED WHERE IT LOADS AS WELL AS WHERE IT IS OFFERED. v5.1.0.
+A page offers what pipelineMayBeOffered() allows, & a request can name a pipeline no page offered,
+so loadPipelineCore() asks as well, & every conversion, operation & scan loads its pipeline there.
+A fault in finding out which tools are installed never hides a pipeline, but an administrator who
+sets --Require Current Dependency Approvals-- TRUE has asked that nothing unapproved run, so a record
+nobody can read approves nothing. runConversion() takes a candidate that would not load as a reason given, so a conversion
+ends with the refusal rather than with 34003, which says a pipeline failed & said nothing.
+
+A REFRESH LEAVES ALONE A RECORD THE TREE'S MANIFEST CANNOT WRITE. v5.1.0.
+--refresh wrote each record again from the tree's manifest, so a section naming a dependency that
+manifest does not hold was dropped, & the approval in it. A tree that carries pipelines it does not
+accept holds such records, as the kit's Starter does, & HRCloud3 lost 27 records' sections that way.
+Such a record is left as it is now, & so is a README that declares such a name, & --refresh &
+--readme each say which & why. A record is refreshed where the manifest declares everything it names.
+
+THE ENGINE NEEDS PHP 8.1. v5.1.0.
+PHP has fsync() from 8.1, & the Encryption, Storage & Authentication Cores hand a key, a record & what
+encrypting a file sets aside to the disk with it before anything depends on them. HRCloud3 raised its
+floor for that. Canon takes the floor for every application rather than only where a library
+encrypts, because one entry carries one minimum, & 8.0 has no security support left. A host on 8.0
+is told PHP is too old by -v & --check-depends.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -384,6 +680,44 @@ refused by ScanCore until the entry is merged by hand, which is the signal to me
 A PIPELINE'S ERROR NUMBERS DID NOT CHANGE WHEN ITS CODE LEFT convertCore.php.
 Operators had already read them. A number a block no longer raises is retired, not reused, as
 13001 through 13005 are.
+
+THE GATE IS THE ENGINE'S, & WHAT IT RUNS IS THE APPLICATION'S. v5.1.0.
+HRConvert2's Model pipeline read a glTF, an OBJ & an OFF itself before its converters opened
+one, & each new check would have been another function in one pipeline, which no other pipeline or
+application could use. The Gate Core is the fabric. It loads a gate program at the version the
+contract pins, hands it blocks that read a file safely, & acts on its verdict. A program knows one
+format & nothing else, & lives in Resources/Pipelines/Gates, so a format is judged by writing a
+program & naming it, & the Engine never changes for one. A pipeline names the program for each of
+its inputs in $PipelineGates, & the Pipeline Core asks the gate at dispatch, just before that
+pipeline opens the file, because a pipeline a fallback reaches must be judged by its own declaration
+as the first was. The gate fails closed. A pipeline that names a program for an input is never
+handed that input unjudged, whether the Gate Core, the program or what the program reads with is
+missing. A refusal is a warning & ends the conversion, because the file is what was wrong & every
+other pipeline would be handed the same file. A file the gate could not judge costs that pipeline
+the conversion, as a missing tool does, & the next is tried. The sandbox is still the boundary, &
+the gate is the convenience in front of it, as the SCAD sanitizer is.
+
+A GATE PROGRAM SPENDS TIME & MEMORY IN PROPORTION TO THE FILE. v5.1.0.
+A gate program runs inside the request, outside the sandbox, & the kernel lifts PHP's time limit, so
+nothing stops a program that takes too long, & PHP ends a request that runs out of memory with
+nothing to say. So a program does work in proportion to the file it reads, & holds no more than
+gateReadBudget() allows, a quarter of the memory the request has left. A file it has no room to
+judge is refused, & the reason says so. libxml holds a document's tree outside PHP's memory limit,
+so gateReadXml() weighs the tree before libxml builds it, & gateReadJson() weighs a decoded value
+before PHP decodes it. No program walks a structure by recursion. Before PHP 8.3 a
+getElementsByTagName list is walked from its start for every item a loop takes from it, so the DAE
+program walks its document once, from each element to its first child, its next sibling or back up.
+With --Enhanced Logging Verbosity-- on, purgeSensitiveMemory() writes a line for every object it
+lets go, so a program keeps numbers & text, never a document's own objects, & gateCountJsonKeys()
+visits each object of a JSON value once, from a list, where the count it replaced recursed &
+shredded a copy of everything below each object. Testing found each of these with files made to make
+a program do as much work as it can, & a program is tested with them before it ships.
+
+AN APPLICATION THAT ACCEPTS NO PIPELINE CONVERTS NOTHING. v4.3.2.
+Until v4.3.2 an empty $EngineAcceptedPipelines was a warning, error 34001 & a Pipeline Core stood
+down on every command, & -v counted a failed check. The Engine was built under an application that
+converts, & the Starter, which converts nothing, is what showed it. An application that accepts none
+loads the Pipeline Core with none, & -v says NONE. 34001 is for a list whose pipelines all fail.
 
 NO PIPELINE CARRIES ITS OWN VERSION CHECK.
 Every pipeline asks verifiedToolPath(), so the manifest alone owns each tool's minimum. Two
@@ -404,6 +738,15 @@ reported every file infected. No stream converted.
 A SCANNER CHANGES NOTHING & WRITES NOTHING A USER SEES.
 An earlier ScanCore wrote straight into the user facing report, so the scanner decided what a
 user saw, & the application could not filter, order or consolidate any of it.
+
+THE SCANCORE PROGRAM LIVES IN ITS PIPELINE'S FOLDER. v5.0.0.
+It was Resources/ScanCore, beside the Kernel & the Engine, though only the ScanCore pipeline runs it,
+so adopting the pipeline took a second folder an application had to be told about. It is ScanCore/
+in the pipeline's folder now, as OCR & Identify keep Policy/ in theirs, & the pipeline runs the copy
+beside it. It is still bundled. Fetching it at install time, as Dasel or yq are, waits for a ScanCore
+release with an asset a checksum can be pinned to, & for ScanCore's updater, which installs over its
+own folder, to stop rewriting a copy the Dependency Core would pin. The checkers know it by its new
+path, & an application names Resources/ScanCore in $EngineRetiredPaths so -fp takes an old copy away.
 
 ARCHIVING A SELECTION & SCANNING FOR A USER ARE OPERATION PIPELINES. v4.1.6.
 archiveFiles & the user scan helpers were the last operations left in convertCore.php. The
@@ -459,7 +802,29 @@ ScanCore refuses a path it cannot read before it scans, & exits 1, which is no v
 is reported as not scanned at all. Once a scan has begun it logs error 610 for a file it could not open
 & 600 for one whose read failed partway, writes Incomplete for neither & goes on. HRConvert2 reads
 both as Incomplete, because each would otherwise have been called clean.
-The minimum ScanCore is 1.9, so a copy an older ScanCore replaced is reported rather than trusted.
+The minimum ScanCore was 1.9, & is 2.0 from v5.0.1, so a copy an older ScanCore replaced is reported
+rather than trusted.
+
+SCANCORE v2.0.0 IS BUNDLED AS IT IS TAGGED. v5.0.1.
+ScanCore tagged v2.0.0 on GitHub, the first tag since v1.0, & its folder in the ScanCore pipeline is
+that tag's tree. The drop-in handed over held only what changed, so the tag's LICENSE & its definitions
+file, which is the one v1.9 was bundled with byte for byte, come from the tag. v1.9's Logs folder is
+gone, because v2.0.0 makes its report folder on first write. v2.0.0 holds still what a caller reads,
+in its Documentation/ABOUT_REPORTS.txt, & the pipeline already read a report its way, so the pipeline's
+code is unchanged. A file it cannot open or inspect now draws an Incomplete line, which the pipeline
+already read as incomplete, as it reads errors 600 & 610. It names zlib among what it needs, so PHP Zlib
+is declared. Its folders show its own protection pages, which canon replaced with the Engine's at
+v4.3.1, when the copy then bundled had a malformed meta tag. The folder is ScanCore's release as
+published, its pages are well formed, & its updater installs them again, so they stay. It carries a
+consistency check & a behaviour test of its own, which pass here, contained, with 98 cases. The test
+scans as nobody & makes its folder in /tmp, so contained.sh opens its /tmp to every account, as a real
+one is. How its code is written is still this project's linters' to check, because ScanCore has no
+linter of its own.
+It stays bundled rather than fetched at install time, as decided at v5.0.0. A tagged release is now
+there to pin to, & its updater still installs over its own folder.
+The copy of v1.9 that the move at v5.0.0 nested inside the folder is removed with git rm, & is not
+named in $EngineRetiredPaths. ScanCore downloads an update of itself into a folder of that name, & -fp
+would otherwise remove a folder another program owns, perhaps while it was in use.
 
 A SCANCORE LINE IS READ BY ITS EARLIEST WORD, BEFORE ITS PATH. v4.2.3.
 A line was a detection wherever it held Infected:, & ScanCore names a member of an archive as the
@@ -665,6 +1030,193 @@ uninspected. A last segment shorter than five packets was refused, which refused
 address a permitted range allows was refused when a stream file named it as an address, & FFMPEG
 was not pinned to it. The pinned hosts file was removed as soon as the shell returned, which was
 before bwrap read it, so FFMPEG never started. A fetch kept an error page or a redirect as the file.
+
+FIVE FAMILIES WERE ADDED, AFTER EBOOK & BEFORE STREAM. v4.2.5.
+Data, LaTeX, Trace, Email & Markup each claim only a pair no older family claims, so nothing an
+installation converted before v4.2.5 changes pipeline. A docx is shown a Markup panel beside its
+Document & Ebook panels, & docx to pdf from the Markup panel is still LibreOffice's, as docx to pdf
+from the Ebook panel always was. Each new panel's button is named for its panel, because three
+buttons alike on one file say nothing. A panel's unchosen format is the first the file is not
+already, so submitting it untouched is never a conversion to the format the file has.
+
+DASEL WRITES EVERY DATA FORMAT BUT XML, & YQ WRITES XML. v4.2.5.
+Dasel 3 fails loudly where Dasel 2 wrote garbage, & cannot write a number as XML, & writes a
+document with more than one root for most others. yq writes XML from the JSON Dasel writes, under
+one root, & the XML is read back before it is offered, because yq writes an element name XML does
+not allow. TOML & CSV hold only some shapes, & Dasel 3 writes a list as TOML without complaint, so
+the shape is asked first & a document that cannot be held is refused with error 44003, which says
+what it holds. yq reads nothing a user uploaded.
+
+A LATEX DOCUMENT IS A PROGRAM, SO TEX IS SET PARANOID & HAS NO SHELL. v4.2.5.
+openin_any & openout_any are p, so TeX refuses a file named by an absolute path, a hidden file &
+a path above the document, for reading & writing, & shell_escape is f & -no-shell-escape is
+passed. They travel with the command rather than in the xelatex sandbox profile, because the
+Engine applies a profile's variables only inside a sandbox, & they must hold where --Require
+Sandbox-- lets a conversion run without one. Paranoid TeX refuses its own document named by its
+absolute path, so the document is copied into a work folder & named by its name, & runInWorkFolder()
+runs TeX there. The xelatex profile shows the fontconfig cache, because without it fontconfig read
+every font before a short document that names one, which took twice as long. Two passes settle a
+table of contents & cross references, & a document TeX stopped on is not typeset again, because it
+would stop at the same line. A PDF TeX had begun when it stopped is removed, because it is a part
+of the document reported as the whole.
+
+TRACE NAMES IMAGEMAGICK'S DECODER. v4.2.5.
+ImageMagick otherwise reads a file by what is in it, & a file named .png that holds PostScript or
+MVG reached Ghostscript or the MVG coder under the name of an image. The image is copied into a
+work folder as source & read as png:source, jpeg:source & so on, which is refused for anything else.
+Potrace reads BMP & PNM itself, so those need no ImageMagick. A transparent part is laid on white,
+& only the first frame of an animation is traced.
+
+RESVG RENDERS AN SVG TO A PNG FIRST, & INKSCAPE IS ITS FALLBACK. v4.2.5.
+Resvg starts in milliseconds where Inkscape takes most of a second, & reads no script & fetches
+nothing. It fits a drawing to one dimension keeping its proportions, as Inkscape does, so a drawing
+given both is left to Inkscape, which stretches it, & renders as it always has. Resvg makes none of
+fontconfig's substitutions, so a family the server does not have is drawn in DejaVu Sans, which is
+what fontconfig gives Inkscape for a family it knows nothing of, & a drawing whose text found no
+font at all is rendered by Inkscape instead, because Resvg leaves that text out.
+
+MARKITDOWN WAS LEFT OUT. v4.2.5.
+It is a Python program with a large tree of dependencies, & what it extracts from PDFs, images &
+Office files the Document, OCR & Markup pipelines already do inside a sandbox.
+
+PANDOC READS & WRITES HTML, & THE MARKUP PIPELINE DOES NEITHER. v4.2.5.
+The core refuses html as a dangerous file, so none is ever uploaded, & a format list offering it
+would hand a user a button whose request ends with fatal error 14003. htm is no dangerous file, but
+ABOUT_DATA_DIRECTORY_PROTECTION.txt keeps it out of every format list, because a browser runs what
+an HTML page carries. XML is the other way round. The Data pipeline exists to convert it, so it is a
+conversion format from v4.2.5, & is safe for the reason an SVG is, the download & sandbox headers
+the DATA directory is served with, which the end to end suite reads back for an XML file.
+
+A PROGRAM WITH NO VERSION WAS PRESENT TO --install-depends. v4.2.5.
+Ubuntu 24.04's dasel is Dasel 2, which has no version command, & its yq is a different program in
+Python, so both answer with no version this release can read. --install-depends took each as present
+& fetched nothing, though --check-depends said it would fetch the own copy, & every Data conversion
+then failed with error 44001. It now makes the own copy wherever the entry can have one. An entry
+that cannot is still taken as present, because reinstalling a program that works helps nobody.
+
+A REPAIR RAISED THE STAMP OVER SETTINGS IT SKIPPED. v4.2.5.
+The format lists are in a section the configuration utility only displays, so the walk & a reset
+never change what an administrator listed. A repair skipped that section too, & so did its count of
+what it leaves missing, so the repair after the v4.2.5 drop in added the two timeouts, raised the
+stamp to v4.2.5 & left out the ten format lists, & every command then refused with error 28000. A
+repair adds a missing setting to such a section now, because adding one changes no value there.
+
+A GRAPH IS DRAWN BY GRAPHVIZ, WHICH READS NO FILE BUT THE GRAPH. v4.2.6.
+A graph can name an image or a shape file for a node, & Graphviz reads it from wherever the graph
+says, an absolute path included. SERVER_NAME is set for it, so it behaves as Graphviz does behind a
+web server & reads no file a graph names, & the pipeline warns where one was named. It travels with
+the command, as TeX's settings do, so it holds where no sandbox could be built. A graph can also
+give a node a link, which Graphviz writes into an SVG as it was given, javascript: included, & the
+DATA directory's download & sandbox headers cover it as they cover every SVG. gv is the only input,
+because dot is a Word template to the Document family, & a layout engine can run a long time over a
+large graph, so --Graph Conversion Timeout-- bounds it.
+
+RECIPE & OPF ARE REFUSED, & AN EPUB CANNOT BE. v4.2.7.
+A calibre recipe is a Python program calibre runs, & an OPF names by path the files calibre packs
+into the book, so both are refused as html is, & the Ebook pipeline no longer declares recipe. An
+EPUB carries a manifest naming its files too, & is what most e-books are, so the calibre profile's
+RequireSandbox is what keeps one from reaching a file outside it.
+
+THE IMAGE PIPELINE NO LONGER READS SVG OR EPS. v4.2.7.
+Its policy refuses both, so declaring them would offer a conversion that always fails. The SVG
+pipeline converts an SVG, with Resvg or Inkscape in its sandbox.
+
+IDENTIFY SAYS WHETHER NO TOOL OR NOT EVERY TOOL READ THE FILES. v4.2.7.
+Once FFprobe's profile required a sandbox, file & ImageMagick could read a selection unprotected
+while FFprobe was refused, & 37004 still said no tool could read the files. It says not every tool
+could, there, & the note on each audio or video file says its details were not read.
+
+A FORMAT IS OFFERED ONLY AFTER A SAMPLE OF IT CONVERTS THROUGH ITS PIPELINE. v4.2.8.
+Every format v4.2.8 offers was converted in its pipeline's own sandbox by the tools the application
+installs, & what came out was opened & checked for what went in. The samples LibreOffice, patool &
+Apache Tika test with stood in for the formats nothing on a test host writes, such as WordPerfect,
+Apple Pages, CorelDRAW, Visio, ARJ, CAB & LZH. A declaration the conversions showed untrue was
+corrected rather than offered. Inkscape 1.2 imports no DXF without a display & no CGM, & stops with
+an internal error writing a POV-Ray file of any drawing holding a rectangle or a circle. FFMPEG reads
+MicroDVD, JACOsub & MPL2 & has no encoder for any of them. Dia 0.98 has no jpg, bmp, tif or wmf filter,
+writes an empty CGM, & opens neither a CGM nor a shape. LibreOffice never wrote a PowerPoint add-in,
+so ppa left the presentation outputs. The one DMG found was a damaged HFS image 7-Zip rightly refuses,
+so dmg is still not offered.
+
+NO MACRO RUNS WHEN A DOCM OR AN XLSM IS CONVERTED. v4.2.8.
+A Word document & an Excel workbook whose VBA macro writes a marker into the file when it opens were
+converted to pdf, odt & ods in the sandbox, & no marker was written. The same files opened by
+LibreOffice with macros allowed write it, so the macros were real. LibreOffice's --convert-to never
+ran a document's macro in any test, even with its macro security set to low.
+
+A FILE HOLDING SEVERAL IMAGES IS READ AS ITS FIRST INTO A FORMAT HOLDING ONE. v4.2.8.
+ImageMagick reads a layered PSD as its layers & a GIF as its frames, & writes a numbered file for each
+into a format that holds one image, & never the file asked for, so the conversion failed with 8000.
+The pipeline reads [0] there, which for a PSD is the image its layers flatten to, & reads every image
+into gif, tiff, pdf, webp & ico, which hold several. The frame is escaped apart from the path, so the
+sandbox finds the path it rewrites. ImageMagick 7 with Ghostscript 10 renders only a PDF's first page.
+
+IMAGEMAGICK IS TOLD THE FORMAT IT WRITES. v4.2.8.
+Asked for a format it has no encoder for, ImageMagick warns & writes the format it read under the name
+it was given, so a server whose libheif had no AV1 encoder handed out a png named avif & called it a
+success. The output is named FORMAT:path, & such a request now fails with 8000. On Ubuntu 24.04 libheif
+recommends its AV1 encoder & only suggests its HEVC decoder, so building ImageMagick there reads no heic.
+
+HEIC, HEIF, EXR & CAMERA RAW. v4.3.0.
+build-imagemagick-v7.sh installs LibRaw & OpenEXR & builds ImageMagick with both, & installs libheif's
+HEVC decoder & encoder & its AV1 encoder where a release packages them apart, as Ubuntu 24.04 does &
+Debian 12 does not. Image then reads exr, cr2, nef, arw & dng & writes heic, heif & exr. A CR2, a NEF,
+a DNG & an EXR made outside the project were read, & HEIC, HEIF, AVIF & EXR written & read back. No ARW
+sample could be fetched, so arw is offered on LibRaw's word. LibRaw warns of corrupted data in the CR2
+& still decodes it.
+
+IMAGEMAGICK IS PINNED, CHECKED & HARDENED. v4.3.0.
+build-imagemagick-v7.sh downloaded ImageMagick.tar.gz, which is always the newest release, & built it
+unchecked. It now clones the 7.1.2-36 tag from ImageMagick's repository & builds it only where the tag
+names commit dcec873ede2912a1b045a50fd54cd138ee5f3fa4. A commit names its whole tree, & git checks every
+object it fetches against its name, so a moved tag or an altered fetch builds nothing. A release
+archive's checksum would serve as well, but neither imagemagick.org nor GitHub's downloads could be
+reached from the machine that pinned it, & a checksum not computed from the file is a guess. The fetch
+& the check come before anything is removed, so a failure leaves the installed ImageMagick in place.
+The approval record asks for _FORTIFY_SOURCE=3, a strong stack protector, PIE & full RELRO. Ubuntu
+24.04's compiler already applies every one of them, as the build here showed, so the flags make the
+same build where a compiler does not. It defines _FORTIFY_SOURCE itself, so it is undefined first, &
+Debian's & Ubuntu's both build PIE, so -pie is not passed. The record also names --with-modules with --disable-shared, which contradict each other,
+because a module is a shared library, & --with-security-policy=head, which is none of ImageMagick's
+four. The build keeps its shared libraries without modules, as before, & installs the secure policy,
+which ImageMagick names for untrusted images.
+In a sandbox a pipeline's own policy covers the host's, so the secure one decides nothing there.
+Outside one both are read, the pipeline's first. A rule the host's names overrides the pipeline's, &
+its resource limits bind, so a PDF, an image over 8000 pixels wide or high & one of more than 32
+frames are refused there. Each was seen refused with the Image pipeline's policy named in
+MAGICK_CONFIGURE_PATH. The build took two & a half minutes on two cores of Ubuntu 24.04, & its last
+lines confirmed the pin, the hardening & the policy.
+
+WEBM IS VP9 & OPUS, ENCODED IN REAL TIME. v4.3.0.
+VP9's own settings took three times as long as a ten second 720p video lasted, on two cores. Real time,
+a thread per row & a constant quality of 30 took 2.6 seconds against H.264's 2.2, with an SSIM of 0.996
+against H.264's 0.994, so a Raspberry Pi can write one.
+
+A 3GP'S SOUND IS AAC. v4.3.0.
+A 3gp's own sound is AMR, & Ubuntu 24.04's FFMPEG has no AMR encoder, so a 3gp of any video with sound
+failed there. Video & Stream name AAC, which every 3gp player plays.
+
+A STREAM IS COPIED ONLY INTO A CONTAINER THAT HOLDS WHAT IT CARRIES. v4.3.0.
+A stream carries H.264 or HEVC video & AAC, AC-3 or MP3 sound. mp4, mov, mkv, ts & flv hold them as they
+are, so they are copied. m4v holds no HEVC, & it & avi, mpeg, wmv, webm, ogv & 3gp are encoded as the
+Video pipeline encodes them, & an audio format takes the sound alone. Each was written from a local
+H.264 stream & an HEVC one.
+
+AN UPLOADED TS IS A LEAF. v4.3.0.
+The walker treats a segment as a leaf, with nothing to fetch, but the inspection before it read an
+uploaded ts whole & for addresses, as it reads a playlist. A segment is binary. x264 writes its own
+web address into the first frame it encodes, so a ts holding that frame was refused for plain http, &
+bytes that happened to read as a private address refused others. A ts larger than PHP's memory limit,
+128 MB in the php.ini the project ships, ended the request. A segment is now classified from its first
+five packets & read for nothing else, & a playlist is read whole & for every address, as before. No
+demuxer in the stream whitelist that reads a file opening with the sync byte follows a reference, &
+hls reads only a file that opens with #EXTM3U. The QC pass for v4.3.0 found it by converting a ts
+through Apache, which no suite had done.
+
+A DOCUMENT CONVERTER THAT RAN TO ITS END IS ASKED ONCE. v4.3.0.
+LibreOffice exits 0 whether it wrote a file, found no filter for the pair or could not load the file,
+& asked again it does the same. A LibreOffice a memory ceiling, a supervisor or a crash stopped exits
+above 128, & may finish when asked again, so only that one is retried.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -746,6 +1298,21 @@ so --update=NOW & --update NOW differed. Another lowercased the command & compar
 flag exactly, so --clean now -Y asked a question already answered. The list of targets that are
 case sensitive missed a pipeline name & the values of --app, & running the commands found both.
 
+ROOT IS THE ACCOUNT WHOSE ID IS 0, & THE KERNEL ASKS NO PROGRAM WHO IS RUNNING. v4.3.3.
+identifyRunningAccount() reads the ID from posix_geteuid, or from /proc/self/status where PHP has no posix
+functions, & the name & home from posix_getpwuid, or from /etc/passwd. Until v4.3.3 verifyRunningContext
+asked whoami & took root to be whichever account it printed as root, while verifyCodeIsTrustedByRoot,
+establishDataLocations & the loader -fp writes asked posix alone. Without posix, root was root to the first
+& not to the rest, so it ran without the tree check & with the web server account's cache folder as HOME.
+Every decision about root reads the one function now. One that cannot read an ID halts with 28010, because
+the process may be root & each decision after it would be a guess. folderIsHeldForRoot already judged such
+a process as root. A process that took root's protections & none of its privileges was considered & refused,
+because every path written for an account that is not root would then have to be safe for root as well.
+The Dependency Core's scratch folder, the sweep & the environment record read the same function, &
+findAccountDatabaseEntry() reads /etc/passwd & /etc/group where the web server account is looked up without
+posix, so whoami, id & getent run nowhere in the Engine. Every curl the Engine runs starts with -q, so no
+.curlrc changes a request.
+
 ROOT JUDGES EVERY FOLDER ABOVE A NAME, NOT ONLY THE NAME.
 Renaming a folder within its parent needs no write permission on the folder itself, which was
 measured. Nothing checked the folder above a name until v4.0.1.
@@ -787,7 +1354,7 @@ data locations, unprivileged namespaces, the four per conversion limit settings 
 cleanup interval. Every template since v3.9.6 holds them, & --config --repair adds one a config.php
 written by hand lacks.
 
-A PATH HAS A SANITIZER OF ITS OWN. v4.2.5.
+A PATH HAS A SANITIZER OF ITS OWN. v4.3.1.
 sanitize() removes what a name must not hold. A path with a character removed names a different
 file, so a path could not go through it, & an application that took a path from its operator read
 it raw & said so in a comment. That was an exception to rule 21, & the rule has none.
@@ -817,14 +1384,14 @@ A NAME READ FROM A FOLDER IS NOT INPUT, & IS NEVER SANITIZED. A file is named wh
 chose, a control character included, & refusing the name would let a file hide behind it. It is
 used byte for byte, & made printable only where it is shown.
 
-AN APPLICATION'S HANDLER SETS THE EXIT STATUS. v4.2.5.
+AN APPLICATION'S HANDLER SETS THE EXIT STATUS. v4.3.1.
 runApplicationArgument() threw away what the handler returned & exited 0. The reference
 application declares no handler, so nothing had ever returned one. A command line is run by
 scripts & a script reads the status, so a whole number from 0 to 255 is the status, nothing is
 still 0, & anything else is a failure that is logged. The second value was read from the third
 argument whichever way the first was written, so  --app-x=A B  lost B.
 
-A FOLDER IS HELD BY ENTERING IT. v4.2.5.
+A FOLDER IS HELD BY ENTERING IT. v4.3.1.
 folderIsHeldForRoot() lets root work by name in a folder nothing but root can replace. Root acting
 on a file in a folder another account owns has no such folder. enterFolderWithoutFollowing() makes
 that folder the working folder of the process, one name at a time from the filesystem root. It
@@ -837,7 +1404,7 @@ the path of the working folder & opens the whole path. So a file opened there is
 lstat showed, by device & inode, before a byte is read, & no file is created there by name.
 A PHP built to run threads keeps a working folder for each thread, & is refused.
 
-TEXT NOBODY VETTED IS MADE PRINTABLE BY THE KERNEL. v4.2.5.
+TEXT NOBODY VETTED IS MADE PRINTABLE BY THE KERNEL. v4.3.1.
 The Workflow Core has had printableWorkflowText() from v4.2.2, for a name read from a folder the
 web server account can write. The second application wrote the same function four more times, in
 its core & in each of its three pipelines, because a pipeline calls nothing of an application's &
@@ -853,7 +1420,7 @@ takes back up to three, until what is left is whole characters.
 IT CHANGES WHAT IS SHOWN & NOTHING ELSE. Text that names a file is still used byte for byte
 wherever the file is reached, & an entry is still logged as it is handed over.
 
-A FILE THE KERNEL OPENS IS CLOSED IN EVERY COMMAND THE PROCESS RUNS. v4.2.5.
+A FILE THE KERNEL OPENS IS CLOSED IN EVERY COMMAND THE PROCESS RUNS. v4.3.1.
 A handle a process holds open is handed to each command it starts, & to what that command starts,
 unless it was opened to be closed there. openFileWithoutFollowing() opened root's logfile & every
 lock without saying so. HRProtect runs a scanner in a sandbox, as root, & the list of what a
@@ -866,7 +1433,7 @@ could have been relying on one.
 IT WAS FOUND BY LOOKING, & NOTHING CHECKED FOR IT. What a sandboxed program can reach is the folders
 it is shown, the handles it is handed & the environment it is given. Only the first was ever listed.
 
-WHAT PHP OPENS WHEN IT IS HANDED A PATH, AS MEASURED. v4.2.5.
+WHAT PHP OPENS WHEN IT IS HANDED A PATH, AS MEASURED. v4.3.1.
 The comment above enterFolderWithoutFollowing() said fopen() opens the whole path, which looks
 every folder up again. It may not look. PHP keeps where each path last led, & fopen(),
 file_get_contents(), hash_file() & file_put_contents() go there until clearstatcache(TRUE) has it
@@ -874,6 +1441,13 @@ forget every path. lstat(), stat(), scandir(), unlink() & rename() go where the 
 The comment says so now. What it concluded is unchanged. A caller compares the open handle with
 what lstat showed it, & creates no file by name in a folder held only by entering it.
 No line of code changed.
+
+A COMMAND LINE STARTED IN A FOLDER THAT IS GONE WORKS FROM /. v5.1.0.
+A command line keeps the folder it was started in, because an operator names files from it. One that
+no longer exists names nothing, & dash says getcwd() failed for every program a command starts from
+it, 48 times for -v. The kernel enters the filesystem root before anything is started, & keeps the
+folder it was started in, with its device & inode, in $OperatorFolder & $OperatorFolderStatus, which
+a command that moves the installation reads to say where it left the shell.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -969,6 +1543,14 @@ Until v4.0.1 root swept sessions as itself. The sweep resolves each name, makes 
 it, so a link swapped in at the right moment sent all three wherever it pointed. -c was root only.
 This & every web request were handed the session folder of the request making them rather than the
 DATA folder, so no expired session in DATA was ever removed.
+
+A THRESHOLD OF 0 KEEPS FILES FOREVER. v5.0.0.
+config.php has always said --File Deletion Age Threshold-- of 0 keeps files forever, & cleanDataLocation()
+expired every session at 0, because every session is older than nothing. Every request, a bare -c &
+the Resource Manager's sweep handed it the setting, so an administrator who set 0 lost every session
+on the next request, one being converted included. HRCloud3 found the two disagreeing. Its own suite
+set 0 to make every session expire. resolveDeleteThreshold() reads the setting for all three, & a 0
+sweeps nothing. cleanDataLocation() still expires everything at 0, because -c now & -c 0 ask for it.
 
 EVERY EXPENSIVE OPERATION TAKES A BUDGET, & EVERY FAILURE RETURNS IT.
 Only convertFiles() once asked permission. Archiving, OCR & the user virus scan ran unmetered, so
@@ -1095,13 +1677,13 @@ says whether it is encrypted, so every share link began http. establishEngineSes
 connection first. A comparison of the two trees' sessions over https found it, & a comparison
 over http would not have.
 
-THE PROTECTION PAGES OF THE KERNEL & THE ENGINE NAME NO APPLICATION. v4.2.5.
+THE PROTECTION PAGES OF THE KERNEL & THE ENGINE NAME NO APPLICATION. v4.3.1.
 The index.html in Resources/Kernel, Resources/Engine & its Cores & Managers folders was titled for
 the reference application, & sent a browser to that application's entry point after five seconds.
 In any other application that is an address the application does not have. The Engine holds no
 application's name or entry point, so each is a page that names nothing & goes nowhere.
 
-AN APPLICATION STARTS A WORKER OF ITS OWN THROUGH THE ENGINE. v4.2.5.
+AN APPLICATION STARTS A WORKER OF ITS OWN THROUGH THE ENGINE. v4.3.1.
 The Workflow Core could start a PHP worker, & only for a workflow. An application with long work of
 its own, as a scan of a whole server is, had no way to start it that did not copy that function.
 startApplicationWorker() is that function with the workflow taken out. It starts the entry point
@@ -1115,7 +1697,7 @@ NO MANAGER IS TOLD. The managers are the web server account's, & the first user 
 A manager cannot signal root's process, & root reads no manager's state. Whether work root starts
 should also be given a token of the budget is not decided, & nothing here prevents it.
 
-AN APPLICATION PUTS A COMMAND OF ITS OWN ON A SCHEDULE THROUGH THE ENGINE. v4.2.5.
+AN APPLICATION PUTS A COMMAND OF ITS OWN ON A SCHEDULE THROUGH THE ENGINE. v4.3.1.
 The Setup Core wrote the units of the listener & of the Environment Manager, each by a function of
 its own. An application with a command to run on a schedule, as a scan of a server is, had no way
 to have one written that did not copy those functions & write to /etc itself.
@@ -1145,11 +1727,33 @@ WHAT IS NOT KNOWN. No unit this writes has been started by systemd in a test. Th
 text to the letter & have systemd-analyze read it. Whether a reload alone moves a running timer to
 a new calendar is not known either, so -fp prints the restart that is sure to.
 
---setup --install-service DOES NOT FAIL AN APPLICATION FOR HAVING NO LISTENER. v4.2.5.
+A TIMER'S STATE SAYS WHEN IT LAST RAN & HOW ITS SERVICE LAST ENDED. v5.1.0.
+applicationTimerState() said whether a timer was installed, enabled & running, & when it would run
+next, so an application could not tell a timer that runs its command from one whose service fails
+before the command is reached, as a confined unit does where it cannot see the installation.
+HRProtect asked for two more answers from systemctl show. Last is when the timer last fired, read
+as Next is. Result is how its service last ended, in systemd's word, & Status is the number its
+command exited with, & each is held to its own characters, because a page shows it. HRProtect also
+recorded that a calendar systemd cannot read falls back to daily for every timer, that no timer can
+be run after another, & that -v lists only what a setting switches off. None was built. Daily is
+still a schedule & its warning names the timer, HRProtect's check takes no lock, so nothing needs an
+order yet, & HRProtect's own report says what enables its check.
+
+--setup --install-service DOES NOT FAIL AN APPLICATION FOR HAVING NO LISTENER. v4.3.1.
 The command exited 1 wherever the listener was skipped. An application that switches resource
 awareness off has no listener, so the command could only fail for it, whatever it wrote.
 A listener that is skipped because the application has none is no longer a failure. One that is
 wanted & skipped, as where systemd is not running, fails the command as it did.
+
+ONE PROTECTION PAGE, BUILT FROM A TEMPLATE. v4.3.1.
+The Engine had three: the files it distributes, the application's root index.html copied into each
+required directory on every request, & a page the Environment Core built inline, which put markup in a
+Core. The page is now one template component, Resources/Engine/UI/protectionPage.html, & the files the
+Engine distributes are that page rendered. Its logo is a data URI, because a page in a folder at any
+depth cannot name another file the server is sure to serve, & a broken image is a console error.
+A timer on the page was considered & declined. A fuzzer reads the status code & never runs the page's
+script, so a timer slows only a person, & a delay on the server holds an Apache worker for each request,
+which turns the page into the lever a denial of service needs.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1434,6 +2038,72 @@ pipelineCore.php.
 A COMPLETE INSTALL STATES ITS STAGE COUNT ONCE.
 The second permissions pass of runCompleteInstall was added without its summary line, which went on
 saying six stages while every stage heading said seven.
+
+A CONVERTER THAT RAN TO ITS END NEED NOT BE ASKED AGAIN. v5.0.0.
+Seventeen retry loops in fifteen of HRConvert2's pipelines asked a converter as many times as --File
+Operation Retry Count-- allows, five by default, & waited a second longer before each attempt, six
+seconds in all, whether or not another attempt could change anything, & the library's still do. A
+converter given the same file does the same again, so pipelineRetryIsDue() allows another attempt only
+where a signal stopped the last one, as a memory ceiling, a supervisor or a crash does. HRConvert2's
+Document pipeline kept that rule from its v4.3.0, & its other pipelines took it at its v4.3.1.
+runPipelineCommand() runs a command & returns its exit status, which shell_exec() never gave, &
+pipelineCommandWasStopped() is the one place a signal is told from an exit, so no pipeline holds the
+numbers. Bubblewrap & the shell report a process a signal ended as 128 plus the signal's number. That
+was measured with bubblewrap 0.9 & dash, for a process killed inside a sandbox & out, for one killed
+from outside & for one that faulted. Only 129 through 159 is read as a signal, the signals numbered 1
+through 31, because a converter may exit with more on its own. FFMPEG from 6.1 exits with its own
+error code, 183 for a file it reads nothing in, 234 for an argument or a demuxer it refuses, 254 for a
+file it cannot find, 228 for a full disk & 255 for a file it may not open, & msgconvert's Perl exits
+with 255 where it dies. Each was measured. HRConvert2's Document read anything above 128 as a signal
+from its v4.3.0, & so did its v4.3.1 until its tests found FFMPEG & msgconvert asked again for files
+neither could read.
+FFMPEG & 7-Zip exit with 255 after catching a signal too, & are not asked again either. No converter
+is stopped by a real time signal. In HRConvert2 a Model attempt runs one stage or two, & is made again
+where a signal stopped either, as its modelAttemptStatus() says. Its Graph, Markup, Email & LaTeX
+still stop at a timeout, LaTeX at an error TeX logged & Data at a structure it refuses, as before.
+The library's pipelines take the rule as they are reconciled with HRConvert2's.
+
+A CONVERTER A CRASH STOPPED IS NOT ASKED AGAIN EITHER. v5.0.0.
+HRConvert2's v4.3.1 read 129 through 159 as a signal & asked a converter again after any of them. A converter
+that crashed, with SEGV, ABRT, BUS, FPE or ILL, is handed the same file again & crashes again, so a
+model that crashed Assimp was converted, & crashed it, as many times as
+--File Operation Retry Count-- allows, & meshlabserver aborted as often on every obj the bridge
+handed it. Only KILL & TERM, 137 & 143, are asked again, which a memory ceiling, a timeout & a
+supervisor send, & after which an attempt may finish. An address space limit makes a tool fail
+rather than be killed, so the attempt that reaches one is not made again either, & the next would
+reach it too.
+
+THE CONFIGURATION UTILITY WRITES AN EXPRESSION AS IT IS. v5.1.0.
+A setting of type expression was formatted as a quoted value, so a reset wrote the text of the
+expression as the setting. Resetting Directory Information made $LogDir the text $ConvertLoc.'/Logs',
+& with it $HomeLoc & $BackupLoc, & a reset of $SpinnerColor made the colour the text $ButtonStyle.
+An expression is written as it is typed now, where it is a quoted value, or a setting alone or joined
+to quoted values with a dot, which are the forms the templates use, & anything else is refused.
+
+SOME SETTINGS ARE CHANGED ONLY IN config.php. v5.1.0.
+Automatic updates & their source, & the Environment Manager's leave to repair & to rewrite the
+configuration, each let the application change itself or the host without a person. The model marks
+them ByHand, & the configuration utility shows them as BY HAND & never sets or resets them. A repair
+still adds one that is missing, at its default, as it adds a setting to a section the utility only
+displays, because a file missing one cannot start. Turning one on is an edit made in the file,
+deliberately, as Justin asked. The three sandbox switches were BY HAND in a draft of HRConvert2's,
+& the reconciliation that took the change into canon marked one of them. --Allow Unprivileged
+Namespaces-- lets -fp switch a restriction of the host's kernel off, which is the application
+changing the host, so it is BY HAND. --Require Sandbox-- & --Require Sandbox On Docker-- change
+nothing on the host & only decide whether a conversion may run without a sandbox, & a reset puts
+each back to TRUE, which is the safe default. A BY HAND setting is left alone by a reset, so a
+requirement switched off in the file would outlive a reset made to put things right.
+
+TWO CHANGES IN ONE SECOND EACH KEEP A BACKUP. v5.1.0.
+The backup taken before every write is named for the second it is taken in, & a backup never
+overwrites, so a second write in the same second was refused with 32002 & nothing was written. A
+script resetting two settings in a row lost the second. The next name is taken now, -2 & on to -99.
+
+THE GATE & ENCRYPTION CORES ARE THE ENGINE'S, & NO EXAMPLE PINS EITHER. v5.1.0.
+Each was written by the one application that needs it, & neither example has anything to judge or
+to encrypt, so pinning one would add a core nothing runs. The Encryption Core is new cryptography,
+tested by HRCloud3's suites, which canon runs, & reviewed by nobody outside that work. Canon takes it
+as tested, & a review by someone who did not write it is due before a second application pins it.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1630,6 +2300,14 @@ THE MODEL KNOWS EVERY SETTING A REPAIR MAY ADD.
 The Environment Manager settings were added to config.php alone at first, & --config --repair then
 reported that it would add nothing while the file was demonstrably short of them.
 
+A MODEL'S OWN DEFAULT IS ITS TEMPLATE'S VALUE. v5.0.1.
+collectConfigModel() writes each template's values over the defaults a model gives itself, so a
+model's own default is written only when its template cannot be read. A stale one shows nowhere
+else, & the Engine's for --Maximum Per Conversion Resources-- was found without Scan by reading it at
+v5.0.0. Both code checkers hold every one to its template from v5.0.1. Whitespace & comments outside a
+string do not decide a value, so they are not compared, & a difference inside a string is. The fifty
+three defaults the Example's two models hold all matched when the check was written.
+
 AN OUTPUT WHOSE NAME IS TAKEN IS GIVEN THE NEXT FREE ONE.
 Until v4.1.0 verifyFile() deleted the file holding the name, except for a document, an archive or
 one of a selection of files, which were not cleaned. Their converters skip an output that already
@@ -1661,6 +2339,48 @@ round. An int that was 0 was called FALSE, & a bool that was FALSE was said to b
 --Require Resource Awareness-- is not ignored when resource awareness is off, it refuses everything,
 so its model carries a Conflict & --config lists it apart. It was raised as 31010, the number for
 an Engine that did not load, & ERROR_DESCRIPTIONS already gave the contradiction 31013.
+
+A FORMAT LIST NEVER OFFERS A FORMAT THE CORE REFUSES. v4.2.7.
+A list was offered as config.php wrote it, so one naming a refused extension drew a button whose
+request was refused. verifyGlobals() builds every list through withoutRefusedFormats(), which drops
+the format & names the setting in a warning. --config --repair never changes a value an
+administrator listed, so the warning is how a config.php written before v4.2.7 loses recipe & opf.
+The stream output list is built from the audio & video output lists once each has been through it,
+rather than read from config.php a second time, & the subtitle input list is lowercased like every
+other.
+
+A MENU NAMES ITS FAMILY. v4.2.8.
+convertFiles() asked the families in order & converted with the first whose lists held the pair. An
+interface draws a menu for every family that reads a file, & two can offer one output, so docx to pptx
+asked of the Markup menu went to the Document family, & LibreOffice makes no presentation of a text
+document. Each menu sends conversionFamily, & conversionFamilyFor() converts with that family where its
+pipeline serves the pair, & otherwise with the first family whose pipeline does. A pipeline's exclusion
+therefore moves a pair to the next family, which is how pdf to txt from the Document menu reaches
+Calibre. A workflow names no family & takes the same path without the first step.
+
+EVERY FAMILY HAS AN INPUT LIST & AN OUTPUT LIST. v4.2.8.
+The Document & Spreadsheet lists were each both, so a format LibreOffice reads & cannot write, such as
+WordPerfect, could not be offered. Each became two settings, as Presentation's had. The Archive family
+read --Supported Archive Formats-- for both directions while the archive menu was drawn from
+--Supported Dearchive Formats--, so a gz drew a menu that failed with 5006, & the Dearchive list is now
+its input list. The image, drawing & OpenSCAD lists, $UserImageArray, $UserDrawingArray &
+$UserSCADArray, were read by nothing but the interfaces once they read the input lists, & were retired.
+Model keeps its combined list until its importers are audited.
+
+A FAMILY MADE OF KINDS CLAIMS A PAIR ONLY WITHIN ONE. v4.3.0.
+The Document family's lists merged documents, spreadsheets, presentations & XPS, so it claimed docx to
+pptx & xlsx to docx, & LibreOffice, which writes nothing across them but a PDF, made nothing. Its menus
+offered only what one kind lists. applicationConversionFamilies() names its kinds third, &
+conversionFamilyClaims() holds a pair to one of them, so a request naming no family, as a workflow's
+does, reaches Pandoc for docx to pptx. Every pair conversionFamilyFor() chose for v4.2.8 was chosen again
+against the stock lists, & the seventeen that changed all moved from Document to Markup. Spreadsheets
+list pdf, which LibreOffice writes, so a workflow still converts one to pdf.
+
+THE STREAM FAMILY READS STREAMS. v4.3.0.
+Each of its lists held both the stream list & the audio & video outputs, so it claimed every audio &
+video pair. A request naming it sent an mp4 to the stream inspector, which refused it with 21001, & an
+mp3 to mp4 conversion, which no other family claims, reached it too. It reads $StreamArray & writes
+$StreamOutputArray, as its menu always offered.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1693,6 +2413,30 @@ carried went with it. Until v4.0.6 a request found no MeshLab while -v run from 
 because meshlabserver aborts without a display, & every Model request warned. An earlier release
 routed Model conversions on the input extension alone, sent an obj to off conversion to Assimp, &
 retried a command that could never succeed until it timed out.
+
+STRICT CONTRACT MODE READS THE CONTRACT'S TEXT, & REQUIRES SIX VALUES. v4.3.4.
+--Engine Strict Contract-- was documented & nothing read it until v4.3.4. engineConfig.php gives most
+contract values a default before it loads the contract, so isset() finds every one set & cannot tell
+a value the contract gave from one it forgot. The contract's text is read instead, without executing
+it, as every version is read, & a value is set where a line begins by assigning it, unindented. An
+assignment inside a condition is reported, because the default still applies whenever the condition
+does not hold. Only a value whose default is wrong for every real application is required, so strict
+mode never asks for one an application may rightly leave out. Those are the name, the entry point, the
+managed locations, the layout, the pin sources & the setting defaults, & two applications left on the
+default name share their units, sandbox profiles & startup key on one host. The list is a function's
+rather than a setting's, so no contract can shorten it, & both checkers read it from engine.php, so
+neither can drift from the Engine. The checkers report the same six on every build whatever the
+setting says, because a released application ships it FALSE & a value left out is still a mistake.
+A value left out stops the Engine starting rather than ending the command, so -v & -h still answer &
+say where to look. ERROR 31027 names every value at once, because a developer told one at a time
+starts the application six times.
+
+A BOOTSTRAP SCRIPT AN APPLICATION DOES NOT SHIP IS NOT A FAILED PIN. v5.1.0.
+The Starter pins $RequiredConfigScript, because the Engine judges an installed script by it, & ships
+no script, so --build --pins found nothing declaring SCRIPT_VERSION & refused the pin, & the command
+failed whatever else held. An application need not ship a script, & one that is not there is never
+run, so the pin says NOT SHIPPED & is no failure. A script that is there & declares no version, or
+two, is refused as before. Every other pin names a component the application runs.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1803,6 +2547,17 @@ image conversion, & every press of one failed. Each pipeline names what it canno
 page draws by $OfferedConversionTypes, which leaves out a type whose tool is not installed. $Allowed &
 $SupportedConversionTypes are not narrowed, because a file a server cannot convert is still one it
 can upload, archive, scan, share & delete.
+
+EVERY LANGUAGE PACK WAS READ AS A PAGE SHOWS IT. v4.2.6.
+A pack is PHP, so one that runs shows nothing wrong, & a string can still be wrong on the page. Each
+string was checked three ways. Every letter was matched to the scripts its language is written in,
+which found Chinese, Arabic, Greek & Sinhala letters inside Syriac words, a Hindi sentence in the
+Chinese pack & an English word in three Urdu strings. Every variable & placeholder English builds a
+string from was looked for in each translation, which found a Bengali count written as a number &
+two Chinese variables written inside the quotes. The sentences that count uploaded files were
+printed for many counts, which found sixteen languages whose words did not agree with the count,
+a sentence printed twice in Hindi & Italian, a Persian sentence that ended on a second verb, & a
+second copy of the opening sections in Polish.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -2275,7 +3030,71 @@ because no test can set that time to the past & a deletion nobody can test is no
 
 A KERNEL THAT DELEGATES NO CGROUP CONTROLLERS CANNOT HOLD A PER CONVERSION LIMIT.
 That is the kernel's decision, & it is normal on a NAS or an appliance. Conversions there are
-still bounded by scheduling priority.
+still bounded by scheduling priority, & from v5.0.0 by a data limit on each process.
+
+EVERY COMMAND HAS A TIME LIMIT, & IT IS THE ENGINE'S. v5.0.0.
+Seven pipelines bounded their own converter, Graph, LaTeX, Markup & Scad from a setting each &
+Resvg, Email & Data from a figure in the code, & every other converter could run for ever. A
+converter that never finishes holds its worker, & with resource awareness off nothing reaps it.
+limitCommand() wraps every command sandboxCommand() returns, so HRConvert2 put the time limit there
+at its v4.3.5, & its seven lost theirs. Each figure they used is the shipped figure for its type,
+but Resvg's, which is SVG's 300, because Inkscape had none & the two share a type. The library's
+seven keep theirs, inside the sandbox, until they are reconciled, & whichever comes first stops a
+command, so an administrator who raises one of their settings raises the type's figure too.
+
+IT HAS A TABLE OF ITS OWN, & NOT A THIRD FIGURE IN --Maximum Per Conversion Resources--.
+The listener scales that table by load & hands it back as two figures, & parseConversionLimit()'s
+two figures are read by the Resource Manager & by --Minimum Per Conversion Resources-- too. A time
+limit must never shrink with load, because a loaded host makes a conversion slower, not cheaper.
+
+IT IS ON WHATEVER --Enable Per Conversion Limits-- SAYS. The seven timeouts held with the setting
+off, & a hang is not something an operator turns the ceilings off to allow.
+
+timeout IS OUTSIDE EVERYTHING & SENDS TERM ONLY. Outside, it stops the scope, nice & prlimit with the
+sandbox, & TERM to bubblewrap is never ignored, where a tool inside may catch it. A command it
+stops exits 124, which pipelineCommandWasStopped() does not count. With -k a stubborn command would
+be KILLed, & timeout then reports 137, which is asked again, so one hang would be three.
+systemd-run --scope, nice & prlimit each replace themselves with what they run, so bubblewrap's
+parent is timeout in every mode, & a supervisor that kills timeout still takes the sandbox down.
+
+THIS HOST'S SHELL DOES NOT REPLACE ITSELF WITH A COMMAND. Ubuntu 24.04's dash 0.5.12 keeps sh -c
+between PHP & the command, for exec(), shell_exec() & proc_open() alike. Killing that shell took
+bubblewrap down only because bubblewrap's parent was the shell. With timeout between them it left
+timeout running, & the sandbox under it until the limit. Identify's watchdog killed the shell, so
+it starts its command with exec, in HRConvert2 & in the library from v5.0.0. The archive extraction
+stops every process under the shell, & the stream supervisor kills the PID a backgrounded job
+reports, which is timeout's.
+
+NOTHING AN INTERRUPTED COMMAND LEFT IS KEPT, WHERE A PIPELINE ASKS. A converter a ceiling killed after
+writing part of its file leaves that part, so pipelineAttemptIsDue() sees a file & asks no more, & the
+part is offered. HRConvert2 found its LibreOffice module, OCR, Metadata, Archiver & PDF keeping a part
+the same way, & Model's second stage reading a part the first left. pipelineRetryIsDue() sees the
+path & the last status after every attempt, so the rule went there, & sixteen of HRConvert2's
+pipelines needed nothing. Its others run their command through runPipelineCommand(), which says how
+it ended where shell_exec() did not, & hand the status to discardInterruptedOutput(). 124 & 129
+through 159 count, & FFMPEG's 183, 234, 254 & 255 do not. A crash counts, so Dia's 139 on cgm removes
+the empty file it left at once. The library's pipelines still ask pipelineAttemptIsDue() alone, so
+a part an interrupted converter leaves there is still taken for a result until they are reconciled.
+
+A DATA LIMIT, NOT AN ADDRESS SPACE LIMIT, WHERE NO SCOPE CAN BE MADE. v5.0.0.
+HRConvert2 measured it with prlimit before it shipped. Chromium fails under an address space limit of
+2G & runs under a data limit of 2G, because it reserves far more than it touches. Each process gets
+its type's whole memory figure. Every case of HRConvert2's format suite converts under the shipped
+figures, & the least each heavy converter needed was: LibreOffice under 128M, Inkscape, Resvg, Dia &
+mat2 under 128M, FFMPEG at 1080p under 512M, Calibre's PDF output, which is Chromium, 192M to 384M,
+XeLaTeX 256M to 288M whatever the document, because TeX's arrays are fixed, & PyMeshLab under 768M
+for a million triangles. XeLaTeX is the closest to its figure, LaTeX's & Markup's default 512M. A
+ClamAV database could not be measured there.
+
+A USER SCOPE'S VARIABLES REACH systemd-run THROUGH env. v5.0.0.
+A user manager is found by XDG_RUNTIME_DIR & DBUS_SESSION_BUS_ADDRESS, & verifySystemdRun() hands them
+back as assignments for the shell, which limitCommand() wrote in front of systemd-run. With timeout
+outside everything the assignments followed timeout's figure, & timeout runs the word after it as a
+program, so every command a user scope held exited 127 before anything ran. timeout 5 FOO=x /bin/true
+exits 127, & timeout 5 env FOO=x /bin/true exits 0. env takes the assignments & becomes systemd-run,
+as an unsandboxed command already took its variables, so bubblewrap's parent is still timeout, & no
+command limitCommand() returns begins with an assignment. Found merging HRConvert2's copy, which
+carries the fault. Its suites never made a user scope.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -2324,20 +3143,63 @@ entry's FILE list & nothing else in the entry changes. Its own guard has an entr
 reference application's, under its own name, because one number may be documented under two
 labels. Its own errors are numbered above every block the Engine uses.
 
-THE NAMES THE ENGINE'S DOCUMENTS CITE PASS BY A LIST. v4.2.5.
+THE NAMES THE ENGINE'S DOCUMENTS CITE PASS BY A LIST. v4.3.1.
 The documents explain the Engine by what the reference application does with it, & name its
 functions & its settings. In an application nothing defines those names, so the documents the
 Engine distributes failed the Engine's own check before the application had written a line. The
 checker's REFERENCE_NAMES & REFERENCE_LABELS list each name with the reason it is cited. The other
 course was to rewrite the documents, which takes from them.
 
-A MESSAGE & ITS ENTRY ARE HELD TO EACH OTHER.
-Rule 17 has every warning & every error an application can produce documented. The Engine's
-checks hold an error to its number. Nothing held a warning to anything, or an error to its words,
-so a warning reworded in the code left an entry that describes a message nothing writes.
-check_messages.php, kept with HRProtect's tests, reads every call in HRProtect's own files that
-logs a warning or an error, & every warning HRProtect documents, & fails where either has no
-partner. It reads the code with PHP's own tokenizer, & is not one of the Engine's checks.
+A SETTING ONLY ONE APPLICATION LABELS IS NAMED BY ITS SHARED NAME. v5.0.0.
+HRCloud3 wrote the Page & Storage Cores' documents with the labels of its own settings, which no other
+application's config.php holds. The reference application's settings are examples of
+what a setting does, which is why they pass by a list. These are the settings the cores themselves
+read, & each is read by a shared name $EngineSettingNames maps to whatever an application calls it, so
+the documents name the shared name, as ABOUT_ENGINE_CONTRACT.txt already did. A message the Storage
+Core writes names its setting in plain words, because the Engine cannot know the label. From v5.1.0
+the terms of service & the privacy policy are read the same way, by TermsOfServiceFile,
+PrivacyPolicyFile, RequireAgreement & RequireAgreementAgain, & the Authentication Core's messages
+name each document in plain words.
+
+CANON NAMES ITS OWN RELEASES, & AN APPLICATION'S BY WHAT THEY WROTE. v5.1.0.
+Every release number HRConvert2 & HRCloud3 wrote into the Engine's code & documents is canon's, as at
+v5.0.0, because canon never had the releases between. A sentence that compared two of those releases
+says what changed instead, & a record or a copy an application's earlier release wrote is named by
+what it holds, as a record that names no level, because canon wrote none of them & the application's
+installations hold them. The reconciliation files & the changelogs keep the applications' numbers.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--The Error Catalogue--
+
+EVERY MESSAGE IS HELD TO ITS LINE. v4.3.1.
+Rule 17 had every warning & every error documented, & nothing checked it. HRProtect's
+tests/check_messages.php held its own files to the catalogue, & became the Engine's
+hrconvert2-messages-cli.php. Run on the whole kit it found 453 messages with no line, 13 calls it
+could not read & 4 lines no call raised. Each was documented or put right, rather than listed as
+an exception.
+
+A LENIENT MATCH HID WHAT IT SHOULD HAVE FOUND.
+A call & a line first agreed wherever something unknown on either side could stand for anything on
+the other. A call that began with a name & ended with a reason agreed with every line that ended
+the same way, so a refusal of a manifest entry passed for a workflow worker's. Something unknown
+now stands for up to two words, or for words around something unknown of the other side. Two is
+what a choice between it is & they are needs, & three let the subject of a sentence through again.
+
+A MESSAGE HELD IN A VARIABLE WAS READ FROM ITS NEAREST ASSIGNMENT.
+That read one branch of an if & passed the others unchecked, & a variable list() filled from
+another call was read from an older assignment. Every assignment that can reach the call is read
+now, back to one every way to it passes through, & one list() fills cannot be read at all. Reading
+every branch found the installer warning with texts it never warns with, so its failures are kept
+apart from its notices rather than a message that never happens documented.
+
+AN ERROR WHOSE NUMBER IS CHOSEN AS THE CODE RUNS WAS NOT CHECKED.
+The Archive & Scan pipelines pass a variable, & three of their errors had no line. The number is
+read the way a text is, & each it may be is held to its own lines.
+
+A CALL THAT LOGGED ONLY ANOTHER CALL'S NOTICE SAID NOTHING OF ITS OWN.
+The notice the kernel hands back names a path & a reason, & not what was being done. Each such call
+begins with a sentence of its own now, so the log says what failed & the catalogue can hold it.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -2512,9 +3374,10 @@ pipeline that reads none of it can be carried by another application as it is.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 --Events--
 
-AN EVENT IS KEPT BY A CORE OF THE APPLICATION'S OWN, & THE APPLICATION RUNS WITHOUT IT.
+AN EVENT IS KEPT BY A CORE THE APPLICATION RUNS WITHOUT.
 The record is something a scan does not need. A Core that is switched off, missing or of another
 version costs the record & nothing else, & a command warns once that it keeps none.
+The Core was HRProtect's own from v0.0.3. The Engine took it as it was, & from v0.0.9 HRProtect runs the Engine's.
 
 THE RECORD IS ONE LINE OF JSON FOR EACH EVENT, IN A FILE FOR EACH DAY, & NOTHING REWRITES IT.
 A line is added under a lock held for that line. Nothing in HRProtect changes a line or removes
@@ -2739,4 +3602,92 @@ WHAT IS WRITTEN DOWN IS WHAT WILL BE BELIEVED.
 coverage.state holds each part & its state, & nothing of why. One function says what a part & a
 state may be, & the writer & the reader both ask it. So no record is written that the next check
 would refuse, which would make every check a first check.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--The Canon Engine--
+
+THE ENGINE IS CANON'S, WHOLE, FROM v0.0.9.
+Until v0.0.9 HRProtect carried the Engine of its starter kit with twelve changes of its own. The
+maintainer took the twelve into canon at v4.3.1, with the Event Core, the two scanner pipelines, the
+Quarantine pipeline & the tests. v0.0.9 takes canon's v5.1.0 & gives each back. HRProtect holds no file
+of the Engine's it wrote itself any longer, & what it changes in one is marked ur until canon takes it.
+
+A FILE THAT MOVED IS RETIRED IN THE CONTRACT.
+The Event Core moved from Resources/Cores into Resources/Engine/Cores, & ScanCore from Resources/ScanCore
+into its pipeline. An installation of v0.0.7 or v0.0.8 holds both old paths, & -fp installs no tree that
+lacks code the installation holds, so it would refuse v0.0.9 & name the Event Core. $EngineRetiredPaths
+names the two, so -fp installs v0.0.9 from a tree of its own, & takes the two away where v0.0.9 was
+unpacked over the installation. The file of the Event Core is named & not its folder, because
+ABOUT_COMPONENTS.txt keeps a Core of an application's own in Resources/Cores, & a release that retired
+the folder would take a later Core away with it.
+
+THE WAY BACK FROM v0.0.9 IS BY HAND.
+The same rule refuses the tree of v0.0.8 over an installation of v0.0.9, which holds code v0.0.8 lacks,
+& an earlier release cannot name what a later one added. -fp exits 1 & changes nothing. Application is
+moved out of the data location, & -fp from the tree of v0.0.8 then installs. Nothing is deleted, & v0.0.8
+reads the events, the quarantine & the record of a check that v0.0.9 left. v0.0.8 over v0.0.7 needed
+none of this, because the two hold the same code files. tests/upgrade_to_v009.sh, kept with HRProtect's
+tests, holds the refusal & the way back, from v0.0.7 & from v0.0.8.
+
+A PIPELINE IS ACCEPTED AT THE LIBRARY'S STAMP.
+A pipeline carries no lineage mark, because it is adopted whole from the library or not at all. The
+contract accepts ClamAV at v4.3.1, ScanCore at v5.0.1 & Quarantine at v4.3.1, as the library stamps them.
+Each guard gives HRProtect's name with the Engine's number, which the library's README allows, so a
+pipeline loaded directly says whose installation refused it.
+
+EVERY COMMAND OF A SCANNER HAS AN HOUR.
+The Engine stops a command at --Maximum Per Conversion Runtime--, whatever --Enable Per Conversion
+Limits-- says, & a type with no figure falls back to ten minutes. At the speed ScanCore was measured at
+here, ten minutes is one file of about twelve gigabytes, which a server may well hold. So the contract
+sets 3600 for Scan, the type of both scanner profiles.
+An hour is longer than any file a server is likely to hold needs, & short enough that a scanner which
+hangs gives the lock back the same day. 0 would be no limit at all, which is what HRProtect had until
+v0.0.9, & a scanner that never finished then held the lock that keeps two scans apart for ever.
+
+A SCANNER THAT WAS STOPPED GAVE NO VERDICT.
+A command stopped at its limit exits 124, which no scanner pipeline reads as clean. So a set is halved
+as a set that is not clean is, & the one file a scanner cannot finish is reported as not read in full.
+Nothing new was written for it. The breaker of v0.0.4 & the halving of v0.0.1 already did the right thing
+with a scanner that says nothing, & the end to end tests now hold them to it with a scanner that never ends.
+
+GIT IS DECLARED, & IS NEVER INSTALLED.
+The record of the ScanCore pipeline names Git, because ScanCore clones its update repository with it where
+an administrator has it update itself. HRProtect never asks ScanCore to update, so Git is used nowhere.
+It is declared as a system tool. One that is there is reported, one that is not is no fault, &
+--setup --install-depends installs nothing for it. An entry of the apt type would have had every
+installation count a missing dependency & install a tool no part of HRProtect starts.
+
+A PART THE ENGINE WILL NOT RUN IS NOT WATCHING.
+Coverage says what a scan would do. At its v5.1.0 the Engine gained a second reason not to run a
+pipeline, an approval that is not current where --Require Current Dependency Approvals-- is TRUE.
+A row that asked only after a pipeline's tools called a scanner ready that no scan could run, & coverage
+whole with it. The row asks the Engine's own question now, pipelineMayBeOffered(), so whatever reason the
+Engine has for not running a pipeline is said as unable. No sixth state was added, because unable already
+means installed, pinned, switched on & not able to do its work.
+
+NOT INSTALLED & NOT OFFERED ARE TWO THINGS.
+An administrator who is told a scanner is not installed installs it, & it was installed. So a scan & -v say
+not offered of a scanner an approval keeps back, with the setting, the path of the record & each dependency
+it does not approve, which is everything needed to act on it. A scanner without its tools is still called
+not installed, in the words it always was, & where both are true the tool is said first.
+
+AN APPROVAL THAT HAS LAPSED IS THE ENGINE'S TO SAY.
+With the setting FALSE a pipeline on a lapsed approval still runs, & the Engine warns once for each
+command that loads it. HRProtect adds nothing to that. Its rows say what is watching, & such a scanner is.
+HRProtect gives no approval & changes none. The answers in the records are the maintainer's.
+
+THE TESTS OF THE ENGINE'S CODE ARE THE ENGINE'S.
+HRProtect wrote suites for the Event Core, the kernel, the Quarantine pipeline & the timer functions,
+& the Engine took each with the library & the two runners. HRProtect runs them from its own root, &
+keeps six suites of protectCore.php, which load the library of the tree they test. Its mutation run
+changes protectCore.php & nothing else. The Engine carries no tool that changes its own code by rule,
+so its suites are proven by the faults its maintainer plants by hand.
+
+THE CHECKERS ARE RUN FROM THE ROOT OF AN APPLICATION THAT CARRIES PART OF THE LIBRARY.
+The kit ran its documentation checker from the Example's assembly alone, & its message checker held
+every block that names a pipeline to the tree. An application that carries three pipelines of the
+library was told that the warnings of every other pipeline were stale, & that twenty six names the
+documents cite did not exist. HRProtect changed both tools so that neither is so, for any application,
+& wrote a suite for the second. ENGINE_RECONCILIATION_HRPROTECT.txt records them as Changes 13, 14 & 15.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -8,7 +8,7 @@
 // / https://www.gnu.org/licenses/gpl-3.0.html
 // /
 // / File Information ...
-// / v4.2.4.
+// / v5.1.0r.
 // / THIS IS THE ENGINE'S HALF OF THE CONFIGURATION TEMPLATE, & everything below the marker is a
 // / real config.php fragment at the Engine's default values. Not a description of one.
 // / Every setting the kernel or the Engine reads is here, with its documentation, & nowhere else.
@@ -118,8 +118,10 @@ $MaintainHTAccess = TRUE;
 // /   A conversion dependency parses an untrusted file & most of them have a history of
 // /   memory corruption bugs. Bubblewrap bounds what a successful exploit can reach.
 // /   If set to TRUE, a server without a working sandbox refuses every conversion that
-// /   depends on one. That is every type except documents.
-// /   If set to FALSE, those conversions run unprotected & every one writes a warning.
+// /   depends on one.
+// /   If set to FALSE, those conversions run unprotected & every one writes a warning,
+// /   except those whose sandbox profile sets RequireSandbox, which are refused either way.
+// /   Such a tool reads a file an upload names, which is no bug this setting can accept.
 // /   In a container this setting is not read. --Require Sandbox On Docker-- decides there.
 // /   Run -v to see whether this server has a working sandbox.
 // /   Valid options are TRUE or FALSE.
@@ -133,8 +135,9 @@ $RequireSandbox = TRUE;
 // /   Bubblewrap builds its sandbox from unprivileged user namespaces, & the default
 // /   container seccomp & AppArmor profiles both block the syscalls that requires.
 // /   A container started normally therefore has NO working sandbox, & requiring one would
-// /   mean refusing every conversion except documents.
-// /   If set to FALSE, a container without a working sandbox runs conversions unprotected.
+// /   mean refusing every conversion that depends on one.
+// /   If set to FALSE, a container without a working sandbox runs conversions unprotected,
+// /   except those whose sandbox profile sets RequireSandbox, for the reason given above.
 // /   Every one of them writes a warning unless --Throw Sandbox Warning-- is disabled.
 // /   If set to TRUE, a container without a working sandbox refuses those conversions,
 // /   which matches the behaviour of a bare metal installation.
@@ -151,6 +154,22 @@ $RequireSandbox = TRUE;
 // /   Valid options are TRUE or FALSE.
 // /   Default is FALSE.
 $RequireSandboxOnDocker = FALSE;
+// /  --Require Current Dependency Approvals--
+// /   Whether a pipeline is offered only while its record approves everything it runs.
+// /   Each pipeline's folder holds a DEPENDENCY_APPROVALS.txt, a record of the dependencies it runs that says, for each one,
+// /   who audited it, when, & when that approval expires. See Documentation/ABOUT_DEPENDENCIES.txt.
+// /   An approval is current where its status is ADOPTED or OWNED & it has not expired. It holds through the day it
+// /   expires on, & an ADOPTED one expires on 1 January of the year after it was given.
+// /   If set to TRUE, a pipeline whose record holds an approval that is not current, or that cannot be read, is offered
+// /   nowhere, & a request for it is refused with a warning.
+// /   A virus scanner is a pipeline too. With --Virus Scanning-- TRUE, an upload or a conversion its scanner cannot scan is
+// /   refused, so the record of the scanner --Default Virus Scanner-- names must approve what it runs before this is TRUE.
+// /   If set to FALSE, every pipeline is offered whatever its record says, & one that runs on an approval that has lapsed
+// /   writes a warning, once a request.
+// /   Either way, -v & --setup --check-depends name every approval that is not current.
+// /   Valid options are TRUE or FALSE.
+// /   Default is FALSE.
+$RequireCurrentDependencyApprovals = FALSE;
 // /  --Throw Sandbox Warning--
 // /   Whether an unprotected conversion writes a warning to the log.
 // /   A conversion runs unprotected only when bubblewrap is unavailable & --Require Sandbox--
@@ -295,6 +314,16 @@ $ScanURLDownloads = TRUE;
 // /   the one an administrator configured is worse than a scan that refused.
 // /   Default is 'scancore'.
 $DefaultVirusScanner = 'scancore';
+// /  --Record Events--
+// /   Whether what the application does & finds is written to the event record, in the Events folder of the data location.
+// /   An event is one line of JSON, such as a scan that began or a file that was found. The application decides what is an event.
+// /   The application does its work & reports it the same whether this is TRUE or FALSE.
+// /   Only root keeps or reads the record, & only root can open the Events folder, because an event may name files on this server.
+// /   It was HRProtect's setting until v4.3.1, when the Event Core became the Engine's.
+// /   See Documentation/ABOUT_EVENTS.txt.
+// /   Valid options are TRUE or FALSE.
+// /   Default is TRUE.
+$RecordEvents = TRUE;
 // /  --Environment Manager May Repair--
 // /   Whether the Environment Manager may change this host, or only report on it.
 // /   It runs as root on a timer, opens no socket & reads no input from anywhere but this
@@ -363,6 +392,8 @@ $RequireEmailConfirmation = TRUE;
 // /   refused. Set it to 0 for no limit.
 // /   The listener keeps the quota, as it keeps the storage reserve, so it is kept only where
 // /   --Enable Resource Awareness-- is TRUE & the listener runs.
+// /   An application that offers libraries keeps it for every write to a user's own library
+// /   itself, listener or not, & counts their trash, because a trash still fills the disk.
 // /   Requires --Enable Authentication--.
 // /   Valid options are integers 0 and larger.
 // /   Default is 1024.
@@ -422,6 +453,15 @@ $UnconfirmedAccountLifetime = 86400;
 // /   Valid options are integers 300 and larger.
 // /   Default is 1800, which is thirty minutes.
 $RecoveryCodeLifetime = 1800;
+// /  --Recovery Keys--
+// /   Whether a user may make a recovery key, which unlocks what their own encryption key seals
+// /   after a password reset. offered lets them. required seals nothing with a user's key until
+// /   they have made one, so what they add at the user level waits for it. forbidden makes none,
+// /   & lets go of one made before as its user next signs in, so a reset loses what it seals.
+// /   Requires --Enable Authentication--.
+// /   Valid options are offered, required & forbidden.
+// /   Default is offered.
+$RecoveryKeys = 'offered';
 // /  --Email Sender--
 // /   The address the emails this server sends are from. Leave it empty to let this host's
 // /   mail system name the sender.
@@ -453,6 +493,32 @@ $EmailRecoverySubject = '';
 // /   Requires --Enable Authentication--.
 // /   Default is empty.
 $EmailRecoveryBody = '';
+// /  --Email Address Subject--
+// /   The subject of the email that confirms the new address a signed in user gave their
+// /   account. It is sent to the new address. Leave it empty for the one this release ships.
+// /   It may name the same five.
+// /   Requires --Enable Authentication--.
+// /   Default is empty.
+$EmailAddressSubject = '';
+// /  --Email Address Body--
+// /   The text of that email. Leave it empty for the one this release ships. It may name
+// /   the same five, & should name {CODE}.
+// /   Requires --Enable Authentication--.
+// /   Default is empty.
+$EmailAddressBody = '';
+// /  --Email Notice Subject--
+// /   The subject of the email that tells the owner of an account it was changed, sent when
+// /   a signed in user changes their password, & to the old address when they change their
+// /   address. Leave it empty for the one this release ships. It may name the same five.
+// /   Requires --Enable Authentication--.
+// /   Default is empty.
+$EmailNoticeSubject = '';
+// /  --Email Notice Body--
+// /   The text of that email. Leave it empty for the one this release ships. It may name
+// /   the same five & {CHANGE}, the sentence that says what was changed, & should name {CHANGE}.
+// /   Requires --Enable Authentication--.
+// /   Default is empty.
+$EmailNoticeBody = '';
 // / ------------------------------
 
 // / ------------------------------
@@ -749,6 +815,9 @@ $RetryCount = 5;
 // /   allowing the web server user to manage transient units, then restart the web server.
 // /   A conversion that reaches its memory ceiling is killed by the kernel & is reported as
 // /   a failed conversion rather than as a memory error. Keep the ceilings generous.
+// /   Where no scope can be made, a conversion is given a lower scheduling priority instead, &
+// /   each of its processes a data limit of its memory figure, through prlimit, which needs no
+// /   permission. A process that reaches it is refused the memory & the conversion fails.
 // /   Valid options are TRUE or FALSE.
 // /   Default is TRUE.
 $EnablePerConversionLimits = TRUE;
@@ -800,6 +869,45 @@ $DefaultPerConversionResources = '50,512';
 // /   Same 'processor,memory' format.
 // /   Default is '10,128'.
 $MinimumPerConversionResources = '10,128';
+// /  --Maximum Per Conversion Runtime--
+// /   The most seconds one conversion command of each type may run before it is stopped.
+// /   A converter can loop for ever over a crafted file, so this bounds what one upload can cost.
+// /   It applies whether or not --Enable Per Conversion Limits-- is TRUE, & it is never scaled by load.
+// /   It bounds each command, so a conversion of several steps may take several times as long.
+// /   A command it stops is not attempted again, & whatever it had written is removed.
+// /   Set a type to 0 to give it no time limit.
+// /   With resource awareness on, the listener also reaps a worker that outlives --Default Expected
+// /   Runtime-- plus --Worker Stale Grace Period--. A command that worker started still ends here.
+// /   A type that is not listed falls back to --Default Per Conversion Runtime--.
+// /   An entry that cannot be read is reported & falls back to the default.
+// /   Valid keys are Document, Image, Video, Archive, Model, Scad, Drawing, SVG, OCR, Ebook, Scan,
+// /   LaTeX, Markup, Graph, Trace, Data & Email, the types the sandbox profiles name.
+// /   Video covers Audio, Subtitle & Stream, which FFMPEG converts under the same profile.
+// /   Valid options are whole numbers of seconds, 0 & larger.
+$MaximumPerConversionRuntime = array(
+  'Document' => 600,
+  'Image'    => 600,
+  'Video'    => 7200,
+  'Archive'  => 3600,
+  'Model'    => 300,
+  'Scad'     => 180,
+  'Drawing'  => 300,
+  'SVG'      => 300,
+  'OCR'      => 1800,
+  'Ebook'    => 900,
+  'Scan'     => 3600,
+  'LaTeX'    => 120,
+  'Markup'   => 120,
+  'Graph'    => 120,
+  'Trace'    => 300,
+  'Data'     => 300,
+  'Email'    => 120);
+// /  --Default Per Conversion Runtime--
+// /   The time limit used for any conversion type not named above, in seconds.
+// /   Set to 0 to give such a type no time limit.
+// /   Valid options are whole numbers of seconds, 0 & larger.
+// /   Default is 600.
+$DefaultPerConversionRuntime = 600;
 // /  --Enable Resource Awareness--
 // /   Allows the application to check a resource budget before starting a conversion.
 // /   Requires the coreManager.php component & a running listener.
@@ -895,6 +1003,8 @@ $LowStorageWarning = 10;
 // /   before the reserve was reached may still finish.
 // /   It keeps a disk from filling to nothing, which would stop the logs & the operating system as well.
 // /   Requires a running listener. See --Enable Resource Awareness--.
+// /   An application that offers libraries keeps it for every write to one itself, on the disk the
+// /   library is on, listener or not.
 // /   Set to 0 to refuse nothing.
 // /   Valid options are integers 0 and larger.
 // /   Default is 1024.

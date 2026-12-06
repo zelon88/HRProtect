@@ -8,7 +8,7 @@
 // / https://www.gnu.org/licenses/gpl-3.0.html
 // /
 // / File Information ...
-// / v0.0.8.
+// / v0.0.9.
 // / This application's Engine settings, loaded after engineConfig.php, so anything it sets wins.
 // / engineConfig.php belongs to the Engine & is replaced wholesale when a newer Engine arrives, while this file belongs to the application & survives that.
 // / So an Engine upgrade is a directory copy.
@@ -95,6 +95,9 @@ $EnginePerWorkerLogFiles = TRUE;
 // /   Scan is the one kind of work it runs, so that is the one ceiling it names.
 // /   That ceiling is switched off as shipped. A scan is a command root runs, & a ceiling on a command root runs has yet to be proven on a host with systemd.
 // /   An administrator who wants it sets --Enable Per Conversion Limits-- to TRUE.
+// /   The Engine stops any command that runs longer than --Maximum Per Conversion Runtime-- allows, from v0.0.9, whatever that setting says.
+// /   Scan is the one kind of work here too, so it is the one time limit named, at the Engine's own figure of an hour for one scanner command.
+// /   A scanner the limit stops gave no verdict, so what it was reading is reported as not scanned & is never called clean.
 $EngineSettingDefaults = array(
   'InstLoc' => "'/var/www/html/HRProprietary/HRProtect'",
   'ConvertLoc' => "'/DATA/HRProtect'",
@@ -107,7 +110,8 @@ $EngineSettingDefaults = array(
   'EnableWorkflowImportExport' => 'FALSE',
   'EnableResourceAwareness' => 'FALSE',
   'EnablePerConversionLimits' => 'FALSE',
-  'MaximumPerConversionResources' => "array('Scan' => '50,2048')");
+  'MaximumPerConversionResources' => "array('Scan' => '50,2048')",
+  'MaximumPerConversionRuntime' => "array('Scan' => 3600)");
 // / -----------------------------------------------------------------------------------
 
 
@@ -117,12 +121,15 @@ $EngineSettingDefaults = array(
 // / read, never required & never enumerated, however it got there.
 // / Accepting a pipeline, or moving one to a new version, is one line here, & no Engine version moves for it.
 // / The order is the order pipelines are enumerated & listed in.
+// / Each is the Engine's library's from v0.0.9, adopted whole, at the version its own folder declares. The three were this application's
+// / own until then, & the library took each as it was. A pipeline's stamp carries no lineage mark, because a pipeline is not the Engine.
+// / The ScanCore pipeline carries the ScanCore program in its own folder, at Resources/Pipelines/ScanCore/ScanCore.
 $EngineAcceptedPipelines = array(
   // / Scanner pipelines. They declare no formats & are chosen by name.
-  'ScanCore' => 'v0.0.2',
-  'ClamAV' => 'v0.0.2',
+  'ScanCore' => 'v5.0.1',
+  'ClamAV' => 'v4.3.1',
   // / A pipeline of kind file. It moves a file into the quarantine, lists what is there, puts a file back & removes one.
-  'Quarantine' => 'v0.0.3');
+  'Quarantine' => 'v4.3.1');
 
 // / Where each of this application's own pins reads its version from.
 // / php protectCore.php --build --pins --write writes every pin from the files named here,
@@ -132,10 +139,10 @@ $EngineAcceptedPipelines = array(
 // / components live, so they are not listed.
 // / $RequiredSecretVersion has no entry, because no shipped file declares it. It is the
 // / format of a file this application writes, & it is moved by hand when that format changes.
+// / The Event Core has none from v0.0.9, because it is one of the Engine's components, whose place the Engine knows.
 $EnginePinSources = array(
   'ConfigVersion' => 'Resources/Contract/config-template.php',
-  'DependsVersion' => 'Resources/Contract/depends.php',
-  'EventCoreVersion' => 'Resources/Cores/eventCore.php');
+  'DependsVersion' => 'Resources/Contract/depends.php');
 
 // / Every location this application keeps on disk, by the setting that holds it, & its role.
 // / The role says what a location is. The Engine decides what that means for its owner & its
@@ -150,11 +157,11 @@ $EnginePinSources = array(
 // /   shared     A folder other software shares. Checked & never walked.
 // / See Documentation/ABOUT_MANAGED_LOCATIONS.txt.
 // / The data location is owned by root, & a folder for each kind of file hangs off it with its own role.
-// / The Engine's own folders are named as every application names them.
+// / The Engine's own folders are named as every application names them. EventLoc is one of them from v0.0.9.
+// / It is Events, where the Event Core keeps the record of what was done & found, & the kernel says where it is.
 // / QuarantineLoc is Quarantine, where a file a scan was told to quarantine is kept with the record that says where it came from.
 // / ReportLoc is Reports, where each scan writes what it found.
 // / ScanWorkLoc is Scans, where a scanner writes what it unpacks & its own log while it runs, & nothing is kept once a scan ends.
-// / EventLoc is Events, where the Event Core keeps the record of what was done & found.
 // / All four are root's alone, because each holds files, or the names of files, from anywhere on this server.
 // / This release serves nothing to a browser, so no location has the served role.
 $EngineManagedLocations = array(
@@ -179,6 +186,17 @@ $EngineManagedLocations = array(
 // / Whatever else shares the folder a release was unpacked into is never taken along & never removed.
 // / See Documentation/ABOUT_MANAGED_LOCATIONS.txt.
 $EngineApplicationLayout = array('protectCore.php', 'index.html', 'README.md', 'LICENSE', 'Documentation', 'Resources');
+
+// / Paths inside an installation that no release of this application ships, by their path below it, from v0.0.9.
+// / -fp takes each one away as root, without following anything in it, once it has given the rest of the installation to root.
+// / So a release unpacked over an earlier one installs, & the installation holds no code this release does not ship.
+// / Each must stay inside the installation, & one that names . or .. is refused.
+// / Resources/Cores/eventCore.php was the Event Core until v0.0.9, when the Engine's own, in Resources/Engine/Cores, replaced it.
+// / The file is named & its folder is not, because Resources/Cores is where a core of this application's own goes, & a later release may ship one.
+// / Resources/ScanCore is where ScanCore was until v0.0.9, when it moved into the ScanCore pipeline's folder.
+// / Nothing a release ships may be named here, because -fp would take it out of every installation.
+// / See Documentation/ABOUT_MANAGED_LOCATIONS.txt.
+$EngineRetiredPaths = array('Resources/Cores/eventCore.php', 'Resources/ScanCore');
 
 // / The settings in config.php that each shared name reads, & the values this application works
 // / out from them as it starts. Operators keep the names they have always used, & the shared

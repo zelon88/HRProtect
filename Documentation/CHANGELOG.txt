@@ -25,6 +25,41 @@ The authoritative list of dependencies is Resources/Engine/depends.php & Resourc
 
 
 --------------------
+COMMIT 12/05/2026
+v0.0.9 - HRProtect is brought to the canon HRProprietary Engine v5.1.0, & a scanner the Engine will not run is no longer called ready.
+
+-v0.0.9, on the HRProprietary Engine v5.1.0, as the maintainer provided it on 12/04/2026. The Engine is canon's, whole. It took HRProtect's twelve changes in its v4.3.1.
+-Every file of the kernel's & the Engine's carries the lineage mark r, & every pin names it. Two tools of the Engine's are changed here, & carry ur.
+-The Event Core is the Engine's, in Resources/Engine/Cores, at v4.3.1. claimPrivateFolder(), eventCoreStanding(), loadEventCore() & noteEvent() left protectCore.php for engine.php.
+---Record Events-- is the Engine's setting, & left HRProtect's half of config.php. Error 50005 is no longer raised, & its number is not used again.
+-The ClamAV, ScanCore & Quarantine pipelines are the Engine's library's, at v4.3.1, v5.0.1 & v4.3.1. Their six guards say HRProtect-34000, & nothing else in them changed.
+-ScanCore is v2.0.0, inside its pipeline, at Resources/Pipelines/ScanCore/ScanCore.
+-New $EngineRetiredPaths in the contract names Resources/Cores/eventCore.php & Resources/ScanCore, which v0.0.9 no longer ships. -fp refuses v0.0.9 over v0.0.7 or v0.0.8 without it.
+-Going back is by hand. -fp from the tree of v0.0.8 is refused over v0.0.9, which holds code v0.0.8 lacks. Application is moved out of the data location first.
+-Every command of a scanner has a time limit, the Engine's --Maximum Per Conversion Runtime--. The contract sets an hour for a scan.
+-A scanner stopped at its limit gave no verdict. Its file is not read in full, & the scan exits 3 where it found nothing worse.
+-Fixed. With --Require Current Dependency Approvals-- TRUE, --app-coverage called a scanner ready that the Engine would not run, & a scan called it not installed.
+-Such a scanner is unable in --app-coverage, & its row names the record & what it does not approve. A scan & -v say it is not offered.
+-New pipelineShortfall() & scannerShortfall(). keptPipelineStanding() asks the Engine's pipelineMayBeOffered(), where it asked pipelineToolsAreInstalled().
+-One new warning documented, for a scan with every scanner that runs without one the Engine does not offer. "No scanner is installed" reads "No scanner can be run".
+-The setting ships FALSE, so nothing is refused for an approval. A pipeline that runs on a lapsed one says so in the log. The approvals the records hold expire on 01/01/2027.
+-The manifest gains Git, a system tool that is never installed, & PHP Zlib. Both are optional, & the ScanCore pipeline's record names both. ScanCore's minimum is 2.0. $DependsVersion is v0.0.9.
+-The ClamAV pipeline's record names the package clamav, as the manifest does. Its approval was given for clamav & clamav-daemon, so it is due a fresh audit.
+-$ConfigVersion & $RequiredConfigVersion are v0.0.9. The Engine's half of config.php gains the Engine's settings of its v4.3.1 to v5.1.0.
+-An installation that keeps its own config.php runs --config --repair & then -fp.
+--v puts FAILED in front of a row of HRProtect's that failed, as the Engine does of its own from its v5.1.0, & lists the dependency approvals.
+-Engine Change 13. hrconvert2-doccheck.py knows 26 more names an application may leave out. It passes from the root of the Engine's Starter example, where it found 38 faults.
+-Engine Change 14. hrconvert2-messages-cli.php counts apart a block of the catalogue that only files the tree does not hold raise. It reports each as APART, & a misnamed file of the Engine's as MISNAMED.
+-Engine Change 15. New Documentation/Build/Tests/test_messages-cli.php, 43 checks of the messages checker.
+-HRProtect keeps no test library, no runner & no suite of the Engine's code. Its six suites run inside the Engine's runners, with the library of the tree under test.
+-tests/mutate.py changes protectCore.php & nothing else. The Engine carries no tool that changes its own code by rule.
+-New tests/upgrade_to_v009.sh installs v0.0.9 over v0.0.7 & over v0.0.8, by each way in, & goes back.
+-tests/stop_as_systemd.sh allows the error 502 that ABOUT_SCANNING.txt says a signal may leave in the log, & counts it.
+-Documentation/Logos/index.html & Resources/Contract/index.html are the Engine's template protection page.
+-ABOUT_COVERAGE.txt, ABOUT_SCANNING.txt & ABOUT_QUARANTINE.txt say what each has to say of it. ENGINE_RECONCILIATION_HRPROTECT.txt is brought to the canon baseline.
+-No test has had systemd start a unit. The Engine's test_limits-cli.php cannot run from HRProtect's root, because it needs a pipeline HRProtect does not carry.
+
+--------------------
 COMMIT 12/03/2026
 v0.0.8 - HRProtect checks which of its parts are watching on a schedule, & records a part that stopped.
 

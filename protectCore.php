@@ -12,7 +12,7 @@
 // / & keeps what it is told to keep in a quarantine only root can open.
 // /
 // / File Information ...
-// / v0.0.8.
+// / v0.0.9.
 // / HRProtect Protect Core.
 // / This file contains the core logic of the application.
 // /
@@ -44,7 +44,7 @@ function verifyInstallation() {
   $CoreLoaded = TRUE;
   // / Define what version of HRProtect this core file represents.
   // / Note that this number does not have to match the version numbers of the Engine's components listed below.
-  $HRProtectVersion = 'v0.0.8';
+  $HRProtectVersion = 'v0.0.9';
   $HRProtectVersion = ltrim($HRProtectVersion, 'vV');
   // / Handed to the Engine here, where it is defined, so there is only ever one copy.
   $EngineApplicationVersion = $HRProtectVersion;
@@ -52,47 +52,50 @@ function verifyInstallation() {
   // / This is only raised when a release adds or removes a config setting, in either half of the configuration template.
   // / A release that changes no settings leaves this alone, so existing config files keep working.
   // / Any config.php version that is greater (newer) than the version listed below is considered acceptable.
-  $RequiredConfigVersion = 'v0.0.8';
+  $RequiredConfigVersion = 'v0.0.9';
   $RequiredConfigVersion = ltrim($RequiredConfigVersion, 'vV');
   // / No Core Manager version is pinned here. Every manager role is a subcomponent of the
   // / Engine & getAcceptedManagers() inside the Engine pins each one exactly.
   // / The Setup Core component version this core requires.
   // / This is an exact match. A component built for another core may not be called safely.
-  $RequiredSetupCoreVersion = 'v4.2.5';
+  $RequiredSetupCoreVersion = 'v5.1.0r';
   $RequiredSetupCoreVersion = ltrim($RequiredSetupCoreVersion, 'vV');
   // / The Dependency Core component version this core requires.
   // / This is an exact match. A component built for another core may not be called safely.
-  $RequiredDependencyCoreVersion = 'v4.2.4';
+  $RequiredDependencyCoreVersion = 'v5.1.0r';
   $RequiredDependencyCoreVersion = ltrim($RequiredDependencyCoreVersion, 'vV');
   // / The dependency manifest version this core requires, which is its own half's.
   // / Raise this whenever a dependency is added, removed, or its minimum version moves.
   // / The Engine pins its own half itself.
-  $RequiredDependsVersion = 'v0.0.1';
+  $RequiredDependsVersion = 'v0.0.9';
   $RequiredDependsVersion = ltrim($RequiredDependsVersion, 'vV');
   // / The Pipeline Core component version this core requires.
   // / This is an exact match, because a component built for another core may dispatch a scanner with arguments that have moved.
   // / The pipelines this application accepts are listed in its contract, in app-engine-config.php, so adding a pipeline or moving one to a new version raises nothing here.
-  $RequiredPipelineCoreVersion = 'v4.2.4';
+  $RequiredPipelineCoreVersion = 'v5.1.0r';
   $RequiredPipelineCoreVersion = ltrim($RequiredPipelineCoreVersion, 'vV');
   // / The Workflow Core, Authentication Core & Email Core component versions this core requires.
   // / Each is an exact match, for the reason every Engine core's is.
   // / This application offers no workflows & no accounts, & each is pinned all the same, because each ships with the Engine & -v reports each.
-  $RequiredWorkflowCoreVersion = 'v4.2.5';
+  $RequiredWorkflowCoreVersion = 'v4.3.1r';
   $RequiredWorkflowCoreVersion = ltrim($RequiredWorkflowCoreVersion, 'vV');
-  $RequiredAuthenticationCoreVersion = 'v4.2.3';
+  $RequiredAuthenticationCoreVersion = 'v5.1.0r';
   $RequiredAuthenticationCoreVersion = ltrim($RequiredAuthenticationCoreVersion, 'vV');
-  $RequiredEmailCoreVersion = 'v4.2.0';
+  $RequiredEmailCoreVersion = 'v5.0.0r';
   $RequiredEmailCoreVersion = ltrim($RequiredEmailCoreVersion, 'vV');
-  // / The Event Core component version this core requires. It is a core of this application's own, in Resources/Cores.
+  // / The Event Core component version this core requires. It is one of the Engine's cores from v0.0.9, in Resources/Engine/Cores.
+  // / It was this application's own until then, in Resources/Cores, & the Engine took it as it was.
   // / This is an exact match, for the reason every component's is. It is loaded when the first event is to be kept or read, & not before.
   // / One that is missing or mismatched is treated as absent. Nothing is recorded, & nothing else changes. See Documentation/ABOUT_EVENTS.txt.
-  $RequiredEventCoreVersion = 'v0.0.3';
+  // / Each pin of an Engine component carries the r its stamp carries. The copy of the Engine this application bundles is canon's, unchanged,
+  // / & an exact match compares the whole stamp. See Documentation/CODING_CONVENTIONS.txt, A STAMP MAY CARRY A LINEAGE MARK.
+  $RequiredEventCoreVersion = 'v4.3.1r';
   $RequiredEventCoreVersion = ltrim($RequiredEventCoreVersion, 'vV');
   // / The Engine version this application requires.
   // / This is an exact match & it is free, because the Engine is bundled with this release
   // / rather than installed beside it.
   // / --build cannot write this pin, because it runs inside the Engine. Move it by hand.
-  $RequiredEngineVersion = 'v4.2.5';
+  $RequiredEngineVersion = 'v5.1.0r';
   $RequiredEngineVersion = ltrim($RequiredEngineVersion, 'vV');
   // / No bootstrap script is pinned, because this application ships none.
   // / The Engine therefore accepts none, & -fp disables one that is put in Documentation/Build.
@@ -144,10 +147,6 @@ function verifyInputs() {
 // /   $ScanScratchDir     The folder one scan's scanners write into. It is empty until a scan makes one, & a scanner pipeline reads it through the contract's map.
 // /   $ScanStateFile      Where the scan that is running writes down how far it is.
 // /   $ScanStopFile       Where a scan is asked to stop.
-// /   $EventLoc           Events in the data location, where the Event Core keeps the record of what was done & found.
-// /   $EventCoreState     What this command has learned about the Event Core: ready, off, detached, refused or unable. Empty until it has asked.
-// /   $EventCoreNotice    What an administrator should be told about the Event Core where it is not ready.
-// /   $EventRecordFailed  Whether this command has said that an event could not be written, which it says once.
 // /   $ScanStartWait      How many seconds a command waits for a worker to say that its scan began.
 // /   $ScanStopWait       How many seconds a command waits for a scan it asked to stop to say that it ended.
 // /   $FileActions        What a scan may do with a file that is not clean.
@@ -156,7 +155,7 @@ function verifyInputs() {
 // / The four locations are declared in the contract's $EngineManagedLocations, so -fp makes each & gives it the root-only role.
 function verifyGlobals() {
   // / Set variables.
-  global $DataRootLoc, $DirSep, $QuarantineLoc, $ReportLoc, $ScanWorkLoc, $ScanStageDir, $ScanScratchDir, $ScanStateFile, $ScanStopFile, $ScheduleStateFile, $CoverageStateFile, $ScanStartWait, $ScanStopWait, $ScanBreakerLimit, $FileActions, $KernelFilesystems, $ProtectionCategories, $PartCategories, $EventLoc, $EventCoreState, $EventCoreNotice, $EventRecordFailed, $EnableMemoryProtection;
+  global $DataRootLoc, $DirSep, $QuarantineLoc, $ReportLoc, $ScanWorkLoc, $ScanStageDir, $ScanScratchDir, $ScanStateFile, $ScanStopFile, $ScheduleStateFile, $CoverageStateFile, $ScanStartWait, $ScanStopWait, $ScanBreakerLimit, $FileActions, $KernelFilesystems, $ProtectionCategories, $PartCategories, $EnableMemoryProtection;
   $GlobalsAreVerified = FALSE;
   $QuarantineLoc = $DataRootLoc.$DirSep.'Quarantine';
   $ReportLoc = $DataRootLoc.$DirSep.'Reports';
@@ -169,10 +168,7 @@ function verifyGlobals() {
   $ScheduleStateFile = $ScanWorkLoc.$DirSep.'schedule.state';
   // / What the last check of coverage on a schedule saw, from v0.0.8. It is one more file in the scan folder, & the next check compares what it sees with it.
   $CoverageStateFile = $ScanWorkLoc.$DirSep.'coverage.state';
-  // / Where the event record is kept, & what this command has learned about the core that keeps it. Nothing is asked until a command has an event to keep or to read.
-  $EventLoc = $DataRootLoc.$DirSep.'Events';
-  $EventCoreState = $EventCoreNotice = '';
-  $EventRecordFailed = FALSE;
+  // / Where the event record is kept is the kernel's to set from v0.0.9, as $EventLoc, & what a command has learned of the Event Core is the Engine's to keep.
   // / A worker loads the whole application before it says anything, which takes a small server some seconds. A scanner that is running is not interrupted, so a scan may take as long to stop.
   $ScanStartWait = 30;
   $ScanStopWait = 30;
@@ -280,8 +276,7 @@ function applicationConfigModel() {
       'ScheduledScanCalendar' => array('Type' => 'string', 'Depends' => '', 'Description' => 'Scheduled Scan Calendar'),
       'ScheduledCoverageCalendar' => array('Type' => 'string', 'Depends' => '', 'Description' => 'Scheduled Coverage Calendar'))),
     'General Information' => array('Writable' => TRUE, 'Variables' => array(
-      'WriteScanReports' => array('Type' => 'bool', 'Depends' => '', 'Description' => 'Write Scan Reports'),
-      'RecordEvents' => array('Type' => 'bool', 'Depends' => '', 'Description' => 'Record Events'))));
+      'WriteScanReports' => array('Type' => 'bool', 'Depends' => '', 'Description' => 'Write Scan Reports'))));
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   purgeSensitiveMemory($EnableMemoryProtection);
   return $ConfigModel; }
@@ -292,9 +287,10 @@ function applicationConfigModel() {
 // / Accepts nothing. Returns the rows & sections the report places among its own, keyed by where each goes.
 // / The Engine prints -v & names this in $EngineReportProvider, so this application writes no report of its own.
 // / A row is a Label, a Text & whether it Failed, & a failed row is counted with the report's own.
-// / It adds one section, Protection, which says what a scan would run & do, where the Event Core stands, where the scan on a schedule stands,
+// / It adds one section, Protection, which says what a scan would run & do, where the scan on a schedule stands,
 // / where the check of coverage on a schedule stands, from v0.0.8, & whether the three folders it keeps are root's alone.
-// / The Event Core is asked where it stands & is not loaded, so -v changes nothing & answers any account.
+// / Where the Event Core stands is the Engine's own row from v0.0.9, among its components, & the event record is listed by the Engine
+// / among what config.php switches off. Until then both were rows of this section.
 // / The scan on a schedule is asked as --app-coverage asks, from v0.0.7, which runs nothing but what the Engine asks of systemd & changes nothing.
 // / Only root can read when it last ran, so any other account is told where its timer stands & no more.
 // / The check of coverage on a schedule is asked the same way, from v0.0.8. Its timer is its switch & no setting is,
@@ -306,22 +302,20 @@ function applicationVersionReport() {
   global $DefaultVirusScanner, $InfectedFileAction, $SuspiciousFileAction, $FileActions, $QuarantineLoc, $ReportLoc, $EventLoc, $RunningAsRoot, $EnableMemoryProtection;
   $ReportSections = array('Dependencies' => array(), 'DependencyNotes' => array(), 'SectionsAfterDependencies' => array(), 'SwitchedOff' => array(), 'SectionsAfterSwitchedOff' => array(), 'SectionsAfterResources' => array());
   $protectionRows = $folderStatus = $folderEntries = $actionSettings = $scheduleRow = $checkRow = array();
-  $scannerName = $folderLabel = $folderPath = $folderText = $actionLabel = $actionValue = $eventCoreState = $eventCoreVersion = $eventCoreNotice = '';
+  $scannerName = $scannerText = $shortfallReason = $folderLabel = $folderPath = $folderText = $actionLabel = $actionValue = '';
   $folderPatterns = array('Quarantine' => '/\.quarantined$/D', 'Reports' => '/^Scan-.*\.json$/D', 'Events' => '/^Events-[0-9]{8}\.jsonl$/D');
   $scannerIsUsable = $folderFailed = FALSE;
   $scannerName = strtolower(trim((string)$DefaultVirusScanner));
   $scannerIsUsable = ($scannerName === 'all' or (function_exists('scannerIsInstalled') && scannerIsInstalled($scannerName)));
-  $protectionRows[] = array('Label' => 'Default scanner', 'Text' => ($scannerIsUsable ? 'OK, '.$scannerName : 'NOT INSTALLED, '.$scannerName.'. Run --setup --check-depends, or change --Default Virus Scanner--'), 'Failed' => !$scannerIsUsable);
+  // / A scanner that is installed & that the Engine does not offer for want of an approval is said to be so, from v0.0.9, with what scannerShortfall() says of it.
+  if (!$scannerIsUsable) $shortfallReason = scannerShortfall($scannerName);
+  if ($scannerIsUsable) $scannerText = 'OK, '.$scannerName;
+  else $scannerText = ($shortfallReason === '' ? 'NOT INSTALLED, '.$scannerName : 'NOT OFFERED, '.$scannerName.', because '.$shortfallReason).'. Run --setup --check-depends, or change --Default Virus Scanner--';
+  $protectionRows[] = array('Label' => 'Default scanner', 'Text' => $scannerText, 'Failed' => !$scannerIsUsable);
   $actionSettings = array('Infected files' => $InfectedFileAction, 'Suspicious files' => $SuspiciousFileAction);
   foreach ($actionSettings as $actionLabel => $actionValue) {
     if (!in_array(strtolower(trim((string)$actionValue)), (array)$FileActions, TRUE)) $protectionRows[] = array('Label' => $actionLabel, 'Text' => 'NOT VALID in config.php, so each is reported & left where it is', 'Failed' => TRUE);
     else $protectionRows[] = array('Label' => $actionLabel, 'Text' => (strtolower(trim((string)$actionValue)) === 'quarantine' ? 'QUARANTINED' : 'REPORTED & left where they are'), 'Failed' => FALSE); }
-  list ($eventCoreState, $eventCoreVersion, $eventCoreNotice) = eventCoreStanding();
-  if ($eventCoreState === 'ready') $protectionRows[] = array('Label' => 'Event Core', 'Text' => 'OK, '.$eventCoreVersion, 'Failed' => FALSE);
-  else if ($eventCoreState === 'off') {
-    $protectionRows[] = array('Label' => 'Event Core', 'Text' => 'SWITCHED OFF, so nothing is recorded', 'Failed' => FALSE);
-    $ReportSections['SwitchedOff'][] = array('Event record', 'Record Events'); }
-  else $protectionRows[] = array('Label' => 'Event Core', 'Text' => ($eventCoreState === 'detached' ? 'NOT INSTALLED' : 'REFUSED').', so nothing is recorded. '.$eventCoreNotice, 'Failed' => TRUE);
   $scheduleRow = scheduleCoverageRow();
   if ($scheduleRow['State'] === 'off') {
     $protectionRows[] = array('Label' => 'Scheduled scan', 'Text' => 'SWITCHED OFF, so nothing is scanned on a schedule', 'Failed' => FALSE);
@@ -346,7 +340,7 @@ function applicationVersionReport() {
   $ReportSections['SectionsAfterDependencies'] = array('Protection' => $protectionRows);
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   // / $ReportSections is not purged, because it is the return value.
-  purgeSensitiveMemory($EnableMemoryProtection, $protectionRows, $folderStatus, $folderEntries, $actionSettings, $scheduleRow, $checkRow, $folderPatterns, $scannerName, $folderLabel, $folderPath, $folderText, $actionLabel, $actionValue, $eventCoreState, $eventCoreVersion, $eventCoreNotice, $scannerIsUsable, $folderFailed);
+  purgeSensitiveMemory($EnableMemoryProtection, $protectionRows, $folderStatus, $folderEntries, $actionSettings, $scheduleRow, $checkRow, $folderPatterns, $scannerName, $scannerText, $shortfallReason, $folderLabel, $folderPath, $folderText, $actionLabel, $actionValue, $scannerIsUsable, $folderFailed);
   return $ReportSections; }
 // / -----------------------------------------------------------------------------------
 
@@ -455,122 +449,6 @@ function filesystemKindOf($deviceNumber) {
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
-// / A function to make sure a folder this application keeps to itself is there, & is root's alone.
-// / Accepts the folder. Returns whether it is & the reason it is not, in that order.
-// / -fp makes each of these folders & gives it the root-only role. One that is missing is made here, 0700, so a scan run before
-// / -fp still has somewhere to work, but only below a folder nothing but root can change.
-// / A folder that exists is never changed here, because giving a location its owner & its mode is the Engine's to do.
-function claimPrivateFolder($folderPath) {
-  // / Set variables.
-  global $RunningAsRoot, $EnableMemoryProtection;
-  $FolderIsPrivate = $parentIsTrusted = FALSE;
-  $FolderNotice = $resolvedParent = $trustNotice = '';
-  $folderStatus = array();
-  $folderPath = rtrim((string)$folderPath, DIRECTORY_SEPARATOR);
-  list ($parentIsTrusted, $resolvedParent, $trustNotice) = pathIsTrustedByRoot(dirname($folderPath));
-  if ($RunningAsRoot && $parentIsTrusted && $resolvedParent === dirname($folderPath) && !file_exists($folderPath) && !is_link($folderPath)) @mkdir($folderPath, 0700);
-  clearstatcache(TRUE, $folderPath);
-  $folderStatus = @lstat($folderPath);
-  if (!$RunningAsRoot) $FolderNotice = 'Only root keeps a folder to itself.';
-  else if (!$parentIsTrusted or $resolvedParent !== dirname($folderPath)) $FolderNotice = 'Another account could replace '.$folderPath.'. '.$trustNotice;
-  else if (!is_array($folderStatus) or ((int)$folderStatus['mode'] & 0170000) !== 0040000) $FolderNotice = $folderPath.' is not a folder & could not be made.';
-  else if ((int)$folderStatus['uid'] !== 0 or ((int)$folderStatus['mode'] & 0077) !== 0) $FolderNotice = $folderPath.' can be opened by an account other than root. Run -fp as root.';
-  else $FolderIsPrivate = TRUE;
-  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $parentIsTrusted, $resolvedParent, $trustNotice, $folderStatus, $folderPath);
-  return array($FolderIsPrivate, $FolderNotice); }
-// / -----------------------------------------------------------------------------------
-
-// / -----------------------------------------------------------------------------------
-// / A function to say where the Event Core stands, without loading it.
-// / Accepts nothing. Returns its state, the version it reports & what an administrator should be told, in that order.
-// /   off        --Record Events-- is FALSE. Nothing is recorded or read, & a command that only records says nothing about it.
-// /   detached   Resources/Cores/eventCore.php is not installed.
-// /   refused    It is installed, & it reports no version or one this core does not pin.
-// /   ready      It is installed & it is the version this core pins.
-// / The version is read by the kernel's readComponentVersion(), so nothing of the file is executed.
-// / -v asks this, & so does loadEventCore() before it loads anything. A fifth state, unable, is loadEventCore()'s to find.
-function eventCoreStanding() {
-  // / Set variables.
-  global $RecordEvents, $RequiredEventCoreVersion, $EnableMemoryProtection;
-  $CoreState = 'ready';
-  $CoreVersion = $CoreNotice = '';
-  $pinnedVersion = '';
-  $pinnedVersion = ltrim(trim((string)$RequiredEventCoreVersion), 'vV');
-  $CoreVersion = readComponentVersion('Cores'.DIRECTORY_SEPARATOR.'eventCore.php', 'EventCoreVersion');
-  if (!isset($RecordEvents) or !$RecordEvents) {
-    $CoreState = 'off';
-    $CoreNotice = '--Record Events-- is FALSE in config.php.'; }
-  else if ($CoreVersion === 'not installed') {
-    $CoreState = 'detached';
-    $CoreNotice = 'Resources/Cores/eventCore.php is not installed.'; }
-  else if ($CoreVersion === 'no version') {
-    $CoreState = 'refused';
-    $CoreNotice = 'It reports no version.'; }
-  else if ($CoreVersion !== $pinnedVersion) {
-    $CoreState = 'refused';
-    $CoreNotice = 'It reports v'.$CoreVersion.' & this core requires v'.$pinnedVersion.'.'; }
-  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $pinnedVersion);
-  return array($CoreState, $CoreVersion, $CoreNotice); }
-// / -----------------------------------------------------------------------------------
-
-// / -----------------------------------------------------------------------------------
-// / A function to load the Event Core, & to make sure the folder it keeps the record in is root's alone.
-// / Accepts nothing. Returns whether an event can be kept or read, the state of the core & what an administrator should be told, in that order.
-// / It is decided once for a command, in $EventCoreState, so a scan with a thousand findings asks once.
-// / The core is loaded by the kernel's verifyCoreComponent(), which reads its version again & refuses a mismatch.
-// / A core that is ready with a folder that cannot be made root's alone is the state unable.
-// / Where the core is neither ready nor switched off, a warning says once that this command neither writes to the event record nor reads it.
-// / Nothing fails because of it. A scan reads, judges, quarantines & reports exactly as it would have.
-function loadEventCore() {
-  // / Set variables.
-  global $EventCoreState, $EventCoreNotice, $EventLoc, $RequiredEventCoreVersion, $EnableMemoryProtection;
-  $EventCoreIsReady = $coreIsLoaded = $folderIsPrivate = FALSE;
-  $coreState = $coreVersion = $coreNotice = $loadedVersion = $folderNotice = '';
-  if ($EventCoreState === '') {
-    list ($coreState, $coreVersion, $coreNotice) = eventCoreStanding();
-    if ($coreState === 'ready') {
-      list ($coreIsLoaded, $loadedVersion) = verifyCoreComponent('Event Core', 'Cores'.DIRECTORY_SEPARATOR.'eventCore.php', 'EventCoreVersion', $RequiredEventCoreVersion);
-      if ($coreIsLoaded) list ($folderIsPrivate, $folderNotice) = claimPrivateFolder($EventLoc);
-      if (!$coreIsLoaded) {
-        $coreState = 'refused';
-        $coreNotice = 'It could not be loaded.'; }
-      else if (!$folderIsPrivate) {
-        $coreState = 'unable';
-        $coreNotice = $folderNotice; } }
-    $EventCoreState = $coreState;
-    $EventCoreNotice = $coreNotice;
-    if ($EventCoreState !== 'ready' && $EventCoreState !== 'off') warningEntry('The event record is neither written to nor read by this command, because the Event Core is '.$EventCoreState.'. '.$EventCoreNotice); }
-  $EventCoreIsReady = ($EventCoreState === 'ready');
-  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $coreIsLoaded, $folderIsPrivate, $coreState, $coreVersion, $coreNotice, $loadedVersion, $folderNotice);
-  return array($EventCoreIsReady, $EventCoreState, $EventCoreNotice); }
-// / -----------------------------------------------------------------------------------
-
-// / -----------------------------------------------------------------------------------
-// / A function to hand an event to the Event Core, & to say once where one could not be written.
-// / Accepts the facts of the event, as the Event Core's recordEvent() takes them. Returns whether the event was kept.
-// / It is the one place this application keeps an event from, so whether the core is there is asked in one place.
-// / An event that could not be written is a warning, once for a command, with the reason. A scan that finds a thousand files on a full disk says so once.
-// / Nothing that calls this does anything differently because of what it returns. What a scan found is in its report either way.
-function noteEvent($eventFacts) {
-  // / Set variables.
-  global $EventRecordFailed, $EnableMemoryProtection;
-  $EventWasNoted = $coreIsReady = FALSE;
-  $coreState = $coreNotice = $eventIdentifier = $recordNotice = '';
-  list ($coreIsReady, $coreState, $coreNotice) = loadEventCore();
-  if ($coreIsReady && function_exists('recordEvent')) {
-    list ($EventWasNoted, $eventIdentifier, $recordNotice) = recordEvent($eventFacts);
-    if (!$EventWasNoted && !$EventRecordFailed) {
-      $EventRecordFailed = TRUE;
-      warningEntry('An event could not be written to the event record, & no other that cannot be is said by this command. '.$recordNotice); } }
-  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $coreIsReady, $coreState, $coreNotice, $eventIdentifier, $recordNotice, $eventFacts);
-  return $EventWasNoted; }
-// / -----------------------------------------------------------------------------------
-
-// / -----------------------------------------------------------------------------------
 // / A function to name a file in an event, once for a person & once for a program.
 // / Accepts the path. Returns Path, the path made safe to print, & PathEncoded, its very bytes in base64, as a list keyed by those names.
 // / A path made safe to print is no longer the name of the file where the name held anything else, or was long, so both are kept.
@@ -638,18 +516,73 @@ function resetScanRecord() {
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
+// / A function to say what keeps the Engine from running a pipeline, from v0.0.9.
+// / Accepts the folder of the pipeline. Returns whether the Engine would run it, the tools it lacks & why its approvals keep it back, in that order.
+// / The last two are for a sentence to be made around, & each is empty where nothing of its kind keeps the pipeline back.
+// / The Engine offers a pipeline where the tools it cannot run without are installed. From its v5.1.0, where --Require Current Dependency Approvals-- is TRUE,
+// / it offers one only where every dependency the pipeline's DEPENDENCY_APPROVALS.txt names holds a current approval as well, & it runs no pipeline it does not offer.
+// / Until v0.0.9 only the tools were asked after, so --app-coverage called a scanner ready that no scan could run, & a scan called it not installed.
+// / The Engine's pipelineMayBeOffered() is asked, which answers for both & starts no tool. It reads a record only where the setting is TRUE,
+// / so nothing is said of an approval where it is FALSE, & the Engine's own warning says where a pipeline runs on one that has lapsed.
+// / A pipeline the Engine does not offer & names nothing for is still not run, & the first return value alone says so.
+// / A Pipeline Core that is not loaded runs no pipeline, & names nothing either. Nothing a pipeline or a record names is trusted to be fit to print.
+function pipelineShortfall($pipelineFolderName) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $PipelineCanRun = FALSE;
+  $MissingTools = $ApprovalsReason = '';
+  $pipelineIsOffered = FALSE;
+  $recordWasRead = TRUE;
+  $unmetRequirements = $lackingApprovals = $lackingNames = array();
+  $recordPath = '';
+  if (function_exists('pipelineMayBeOffered')) {
+    list ($pipelineIsOffered, $unmetRequirements, $lackingApprovals, $recordWasRead) = pipelineMayBeOffered($pipelineFolderName);
+    $PipelineCanRun = ($pipelineIsOffered === TRUE);
+    $lackingNames = array_map('strval', array_keys((array)$lackingApprovals));
+    $recordPath = 'Resources/Pipelines/'.printableText((string)$pipelineFolderName, TRUE).'/DEPENDENCY_APPROVALS.txt';
+    if (!$PipelineCanRun) $MissingTools = printableText(implode(' & ', array_map('strval', (array)$unmetRequirements)), TRUE);
+    if (!$PipelineCanRun && $recordWasRead !== TRUE) $ApprovalsReason = '--Require Current Dependency Approvals-- is TRUE in config.php & '.$recordPath.' cannot be read';
+    else if (!$PipelineCanRun && count($lackingNames) > 0) $ApprovalsReason = '--Require Current Dependency Approvals-- is TRUE in config.php & '.$recordPath.' holds no current approval of '.printableText(function_exists('namesInSentence') ? namesInSentence($lackingNames) : implode(' & ', $lackingNames), TRUE); }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $pipelineIsOffered, $recordWasRead, $unmetRequirements, $lackingApprovals, $lackingNames, $recordPath, $pipelineFolderName);
+  return array($PipelineCanRun, $MissingTools, $ApprovalsReason); }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to say why the Engine does not offer a scanner that is installed, from v0.0.9.
+// / Accepts the name of the scanner, as a scan names it. Returns why its approvals keep it back, for a sentence to be made around.
+// / It is empty for a scanner that can be run, for one whose tools are not all installed, & for a name no pipeline provides. So it is empty
+// / wherever a scanner was called not installed until v0.0.9, & such a scanner still is. A scanner it is not empty for is installed & is not offered,
+// / & a scan that names it, a scan with every scanner & -v each say so with it. pipelineShortfall() is what finds it.
+function scannerShortfall($scannerName) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $ShortfallReason = '';
+  $scannerFolder = $missingTools = $approvalsReason = '';
+  $pipelineCanRun = FALSE;
+  if (function_exists('scannerPipelineFolder')) $scannerFolder = (string)scannerPipelineFolder($scannerName);
+  if ($scannerFolder !== '') list ($pipelineCanRun, $missingTools, $approvalsReason) = pipelineShortfall($scannerFolder);
+  if ($pipelineCanRun !== TRUE && $missingTools === '') $ShortfallReason = (string)$approvalsReason;
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $scannerFolder, $missingTools, $approvalsReason, $pipelineCanRun, $scannerName);
+  return $ShortfallReason; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
 // / A function to decide which scanners a scan runs.
 // / Accepts the scanner the operator named, which may be empty. Returns whether at least one can run, their names & the reason none can, in that order.
 // / An empty name means --Default Virus Scanner--. The name all means every scanner this server has installed, & one that is not
 // / installed is left out with a warning rather than failing the scan, because the others still can.
 // / A scanner named on its own that cannot run is a refusal, because a scan that silently used another would not be the scan that was asked for.
+// / The Engine's scannerIsInstalled() says whether a scanner can be run. From the Engine's v5.1.0 it says no of one that is installed & whose record
+// / holds no current approval, where config.php requires one. Such a scanner is called not offered, from v0.0.9, & scannerShortfall() says why.
 // / A name is not a path, so it is sanitized like any other input.
 function resolveScanners($requestedScanner) {
   // / Set variables.
   global $Pipelines, $DefaultVirusScanner, $EnableMemoryProtection;
   $ScannersAreResolved = $nameIsSanitized = FALSE;
   $ScannerNames = $pipelineRecord = array();
-  $ScannerNotice = $wantedScanner = $folderName = $familyName = '';
+  $ScannerNotice = $wantedScanner = $folderName = $familyName = $shortfallReason = '';
   list ($wantedScanner, $nameIsSanitized) = sanitize((string)$requestedScanner, TRUE);
   $wantedScanner = strtolower(trim((string)$wantedScanner));
   if ($wantedScanner === '') $wantedScanner = strtolower(trim((string)$DefaultVirusScanner));
@@ -660,14 +593,19 @@ function resolveScanners($requestedScanner) {
       redeclare($familyName, strtolower((string)($pipelineRecord['Family'] ?? '')));
       if ($familyName === '' or in_array($familyName, $ScannerNames, TRUE)) continue;
       if (scannerIsInstalled($familyName)) $ScannerNames[] = $familyName;
-      else warningEntry('The '.$familyName.' scanner is not installed on this server, so a scan with every scanner runs without it.'); }
-    if (count($ScannerNames) === 0) $ScannerNotice = 'No scanner is installed on this server. Run  --setup --check-depends  to see what each needs.'; }
+      else {
+        redeclare($shortfallReason, scannerShortfall($familyName));
+        if ($shortfallReason === '') warningEntry('The '.$familyName.' scanner is not installed on this server, so a scan with every scanner runs without it.');
+        else warningEntry('The '.$familyName.' scanner is not offered on this server, because '.$shortfallReason.', so a scan with every scanner runs without it.'); } }
+    if (count($ScannerNames) === 0) $ScannerNotice = 'No scanner can be run on this server. Run  --setup --check-depends  to see what each needs.'; }
   else if (scannerPipelineFolder($wantedScanner) === '') $ScannerNotice = 'There is no scanner called '.printableText($wantedScanner, TRUE).'. Run  --pipeline --list  to see the scanners this installation has.';
-  else if (!scannerIsInstalled($wantedScanner)) $ScannerNotice = 'The '.$wantedScanner.' scanner is not installed on this server. Run  --setup --check-depends  to see what it needs.';
+  else if (!scannerIsInstalled($wantedScanner)) {
+    $shortfallReason = scannerShortfall($wantedScanner);
+    $ScannerNotice = 'The '.$wantedScanner.' scanner is not '.($shortfallReason === '' ? 'installed on this server' : 'offered on this server, because '.$shortfallReason).'. Run  --setup --check-depends  to see what it needs.'; }
   else $ScannerNames[] = $wantedScanner;
   $ScannersAreResolved = (count($ScannerNames) > 0);
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $nameIsSanitized, $pipelineRecord, $wantedScanner, $folderName, $familyName, $requestedScanner);
+  purgeSensitiveMemory($EnableMemoryProtection, $nameIsSanitized, $pipelineRecord, $wantedScanner, $folderName, $familyName, $shortfallReason, $requestedScanner);
   return array($ScannersAreResolved, $ScannerNames, $ScannerNotice); }
 // / -----------------------------------------------------------------------------------
 
@@ -1602,34 +1540,38 @@ function unkeptPipelineStanding($pipelineFolderName, $acceptedVersion) {
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
-// / A function to say where a pipeline the Engine kept stands, from what it declares, what config.php asks of it & whether its tools are installed.
+// / A function to say where a pipeline the Engine kept stands, from what it declares, what config.php asks of it & whether the Engine would run it.
 // / Accepts the folder of the pipeline. Returns whether the Engine kept it, its kind, its state, its version & why it stands there, in that order.
 // / A pipeline the Engine verified as it started is in $Pipelines, with what it declares. One that is not there was not kept,
 // / which the first return value says, & unkeptPipelineStanding() is then what says where it stands.
-// / Its tools are looked for by the Engine's pipelineToolsAreInstalled(), which starts none of them, so a tool that is installed & too old is believed here.
+// / Whether the Engine would run it is asked of pipelineShortfall(), from v0.0.9, which starts no tool, so a tool that is installed & too old is believed here.
+// / It says which tools are not installed, as the Engine's pipelineToolsAreInstalled() said until then, & whether an approval keeps the pipeline back as well.
 // / A scanner is switched on where it is the default scanner, or where the default is every scanner. One that is not is off, whether or not its tools are
 // / installed, because nothing asks for it as config.php stands. So is one whose scanner another pipeline provides, because the Engine runs the first that does.
 // / The quarantine is switched on where config.php sends a verdict to it. It is known by the name of its folder, as recordScanFinding() loads it.
-// / Any other pipeline is ready where its tools are installed, because this application knows no switch for it.
-// / A part that is switched on without its tools is unable. Nothing a pipeline declares is trusted to be whole or fit to print.
+// / Any other pipeline is ready where the Engine would run it, because this application knows no switch for it.
+// / A part that is switched on & that the Engine would not run is unable, whether it is a tool or an approval it lacks, & its row says which.
+// / Nothing a pipeline declares is trusted to be whole or fit to print.
 function keptPipelineStanding($pipelineFolderName) {
   // / Set variables.
   global $Pipelines, $DefaultVirusScanner, $InfectedFileAction, $SuspiciousFileAction, $EnableMemoryProtection;
-  $PipelineIsKept = $toolsAreInstalled = FALSE;
+  $PipelineIsKept = $pipelineCanRun = FALSE;
   $PipelineKind = 'pipeline';
   $PipelineState = 'refused';
   $PipelineVersion = $PipelineNote = '';
-  $pipelineRecord = $unmetRequirements = $quarantinedVerdicts = $verdictActions = array();
-  $familyName = $providerFolder = $defaultScanner = $missingTools = $missingSentence = $verdictName = $verdictAction = '';
+  $pipelineRecord = $quarantinedVerdicts = $verdictActions = array();
+  $familyName = $providerFolder = $defaultScanner = $missingTools = $approvalsReason = $missingSentence = $verdictName = $verdictAction = '';
   $PipelineIsKept = (is_array($Pipelines) && isset($Pipelines[$pipelineFolderName]) && is_array($Pipelines[$pipelineFolderName]));
   if ($PipelineIsKept) {
     $PipelineState = 'ready';
     $pipelineRecord = $Pipelines[$pipelineFolderName];
     if (isset($pipelineRecord['Kind']) && is_string($pipelineRecord['Kind']) && $pipelineRecord['Kind'] !== '') $PipelineKind = printableText($pipelineRecord['Kind'], TRUE);
     if (isset($pipelineRecord['Version']) && is_string($pipelineRecord['Version'])) $PipelineVersion = printableText($pipelineRecord['Version'], TRUE);
-    list ($toolsAreInstalled, $unmetRequirements) = pipelineToolsAreInstalled($pipelineFolderName);
-    $missingTools = printableText(implode(' & ', array_map('strval', (array)$unmetRequirements)), TRUE);
-    $missingSentence = ($missingTools === '') ? 'A tool it cannot run without is not on this server.' : 'It cannot run without '.$missingTools.', which this server does not have.';
+    list ($pipelineCanRun, $missingTools, $approvalsReason) = pipelineShortfall($pipelineFolderName);
+    // / What it lacks is said in a sentence for each kind. Where the Engine named neither, a tool is still what it is said to lack, as it was until v0.0.9.
+    if ($missingTools !== '') $missingSentence = 'It cannot run without '.$missingTools.', which this server does not have.';
+    if ($approvalsReason !== '') $missingSentence = ltrim($missingSentence.' It is not offered, because '.$approvalsReason.'.');
+    if ($missingSentence === '') $missingSentence = 'A tool it cannot run without is not on this server.';
     $familyName = (isset($pipelineRecord['Family']) && is_string($pipelineRecord['Family'])) ? strtolower($pipelineRecord['Family']) : '';
     if ($PipelineKind === 'scanner') $providerFolder = (string)scannerPipelineFolder($familyName);
     $defaultScanner = strtolower(trim((string)$DefaultVirusScanner));
@@ -1640,17 +1582,17 @@ function keptPipelineStanding($pipelineFolderName) {
       $PipelineNote = 'Another pipeline provides the '.printableText($familyName, TRUE).' scanner & the Engine runs that one, so no scan runs this one.'; }
     else if ($PipelineKind === 'scanner' && $defaultScanner !== 'all' && $defaultScanner !== $familyName) {
       $PipelineState = 'off';
-      $PipelineNote = 'It is not the default scanner, so a scan runs it only where it is named, or with all.'.($toolsAreInstalled === TRUE ? '' : ' '.$missingSentence); }
+      $PipelineNote = 'It is not the default scanner, so a scan runs it only where it is named, or with all.'.($pipelineCanRun === TRUE ? '' : ' '.$missingSentence); }
     else if ($pipelineFolderName === 'Quarantine' && count($quarantinedVerdicts) === 0) {
       $PipelineState = 'off';
       $PipelineNote = 'config.php says every file a scan finds is reported & left where it is.'; }
-    else if ($toolsAreInstalled !== TRUE) {
+    else if ($pipelineCanRun !== TRUE) {
       $PipelineState = 'unable';
       $PipelineNote = $missingSentence.' Run  --setup --check-depends .'; }
     else if ($PipelineKind === 'scanner') $PipelineNote = ($defaultScanner === 'all') ? 'Every scanner is the default, so a scan runs it.' : 'It is the default scanner.';
     else if ($pipelineFolderName === 'Quarantine') $PipelineNote = 'A file a scan finds '.implode(' or ', $quarantinedVerdicts).' is quarantined.'; }
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $pipelineRecord, $unmetRequirements, $quarantinedVerdicts, $verdictActions, $familyName, $providerFolder, $defaultScanner, $missingTools, $missingSentence, $verdictName, $verdictAction, $toolsAreInstalled, $pipelineFolderName);
+  purgeSensitiveMemory($EnableMemoryProtection, $pipelineRecord, $quarantinedVerdicts, $verdictActions, $familyName, $providerFolder, $defaultScanner, $missingTools, $approvalsReason, $missingSentence, $verdictName, $verdictAction, $pipelineCanRun, $pipelineFolderName);
   return array($PipelineIsKept, $PipelineKind, $PipelineState, $PipelineVersion, $PipelineNote); }
 // / -----------------------------------------------------------------------------------
 
@@ -1685,6 +1627,7 @@ function pipelineCoverageRow($pipelineFolderName, $acceptedVersion) {
 // / -----------------------------------------------------------------------------------
 // / A function to say where the Event Core stands, as a part of this application.
 // / Accepts nothing. Returns its row, which gatherCoverage() describes.
+// / The core is the Engine's from v0.0.9, & so are eventCoreStanding() & loadEventCore(). It is a part all the same, because what HRProtect finds is kept by it.
 // / The core is asked through loadEventCore(), as every command that keeps or reads an event asks it, so what is said here is what such a command finds.
 // / That loads the core where it is ready, & makes sure the folder the record is kept in is root's alone. A core that is ready with a folder that is not is unable.
 // / The core is not looked for where the record is switched off, so it is off whether or not it is installed.
@@ -3005,7 +2948,7 @@ function applicationArgumentHandler($applicationCommand, $commandTarget, $comman
   $commandFlags = array('-y', '--yes', '--detach', '--probe');
   $cliArgument = $typedArgument = $flagName = '';
   $detachWasAsked = $probeWasAsked = $flagIsSanitized = $argumentIsFlag = $flagWasTyped = $valueFollowsFlag = FALSE;
-  $cliArguments = $userRecord = array();
+  $cliArguments = array();
   $cliArgumentCount = 0;
   $cliCommand = $cliTarget = $cliSecondTarget = $userName = $commandName = '';
   $cliConfirmed = $cliVectorParsed = $commandIsSanitized = $commandWasTyped = $targetIsSanitized = $secondIsSanitized = FALSE;
@@ -3024,8 +2967,9 @@ function applicationArgumentHandler($applicationCommand, $commandTarget, $comman
     if ($argumentIsFlag && $typedArgument === '--probe') $probeWasAsked = TRUE;
     if ($argumentIsFlag) $flagWasTyped = TRUE;
     else if ($flagWasTyped) $valueFollowsFlag = TRUE; }
-  if (function_exists('posix_getpwuid') && function_exists('posix_geteuid')) $userRecord = @posix_getpwuid(posix_geteuid());
-  $userName = (is_array($userRecord) && isset($userRecord['name'])) ? (string)$userRecord['name'] : 'an account that is not root';
+  // / The kernel says who is running this, from the operating system's own answer. The name is only said back to whoever typed the command, & decides nothing.
+  list ($accountNumber, $userName, $accountHome) = identifyRunningAccount();
+  if (!is_string($userName) or $userName === '') $userName = 'an account that is not root';
   if (!$commandWasTyped) {
     warningEntry('A command beginning --app was refused, because it holds something a command may not.');
     print($Lol.'What was typed is not a command. HRProtect has --'.implode(', --', $knownCommands).'.'.$Lol.'Run -h to see what each does.'.$Lol.$Lol); }
@@ -3057,7 +3001,7 @@ function applicationArgumentHandler($applicationCommand, $commandTarget, $comman
   else if ($commandName === 'app-coverage-scheduled') $CommandStatus = runScheduledCoverageCommand($commandTarget, $probeWasAsked);
   else $CommandStatus = runPurgeCommand($commandTarget, $cliConfirmed);
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $knownCommands, $commandFlags, $cliArgument, $typedArgument, $flagName, $detachWasAsked, $probeWasAsked, $flagIsSanitized, $argumentIsFlag, $flagWasTyped, $valueFollowsFlag, $cliArguments, $userRecord, $cliArgumentCount, $cliCommand, $cliTarget, $cliSecondTarget, $userName, $commandName, $cliConfirmed, $cliVectorParsed, $commandIsSanitized, $commandWasTyped, $targetIsSanitized, $secondIsSanitized, $applicationCommand, $commandTarget, $commandSecondTarget);
+  purgeSensitiveMemory($EnableMemoryProtection, $knownCommands, $commandFlags, $cliArgument, $typedArgument, $flagName, $detachWasAsked, $probeWasAsked, $flagIsSanitized, $argumentIsFlag, $flagWasTyped, $valueFollowsFlag, $cliArguments, $accountNumber, $accountHome, $cliArgumentCount, $cliCommand, $cliTarget, $cliSecondTarget, $userName, $commandName, $cliConfirmed, $cliVectorParsed, $commandIsSanitized, $commandWasTyped, $targetIsSanitized, $secondIsSanitized, $applicationCommand, $commandTarget, $commandSecondTarget);
   return $CommandStatus; }
 // / -----------------------------------------------------------------------------------
 
@@ -3077,7 +3021,7 @@ function applicationArgumentHandler($applicationCommand, $commandTarget, $comman
 // / by hand, with the version each file declares.
 // / The name this application goes by until config.php names it. The kernel labels whatever it reports with it before config.php is read.
 $DefaultApplicationName = 'HRProtect';
-$RequiredKernelVersion = 'v4.2.5';
+$RequiredKernelVersion = 'v5.1.0r';
 $KernelFile = dirname(__FILE__).DIRECTORY_SEPARATOR.'Resources'.DIRECTORY_SEPARATOR.'Kernel'.DIRECTORY_SEPARATOR.'kernel.php';
 $KernelVersionMatch = array();
 if (!is_readable($KernelFile)) {

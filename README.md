@@ -5,14 +5,6 @@
 <h3 align="center">The scanner that tells you what it did not check.</h3>
 
 <p align="center">
-  Work-In-Progress | Comprehensive A/V Client, IDS, & Blue Team C&C.
-</p>
-
-<p align="center">
-The scanner that tells you what it <i>did not</i> check.
-</p>
-
-<p align="center">
   No cookies &nbsp;&middot;&nbsp; No databases &nbsp;&middot;&nbsp; No third party connections &nbsp;&middot;&nbsp; No analytics &nbsp;&middot;&nbsp; No exceptions
 </p>
 
@@ -25,7 +17,7 @@ You are also told what it did **not** do. A file that could not be read is never
 It sends nothing anywhere.
 
 > [!IMPORTANT]
-> **This is v0.0.8, an early build, on the HRProprietary Engine v4.2.5.** It is a command line program that root runs. It has no web interface & does not watch a server while it runs. From v0.0.7 systemd can run a scan on a schedule, & from v0.0.8 a check of which parts are watching. Its tests run where systemd is not running, so the units of both have been written & read by them & never started. Read [`Documentation/ABOUT_SCANNING.txt`](Documentation/ABOUT_SCANNING.txt) before you rely on it.
+> **This is v0.0.9, an early build, on the HRProprietary Engine v5.1.0.** It is a command line program that root runs. It has no web interface & does not watch a server while it runs. From v0.0.7 systemd can run a scan on a schedule, & from v0.0.8 a check of which parts are watching. Its tests run where systemd is not running, so the units of both have been written & read by them & never started. Read [`Documentation/ABOUT_SCANNING.txt`](Documentation/ABOUT_SCANNING.txt) before you rely on it.
 
 ## See it work
 
@@ -71,16 +63,16 @@ Then ask it what is watching:
 ```
 $ sudo php protectCore.php --app-coverage
 
-What is watching, as HRProtect 0.0.8 stands on this server.
+What is watching, as HRProtect 0.0.9 stands on this server.
 
   This machine
-    ScanCore        scanner   ready     0.0.2     It is the default scanner.
-    ClamAV          scanner   off       0.0.2     It is not the default scanner, so a scan runs it only where it is named, or with all.
-    Quarantine      file      ready     0.0.3     A file a scan finds infected is quarantined.
+    ScanCore        scanner   ready     5.0.1     It is the default scanner.
+    ClamAV          scanner   off       4.3.1     It is not the default scanner, so a scan runs it only where it is named, or with all.
+    Quarantine      file      ready     4.3.1     A file a scan finds infected is quarantined.
     Scheduled scan  timer     off       -         No path is set in --Scheduled Scan Paths--, so no scan is scheduled.
 
   The blue team
-    Event Core      core      ready     0.0.3     What is done & found is recorded.
+    Event Core      core      ready     4.3.1r    What is done & found is recorded.
     Scheduled check timer     off       -         Its timer is not installed, so a part that stops watching is found when somebody asks.  sudo php protectCore.php --setup --install-service  writes it.
 
 Every part that is switched on is ready.
@@ -123,7 +115,7 @@ Every one of them is root's alone. `-h` lists the rest, which are the Engine's.
 
 A file a scanner calls infected is moved into a folder only root can open, with a record of where it came from, who owned it & what its mode was, so it can be put back exactly.
 
-A file that is copied back out of the quarantine is held to the length of the file kept. A copy that comes out shorter is removed again, & the file stays in the quarantine. That is from v0.0.6. Until then a read that failed partway was taken for the end of the file, so a short copy was called put back & what the quarantine kept was removed. The Quarantine pipeline is v0.0.3.
+A file that is copied back out of the quarantine is held to the length of the file kept. A copy that comes out shorter is removed again, & the file stays in the quarantine. That is from v0.0.6. Until then a read that failed partway was taken for the end of the file, so a short copy was called put back & what the quarantine kept was removed. The Quarantine pipeline was HRProtect's own until v0.0.9. The HRProprietary Engine took it, & HRProtect runs the Engine's now, at v4.3.1.
 
 ### It keeps a record
 
@@ -133,9 +125,15 @@ From v0.0.3 what HRProtect does & finds is kept in an event record, one line of 
 
 From v0.0.4 a scanner that is not working is set aside by a scan. A scanner that leaves three files in a row unfinished is handed a file of HRProtect's own, & one that cannot judge that file is not run again in that scan. What the other scanners call clean after that is counted as judged by fewer scanners & never as clean, & a scan that found nothing then exits 3. A scan whose only scanner is set aside stops, with error 50006.
 
+### A scanner cannot run for ever
+
+From v0.0.9 every command of a scanner has a time limit, which is an hour as shipped. A scanner that is stopped at it gave no verdict. The file it could not finish is reported as not read in full, the files beside it are still judged, & the scan exits `3` where it found nothing worse. `--Maximum Per Conversion Runtime--` in config.php sets the limit. Until v0.0.9 a scanner that never finished held its scan for as long as it ran.
+
 ### It says which of its parts are watching
 
 From v0.0.5 `--app-coverage` lists each scanner, the quarantine & the Event Core, says where each stands & why, & exits 0 only where every part that is switched on is ready. A part is ready, off, detached, refused or unable. `--probe` hands each scanner a file of HRProtect's own & loads the code of the quarantine, so a scanner that is installed & judges nothing is found before a scan depends on it. Every scan keeps the same answer in its report, & says in a note where a part that was expected was not watching.
+
+From v0.0.9 a scanner the Engine will not run is unable, & its row says why. Each pipeline carries a record of who audited what it runs, & until when. HRProtect ships with `--Require Current Dependency Approvals--` FALSE, so nothing is refused for an approval. With it TRUE the Engine runs no scanner whose record lacks a current approval, & until v0.0.9 `--app-coverage` called such a scanner ready. As the records are shipped that is ScanCore, the default scanner, because the record of its pipeline names four dependencies nobody has audited yet.
 
 From v0.0.8 it asks itself, on a schedule. `--app-coverage-scheduled` looks at every part, compares what it sees with what the last check saw, & keeps an event for each part that was ready & is not, `coverage.lost`, & for each that was not ready & is now, `coverage.gained`. The Engine writes `hrprotect-coverage.service` & `hrprotect-coverage.timer` for it, & enables neither. Coverage that is not whole leaves the unit failed, so `systemctl --failed` says so without anybody asking. It only looks. It hands no scanner a file, so it never holds the lock a scan needs. The first check has nothing to compare with, & says that as well, because a record somebody took away looks the same.
 
@@ -162,7 +160,7 @@ With `--detach` the status is that of starting the scan: `0` where it began, `2`
 
 ## Installing it
 
-HRProtect needs PHP 8 on the command line & Bubblewrap. ScanCore is bundled. ClamAV is optional. A scan in the background needs `setsid`, & a scan answers a signal to end where PHP has `pcntl`.
+HRProtect needs PHP 8.1 on the command line & Bubblewrap. ScanCore is bundled. ClamAV is optional. A scan in the background needs `setsid`, & a scan answers a signal to end where PHP has `pcntl`.
 
 ### Install it & scan something
 
@@ -209,13 +207,24 @@ v0.0.7 adds two more, `--Scheduled Scan Paths--` & `--Scheduled Scan Calendar--`
 
 v0.0.8 adds one more, `--Scheduled Coverage Calendar--`. What a check on a schedule wrote down is kept through an upgrade, because it is in the data location. So where the timer of the check is enabled, the first check after an upgrade that emptied `--Scheduled Scan Paths--` says that the schedule stopped watching.
 
+v0.0.9 takes the HRProprietary Engine v5.1.0. The Engine's half of config.php gains eight settings, the time limit of a scanner's command among them, so an installation that keeps its own config.php runs `--config --repair` & then `-fp`, as before. `--Record Events--` is the Engine's setting now, & a config.php that has it keeps it where it is. v0.0.9 no longer ships `Resources/Cores/eventCore.php` & `Resources/ScanCore`, because the Event Core & ScanCore moved, & its contract says so. That is what lets `-fp` install it over v0.0.7 or v0.0.8, & where v0.0.9 was unpacked over the installation `-fp` takes the two away. Every event & quarantined file an earlier release kept is read as it was, & its reports are left where they are.
+
+Going back from v0.0.9 is by hand. `-fp` run from the tree of v0.0.8 is refused, exits `1` & changes nothing, because v0.0.9 holds code v0.0.8 does not & the Engine installs no tree that lacks code the installation holds. Move `Application` out of the data location, & run `-fp` from the tree of v0.0.8. Nothing is deleted, & v0.0.8 reads the events, the quarantine & the last check that v0.0.9 left.
+
+```bash
+sudo mv /DATA/HRProtect/Application /DATA/HRProtect-Application-v0.0.9    # Out of the data location. Nothing is removed.
+cd /path/to/HRProtect-v0.0.8 && sudo php protectCore.php -fp           # Installs v0.0.8, with the config.php it carries.
+```
+
 ## Built on the HRProprietary Engine
 
 <p align="center">
   <a href="https://github.com/zelon88/HRProprietary"><img src="Documentation/Logos/HRProprietary_banner.png" alt="HRProprietary" width="400"></a>
 </p>
 
-HRProtect is built on the [HRProprietary Engine](https://github.com/zelon88/HRProprietary), which it carries a copy of. The Engine brings the kernel, the sandbox, the installer & the command line. HRProtect brings the scanning, the quarantine, the event record & the coverage.
+HRProtect is built on the [HRProprietary Engine](https://github.com/zelon88/HRProprietary), which it carries a copy of. The Engine brings the kernel, the sandbox, the installer, the command line, the pipelines that run each scanner & the quarantine, & the Core that keeps the event record. HRProtect brings the scan itself, what is done with what it finds, what is recorded & the coverage.
+
+From v0.0.9 that copy is the Engine as its maintainer distributes it, v5.1.0, & nothing an installation runs differs from it. The Engine took what HRProtect had added to it until then: twelve changes, the Event Core, the Quarantine pipeline & the tests of each.
 
 `-fp` is the Engine's installer. It also publishes a loader under the web server's document root & writes an Apache & a PHP configuration, as it does for every application built on the Engine. HRProtect answers a browser with one sentence. [`Documentation/ENGINE_RECONCILIATION_HRPROTECT.txt`](Documentation/ENGINE_RECONCILIATION_HRPROTECT.txt) says more about that, & about everything this application changed in the Engine & why.
 

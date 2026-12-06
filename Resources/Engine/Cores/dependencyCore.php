@@ -12,7 +12,7 @@
 // / on a server for users of any web browser without authentication.
 // /
 // / File Information ...
-// / v4.2.4.
+// / v5.1.0r.
 // / A detachable dependency management component. convertCore.php runs without it.
 // / This file defines functions only. setupCore.php & convertCore.php dispatch into them.
 // /
@@ -20,6 +20,8 @@
 // / A separate process would need a startup key to prove who launched it, & a required component inherits the caller's authorization.
 // / A key is still required to change anything.
 // / checkDepends reads the machine & needs nothing.
+// / checkApprovals reads the dependency approval records & needs nothing either, from v5.1.0. It reads a record as the
+// / approvals tool in Documentation/Build reads one, & judges each approval as the tool's --check does.
 // / installDepends, updateDepends & uninstallDepends refuse without a token convertCore.php derived from the install secret.
 // / A component reached some way nobody anticipated still cannot install a package.
 // /
@@ -44,7 +46,7 @@ if (!isset($CoreLoaded) or $CoreLoaded !== TRUE) die('ERROR!!! Engine-35000, A c
 
 // / -----------------------------------------------------------------------------------
 // / The component version. convertCore.php reads this without executing the file.
-$DependencyCoreVersion = 'v4.2.4';
+$DependencyCoreVersion = 'v5.1.0r';
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
@@ -92,8 +94,9 @@ function resolveProbeScratchFolder() {
   $applicationSlug = preg_replace('/[^A-Za-z0-9]/', '', engineApplicationName());
   $accountSlug = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$CurrentUser);
   if ($accountSlug === '') $accountSlug = 'unknown';
-  // / Some systems do not have posix extensions, so id is asked instead.
-  $accountId = function_exists('posix_geteuid') ? (int)posix_geteuid() : (int)trim((string)shell_exec('id -u'));
+  // / The account is the kernel's identifyRunningAccount's, read without another program. One it cannot identify
+  // / is -1, which owns no folder, so no folder is private to it & no dependency command runs.
+  list ($accountId) = identifyRunningAccount();
   $candidateFolder = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$applicationSlug.'-probe-'.$accountSlug;
   if (!file_exists($candidateFolder) && !is_link($candidateFolder)) @mkdir($candidateFolder, 0700);
   if (folderIsPrivateToAccount($candidateFolder, $accountId)) {
@@ -523,6 +526,33 @@ function judgeDependencyEntry($dependencyEntry) {
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
+// / A function to name the programs an entry declares that this host does not have, from v4.3.4.
+// / Accepts one manifest entry. Returns the missing programs as text, in the order the entry declares them.
+// / Programs names the other programs this application runs from the same dependency, as the Engine runs cp & timeout beside rm.
+// / A dependency missing a program a command runs fails where that command runs, with a message about a command rather
+// / than a dependency, so an entry is present only where its Binary & every one of its Programs are.
+// / An item is a name, or an array of names any one of which will do, as a pipeline's required dependencies are.
+// / Apache's control program is apachectl on one host & apache2ctl on another, & the Engine runs whichever it finds.
+// / Each name is looked up by locateDependency(), which finds a program by name & refuses a path.
+function findMissingPrograms($dependencyEntry) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $MissingPrograms = array();
+  $programItem = $groupMembers = array();
+  $programName = '';
+  $itemIsSatisfied = FALSE;
+  foreach ((array)($dependencyEntry['Programs'] ?? array()) as $programItem) {
+    $groupMembers = array();
+    foreach ((array)$programItem as $programName) if (trim((string)$programName) !== '') $groupMembers[] = trim((string)$programName);
+    $itemIsSatisfied = FALSE;
+    foreach ($groupMembers as $programName) if (!$itemIsSatisfied && locateDependency($programName) !== '') $itemIsSatisfied = TRUE;
+    if (!$itemIsSatisfied && count($groupMembers) > 0) $MissingPrograms[] = implode(' or ', $groupMembers); }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $programItem, $groupMembers, $programName, $itemIsSatisfied, $dependencyEntry);
+  return $MissingPrograms; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
 // / A function to read the installed version of one dependency.
 // / Accepts one manifest entry.
 // / Returns a presence boolean, the detected version & a status word, in that order.
@@ -535,6 +565,7 @@ function judgeDependencyEntry($dependencyEntry) {
 // / last line of a Python traceback, which is the line that says what went wrong.
 // / A program whose entry names an Interpreter is asked through dependencyVersionCommand(),
 // / so it is asked as a conversion starts it.
+// / An entry that declares Programs is absent while any of them is, from v4.3.4, & its output names which.
 function resolveDependencyState($dependencyEntry) {
   // / Set variables.
   global $HostArchitecture, $EnableMemoryProtection;
@@ -546,7 +577,7 @@ function resolveDependencyState($dependencyEntry) {
   $DependencyStatus = 'absent';
   $RawOutput = '';
   $binaryPath = $versionOutput = '';
-  $versionMatches = $commandOutput = array();
+  $versionMatches = $commandOutput = $missingPrograms = array();
   $commandExitCode = 1;
   $commandWasExecuted = FALSE;
   $architectureIsSupported = TRUE;
@@ -611,6 +642,15 @@ function resolveDependencyState($dependencyEntry) {
     // / & the reason is usually an import error naming exactly what is wrong.
     else $RawOutput = trim((string)(isset($commandOutput[count($commandOutput) - 1]) ? $commandOutput[count($commandOutput) - 1] : '')); }
   else $DependencyStatus = 'unverifiable';
+  // / An entry is present only where every program it declares is, from v4.3.4, & is absent naming what is missing.
+  // / A SEPARATE STATEMENT rather than another arm of the chain, as the gate above is, & before the version is asked,
+  // / because a dependency without the program a command runs is not one to ask anything.
+  if ($DependencyIsPresent) {
+    $missingPrograms = findMissingPrograms($dependencyEntry);
+    if (count($missingPrograms) > 0) {
+      $DependencyIsPresent = FALSE;
+      $DependencyStatus = 'absent';
+      $RawOutput = namesInSentence($missingPrograms).(count($missingPrograms) === 1 ? ' is' : ' are').' not installed.'; } }
   if ($DependencyIsPresent) {
     $DependencyStatus = 'unknown-version';
     if ((string)$dependencyEntry['VersionCommand'] === '') $DependencyStatus = 'ok';
@@ -642,7 +682,7 @@ function resolveDependencyState($dependencyEntry) {
   // / status already set & nothing having been executed on its behalf.
   }
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $entryIsComplete, $entryIsLicenseClear, $entryWasRefused, $entryGateReason, $architectureIsSupported, $unsupportedReason, $binaryPath, $versionOutput, $versionMatches, $commandOutput, $commandExitCode, $commandWasExecuted, $dependencyEntry);
+  purgeSensitiveMemory($EnableMemoryProtection, $entryIsComplete, $entryIsLicenseClear, $entryWasRefused, $entryGateReason, $architectureIsSupported, $unsupportedReason, $binaryPath, $versionOutput, $versionMatches, $commandOutput, $missingPrograms, $commandExitCode, $commandWasExecuted, $dependencyEntry);
   return array($DependencyIsPresent, $DetectedVersion, $DependencyStatus, $RawOutput); }
 // / -----------------------------------------------------------------------------------
 
@@ -719,6 +759,47 @@ function ownBuildIsDeclared($dependencyEntry) {
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   purgeSensitiveMemory($EnableMemoryProtection, $binaryName, $versionCommand, $dependencyEntry);
   return $BuildIsDeclared; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to decide whether a dependency can have this application's own build on this host, from v4.2.5.
+// / Accepts one manifest entry. Returns TRUE where this host's architecture is supported & the entry it resolves to declares an own build.
+// / The entry is resolved for this architecture exactly as settleOwnBuild() resolves it, so the answer is the one it would act on.
+function ownBuildIsDeclaredHere($dependencyEntry) {
+  // / Set variables.
+  global $HostArchitecture, $EnableMemoryProtection;
+  $BuildIsDeclaredHere = $architectureIsSupported = FALSE;
+  $resolvedEntry = array();
+  $unsupportedReason = '';
+  list ($resolvedEntry, $architectureIsSupported, $unsupportedReason) = applyArchitectureRules($dependencyEntry, (string)$HostArchitecture);
+  $BuildIsDeclaredHere = ($architectureIsSupported && ownBuildIsDeclared($resolvedEntry));
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $resolvedEntry, $architectureIsSupported, $unsupportedReason, $dependencyEntry);
+  return $BuildIsDeclaredHere; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to decide whether a dependency uses this application's own build always, from v5.0.0.
+// / Accepts one manifest entry, resolved for this architecture or not. Returns TRUE where this host can have the own build & the
+// / Fallback the entry resolves to says 'Always' => TRUE.
+// / Such an entry never uses the package manager's copy, whatever version it is, because what the own build leaves out is the point
+// / of it. Assimp's is built with three importers & a distribution's carries every one Assimp has.
+// / The package manager's copy is not installed for it, not upgraded & never run. It is still removed with its subsystem, because a
+// / release before the entry said Always installed it.
+// / An entry that cannot have an own build here is not one, because there is nothing it could always use. An operator who names a
+// / program by its path has chosen that program, & an architecture the entry does not support runs neither.
+// / Resolving an entry that is already resolved changes nothing, so either may be handed in.
+function ownBuildIsAlways($dependencyEntry) {
+  // / Set variables.
+  global $HostArchitecture, $EnableMemoryProtection;
+  $BuildIsAlways = $architectureIsSupported = FALSE;
+  $resolvedEntry = array();
+  $unsupportedReason = '';
+  list ($resolvedEntry, $architectureIsSupported, $unsupportedReason) = applyArchitectureRules($dependencyEntry, (string)$HostArchitecture);
+  $BuildIsAlways = ($architectureIsSupported && ownBuildIsDeclared($resolvedEntry) && isset($resolvedEntry['Fallback']['Always']) && $resolvedEntry['Fallback']['Always'] === TRUE);
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $resolvedEntry, $architectureIsSupported, $unsupportedReason, $dependencyEntry);
+  return $BuildIsAlways; }
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
@@ -854,6 +935,9 @@ function ownBuildInService($dependencyEntry) {
 // / Then the package manager's copy is used where it answers inside the window, & the warning says --update-depends removes the build.
 // / Where it does not, the entry is misconfigured & says why.
 // / resolveDependencyState() still reads the package manager's copy alone, because whether an own build is needed is about that copy.
+// / An entry whose own build is used always never falls back, from v5.0.0. ownBuildIsAlways() says which entries those are.
+// / The package manager's copy is not asked at all, so an own build that is missing is absent, one that is not root's alone or not
+// / runnable is misconfigured, & one outside the window says so, whatever the package manager's copy is.
 function resolveDependencyChoice($dependencyEntry) {
   // / Set variables.
   global $HostArchitecture, $EnableMemoryProtection;
@@ -862,9 +946,10 @@ function resolveDependencyChoice($dependencyEntry) {
   $DependencyStatus = 'absent';
   $BinaryOrigin = 'system';
   $resolvedEntry = array();
-  $architectureIsSupported = $ownIsTrusted = $ownIsPresent = $ownIsRunnable = FALSE;
+  $architectureIsSupported = $ownIsTrusted = $ownIsPresent = $ownIsRunnable = $ownIsAlways = FALSE;
   $unsupportedReason = $ownFolder = $ownPath = $ownNotice = $ownLead = $ownAdvice = $ownVersion = $ownStatus = $ownOutput = $runAccount = '';
   list ($resolvedEntry, $architectureIsSupported, $unsupportedReason) = applyArchitectureRules($dependencyEntry, (string)$HostArchitecture);
+  $ownIsAlways = ownBuildIsAlways($resolvedEntry);
   if ($architectureIsSupported && ownBuildIsDeclared($resolvedEntry)) {
     $ownFolder = ownBuildFolder($resolvedEntry);
     $ownPath = $ownFolder.DIRECTORY_SEPARATOR.'bin'.DIRECTORY_SEPARATOR.(string)$resolvedEntry['Binary'];
@@ -881,6 +966,21 @@ function resolveDependencyChoice($dependencyEntry) {
     list ($DependencyIsPresent, $DetectedVersion, $DependencyStatus, $RawOutput) = array($ownIsPresent, $ownVersion, $ownStatus, $ownOutput);
     $BinaryPath = $ownPath;
     $BinaryOrigin = 'own'; }
+  // / An entry whose own build is used always reports the own build's state & nothing else, from v5.0.0.
+  else if ($ownIsAlways) {
+    if ($ownNotice !== '') {
+      $DependencyStatus = 'misconfigured';
+      $RawOutput = engineApplicationName().'\'s own build'.$ownLead.$ownNotice;
+      warningEntry(engineApplicationName().'\'s own build of '.(string)$resolvedEntry['Name'].$ownLead.$ownNotice.$ownAdvice.' Only the own build is used, so '.(string)$resolvedEntry['Name'].' is unavailable until then.'); }
+    else if ($ownIsTrusted) {
+      list ($DependencyIsPresent, $DetectedVersion, $DependencyStatus, $RawOutput) = array($ownIsPresent, $ownVersion, $ownStatus, $ownOutput);
+      $BinaryPath = $ownPath;
+      $BinaryOrigin = 'own';
+      if ($ownStatus === 'unknown-version') {
+        $DependencyStatus = 'misconfigured';
+        $RawOutput = engineApplicationName().'\'s own build answers with no version this release can read. '.$ownOutput; } }
+    // / Nothing is at the own build's path, so the entry is absent, & the report says the package manager's copy does not count.
+    else $RawOutput = 'Only '.engineApplicationName().'\'s own build is used, & none is installed.'; }
   else {
     list ($DependencyIsPresent, $DetectedVersion, $DependencyStatus, $RawOutput) = resolveDependencyState($dependencyEntry);
     // / The package manager's program is found exactly as it always was, by its name unless the
@@ -903,7 +1003,7 @@ function resolveDependencyChoice($dependencyEntry) {
         $DependencyStatus = 'misconfigured';
         $RawOutput = engineApplicationName().'\'s own build answers with no version this release can read. '.$ownOutput; } } }
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $resolvedEntry, $architectureIsSupported, $ownIsTrusted, $ownIsPresent, $ownIsRunnable, $unsupportedReason, $ownFolder, $ownPath, $ownNotice, $ownLead, $ownAdvice, $ownVersion, $ownStatus, $ownOutput, $runAccount, $dependencyEntry);
+  purgeSensitiveMemory($EnableMemoryProtection, $resolvedEntry, $architectureIsSupported, $ownIsTrusted, $ownIsPresent, $ownIsRunnable, $ownIsAlways, $unsupportedReason, $ownFolder, $ownPath, $ownNotice, $ownLead, $ownAdvice, $ownVersion, $ownStatus, $ownOutput, $runAccount, $dependencyEntry);
   return array($DependencyIsPresent, $DetectedVersion, $DependencyStatus, $RawOutput, $BinaryPath, $BinaryOrigin); }
 // / -----------------------------------------------------------------------------------
 
@@ -916,6 +1016,8 @@ function resolveDependencyChoice($dependencyEntry) {
 // / A page asks this for each tool a pipeline cannot run without, on every load, so it never runs the tool. It costs a few lookups,
 // / & a shell asking command -v for a program locateDependency() finds in none of the usual folders.
 // / Whether an installed program is too old is not asked, because only running it could say.
+// / An entry whose own build is used always is installed only where that build is in service, from v5.0.0, because the package
+// / manager's copy is never run for it.
 function dependencyIsInstalled($dependencyEntry) {
   // / Set variables.
   global $HostArchitecture, $EnableMemoryProtection;
@@ -929,6 +1031,7 @@ function dependencyIsInstalled($dependencyEntry) {
     list ($serviceEntry, $servicePath) = ownBuildInService($dependencyEntry);
     $programName = (string)($resolvedEntry['Binary'] ?? '');
     if ($servicePath !== '' or $programName === '') $DependencyIsInstalled = TRUE;
+    else if (ownBuildIsAlways($resolvedEntry)) $DependencyIsInstalled = FALSE;
     // / A path is looked for where the manifest puts it, & a name as locateDependency() finds it, as resolveDependencyState() looks.
     else if (strpos($programName, DIRECTORY_SEPARATOR) !== FALSE) $DependencyIsInstalled = (is_file($programName) && is_executable($programName));
     else $DependencyIsInstalled = (locateDependency($programName) !== ''); }
@@ -959,7 +1062,7 @@ function removeOwnBuildTree($treePath) {
   else {
     clearstatcache(TRUE, $treePath);
     $TreeIsRemoved = (!file_exists($treePath) && !is_link($treePath)); }
-  if (!$TreeIsRemoved && $removalNotice !== '') warningEntry($removalNotice);
+  if (!$TreeIsRemoved && $removalNotice !== '') warningEntry('The build at '.$treePath.' could not be removed whole. '.$removalNotice);
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   purgeSensitiveMemory($EnableMemoryProtection, $parentIsTrusted, $resolvedParent, $trustNotice, $treeName, $removalNotice, $treePath);
   return $TreeIsRemoved; }
@@ -1017,6 +1120,8 @@ function releaseOwnBuildLock($lockHandle) {
 // / build answering inside the entry's window is in service. The status is 'installed', 'updated'
 // / or 'FAILED'.
 // / It is built beside the one in service & only then put in its place.
+// / A Fallback whose Method is release fetches a program its project publishes ready to run, & is said to fetch it, from v4.2.5.
+// / Any other Method, or none, builds from source, & is said to build. Only what is printed & logged differs.
 // / The Fallback's command gets a new folder only root can open as DEPENDENCY_PREFIX.
 // / DEPENDENCY_VERSION & DEPENDENCY_SHA256 carry the Version & Sha256 the Fallback pins, empty where nothing is pinned.
 // / Both are always set, so a value left in root's environment never stands in for one.
@@ -1037,7 +1142,7 @@ function buildOwnCopy($dependencyEntry, $buildReason) {
   $BuildDetail = '';
   $finalFolder = $buildsFolder = $folderPath = $resolvedFolder = $resolvedParent = $trustNotice = $stagingFolder = $retiredFolder = $runAccount = '';
   $pinnedVersion = $pinnedChecksum = $environmentExports = $stagedBinary = $stagedNotice = $stagedVersion = $stagedStatus = $stagedOutput = '';
-  $folderIsTrusted = $parentIsTrusted = $commandStarted = $stagedIsTrusted = $stagedIsPresent = $copyExisted = $copyIsInService = $copyIsRunnable = $lockIsReleased = FALSE;
+  $folderIsTrusted = $parentIsTrusted = $commandStarted = $stagedIsTrusted = $stagedIsPresent = $copyExisted = $copyIsInService = $copyIsRunnable = $lockIsReleased = $fetchesRelease = FALSE;
   $lockHandle = FALSE;
   $commandOutput = array();
   $commandExitCode = 1;
@@ -1045,6 +1150,7 @@ function buildOwnCopy($dependencyEntry, $buildReason) {
   $buildsFolder = ownBuildsRoot();
   $pinnedVersion = isset($dependencyEntry['Fallback']['Version']) ? trim((string)$dependencyEntry['Fallback']['Version']) : '';
   $pinnedChecksum = isset($dependencyEntry['Fallback']['Sha256']) ? strtolower(trim((string)$dependencyEntry['Fallback']['Sha256'])) : '';
+  $fetchesRelease = (isset($dependencyEntry['Fallback']['Method']) && (string)$dependencyEntry['Fallback']['Method'] === 'release');
   if (!$RunningAsRoot) $BuildDetail = 'Only root builds one.';
   else if (!ownBuildIsDeclared($dependencyEntry)) $BuildDetail = 'Its manifest entry declares no Fallback that can be built.';
   else {
@@ -1066,8 +1172,13 @@ function buildOwnCopy($dependencyEntry, $buildReason) {
       if ($lockHandle === FALSE) $BuildDetail = $buildsFolder.' could not be locked, so nothing was built into it.';
       else if (!@mkdir($stagingFolder, 0700)) $BuildDetail = $stagingFolder.' could not be made.';
       else {
-        print('  '.str_pad((string)$dependencyEntry['Name'], 20).'building '.engineApplicationName().'\'s own'.($pinnedVersion !== '' ? ' '.$pinnedVersion : '').' from source. Reason: '.$buildReason.' '.((in_array((string)$HostArchitecture, array('arm64', 'arm'), TRUE)) ? 'An hour or more on this machine' : 'A few minutes').'. A status line follows every minute.'.$Lol);
-        logEntry('Building '.engineApplicationName().'\'s own '.(string)$dependencyEntry['Name'].', because '.$buildReason);
+        // / A release binary is downloaded & checked rather than compiled, so it takes a download's time on any machine.
+        if ($fetchesRelease) {
+          print('  '.str_pad((string)$dependencyEntry['Name'], 20).'fetching '.engineApplicationName().'\'s own'.($pinnedVersion !== '' ? ' '.$pinnedVersion : '').', a release binary checked against its checksum. Reason: '.$buildReason.' A slow connection makes this slow. A status line follows every minute.'.$Lol);
+          logEntry('Fetching '.engineApplicationName().'\'s own '.(string)$dependencyEntry['Name'].', because '.$buildReason); }
+        else {
+          print('  '.str_pad((string)$dependencyEntry['Name'], 20).'building '.engineApplicationName().'\'s own'.($pinnedVersion !== '' ? ' '.$pinnedVersion : '').' from source. Reason: '.$buildReason.' '.((in_array((string)$HostArchitecture, array('arm64', 'arm'), TRUE)) ? 'An hour or more on this machine' : 'A few minutes').'. A status line follows every minute.'.$Lol);
+          logEntry('Building '.engineApplicationName().'\'s own '.(string)$dependencyEntry['Name'].', because '.$buildReason); }
         $environmentExports = 'export DEPENDENCY_PREFIX='.escapeshellarg($stagingFolder).'; export DEPENDENCY_VERSION='.escapeshellarg($pinnedVersion).'; export DEPENDENCY_SHA256='.escapeshellarg($pinnedChecksum).'; ';
         list ($commandStarted, $commandOutput, $commandExitCode) = runInstallCommand(dependencyEnvironmentPrefix().$environmentExports.'('.(string)$dependencyEntry['Fallback']['BuildCommand'].')', (string)$dependencyEntry['Name']);
         $stagedBinary = $stagingFolder.DIRECTORY_SEPARATOR.'bin'.DIRECTORY_SEPARATOR.(string)$dependencyEntry['Binary'];
@@ -1109,7 +1220,7 @@ function buildOwnCopy($dependencyEntry, $buildReason) {
       if (!$copyIsRunnable) $BuildDetail = $BuildDetail.' '.$runAccount.', which runs conversions, cannot run it. Every folder above it must let that account through, & its filesystem must run programs.'; } }
   if (!$BuildIsReady) warningEntry(engineApplicationName().'\'s own build of '.(string)$dependencyEntry['Name'].' '.($copyIsInService ? 'is in service & not ready' : 'FAILED').'. '.$BuildDetail);
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $finalFolder, $buildsFolder, $folderPath, $resolvedFolder, $resolvedParent, $trustNotice, $stagingFolder, $retiredFolder, $runAccount, $pinnedVersion, $pinnedChecksum, $environmentExports, $stagedBinary, $stagedNotice, $stagedVersion, $stagedStatus, $stagedOutput, $folderIsTrusted, $parentIsTrusted, $commandStarted, $stagedIsTrusted, $stagedIsPresent, $copyExisted, $copyIsInService, $copyIsRunnable, $lockIsReleased, $lockHandle, $commandOutput, $commandExitCode, $dependencyEntry, $buildReason);
+  purgeSensitiveMemory($EnableMemoryProtection, $fetchesRelease, $finalFolder, $buildsFolder, $folderPath, $resolvedFolder, $resolvedParent, $trustNotice, $stagingFolder, $retiredFolder, $runAccount, $pinnedVersion, $pinnedChecksum, $environmentExports, $stagedBinary, $stagedNotice, $stagedVersion, $stagedStatus, $stagedOutput, $folderIsTrusted, $parentIsTrusted, $commandStarted, $stagedIsTrusted, $stagedIsPresent, $copyExisted, $copyIsInService, $copyIsRunnable, $lockIsReleased, $lockHandle, $commandOutput, $commandExitCode, $dependencyEntry, $buildReason);
   return array($BuildIsReady, $BuildStatus, $BuildDetail); }
 // / -----------------------------------------------------------------------------------
 
@@ -1216,6 +1327,8 @@ function sweepOwnBuilds($dependsManifest) {
 // / A rebuild follows when it is missing, not root's alone, outside the window, older than pinned, or not runnable by the conversion account.
 // / An own build an entry no longer declares is taken away, so dropping a Fallback detaches it everywhere.
 // / A Fallback this release cannot use is warned about, because nothing else would say why it was never built.
+// / An entry whose own build is used always never asks the package manager's copy, from v5.0.0, & never has its own build taken
+// / away for it. Its own build is built where it is missing, & built again for every reason above.
 function settleOwnBuild($dependencyEntry) {
   // / Set variables.
   global $HostArchitecture, $Lol, $EnableMemoryProtection;
@@ -1223,7 +1336,7 @@ function settleOwnBuild($dependencyEntry) {
   $SettleStatus = 'none';
   $SettleDetail = '';
   $resolvedEntry = array();
-  $architectureIsSupported = $systemIsPresent = $ownIsTrusted = $ownIsPresent = $ownIsRunnable = FALSE;
+  $architectureIsSupported = $systemIsPresent = $ownIsTrusted = $ownIsPresent = $ownIsRunnable = $buildIsAlways = FALSE;
   $unsupportedReason = $systemVersion = $systemStatus = $systemOutput = $detachDetail = $ownFolder = $ownPath = $ownNotice = $ownVersion = $ownStatus = $ownOutput = $pinnedVersion = $buildReason = $runAccount = '';
   list ($resolvedEntry, $architectureIsSupported, $unsupportedReason) = applyArchitectureRules($dependencyEntry, (string)$HostArchitecture);
   if ($architectureIsSupported && isset($resolvedEntry['Fallback']) && !ownBuildIsDeclared($resolvedEntry)) warningEntry((string)$resolvedEntry['Name'].' declares a Fallback this release cannot use, so no own build is made. Only an apt entry naming its program by a plain name, with a VersionCommand that runs that program, may have one, & its Fallback must carry a BuildCommand.');
@@ -1233,8 +1346,9 @@ function settleOwnBuild($dependencyEntry) {
       $SettleStatus = ($BuildIsSettled ? 'removed' : 'FAILED');
       $SettleDetail = (!$BuildIsSettled ? $detachDetail : 'its manifest entry declares no Fallback here, so '.$detachDetail); } }
   else {
-    list ($systemIsPresent, $systemVersion, $systemStatus, $systemOutput) = resolveDependencyState($resolvedEntry);
-    if ($systemStatus === 'ok') {
+    $buildIsAlways = ownBuildIsAlways($resolvedEntry);
+    if (!$buildIsAlways) list ($systemIsPresent, $systemVersion, $systemStatus, $systemOutput) = resolveDependencyState($resolvedEntry);
+    if (!$buildIsAlways && $systemStatus === 'ok') {
       list ($BuildIsSettled, $detachDetail) = detachOwnCopy($resolvedEntry);
       // / The package manager's copy answers whether or not an own build could be taken away, &
       // / resolveDependencyChoice() warns while one is still there.
@@ -1254,13 +1368,16 @@ function settleOwnBuild($dependencyEntry) {
         $SettleStatus = 'unchanged';
         $SettleDetail = $ownPath.', '.(string)$resolvedEntry['Name'].' '.$ownVersion.'.'; }
       else {
-        if ($systemStatus === 'absent') $buildReason = 'the package manager installed none';
+        if ($buildIsAlways) $buildReason = 'its manifest entry uses '.engineApplicationName().'\'s own build always';
+        else if ($systemStatus === 'absent') $buildReason = 'the package manager installed none';
+        // / A program that answers with no version may not be this one at all, so it is not called the package manager's, from v4.2.5.
+        else if ($systemStatus === 'unknown-version') $buildReason = 'the '.(string)$resolvedEntry['Binary'].' on this host answers with no version this release can read';
         else $buildReason = 'the package manager\'s is '.($systemVersion !== '' ? $systemVersion : $systemStatus);
         $buildReason = $buildReason.', & this release needs '.dependencyWindowText($resolvedEntry).'.';
         list ($BuildIsSettled, $SettleStatus, $SettleDetail) = buildOwnCopy($resolvedEntry, $buildReason); } } }
   if ($SettleStatus !== 'none' && $SettleStatus !== 'unchanged') print('  '.str_pad((string)$resolvedEntry['Name'].' own build', 20).$SettleStatus.', '.$SettleDetail.$Lol);
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $resolvedEntry, $architectureIsSupported, $systemIsPresent, $ownIsTrusted, $ownIsPresent, $ownIsRunnable, $unsupportedReason, $systemVersion, $systemStatus, $systemOutput, $detachDetail, $ownFolder, $ownPath, $ownNotice, $ownVersion, $ownStatus, $ownOutput, $pinnedVersion, $buildReason, $runAccount, $dependencyEntry);
+  purgeSensitiveMemory($EnableMemoryProtection, $resolvedEntry, $architectureIsSupported, $systemIsPresent, $ownIsTrusted, $ownIsPresent, $ownIsRunnable, $buildIsAlways, $unsupportedReason, $systemVersion, $systemStatus, $systemOutput, $detachDetail, $ownFolder, $ownPath, $ownNotice, $ownVersion, $ownStatus, $ownOutput, $pinnedVersion, $buildReason, $runAccount, $dependencyEntry);
   return array($BuildIsSettled, $SettleStatus, $SettleDetail); }
 // / -----------------------------------------------------------------------------------
 
@@ -1295,6 +1412,88 @@ function believePackageInstall($dependencyEntry, $packageWasInstalled, $packageO
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
+// / A function to say whether one finding is a problem, & whose, from v4.3.4.
+// / Accepts one finding as checkDepends() builds it. Returns 'required', 'optional' or an empty string for no problem.
+// / A required dependency is a problem where it is absent, too old, too new, misconfigured, refused, or unable to run on
+// / this architecture. An optional one is a problem on the same terms less the architecture, which was never going to work here.
+// / An optional dependency of Type system that is absent is no problem. It is a fact about the host, as dnf is absent from a
+// / host that uses apt, & the Engine uses it only where the host has it.
+// / A version that could not be read is no problem, because the dependency is present & is used as it is.
+// / checkDepends() & showDependencyFindings() both ask this, so a report never counts differently from the check beneath it.
+function dependencyProblemWeight($dependencyFinding) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $ProblemWeight = '';
+  $findingStatus = $findingType = '';
+  $findingStatus = (string)($dependencyFinding['Status'] ?? '');
+  $findingType = (string)($dependencyFinding['Type'] ?? '');
+  if (!empty($dependencyFinding['Required'])) {
+    if (in_array($findingStatus, array('absent', 'outdated', 'unsupported', 'too-new', 'misconfigured', 'refused'), TRUE)) $ProblemWeight = 'required'; }
+  else if (in_array($findingStatus, array('absent', 'outdated', 'too-new', 'misconfigured', 'refused'), TRUE) && !($findingType === 'system' && $findingStatus === 'absent')) $ProblemWeight = 'optional';
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $findingStatus, $findingType, $dependencyFinding);
+  return $ProblemWeight; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to say why an optional dependency that is part of the operating system is not needed on this host, from v5.1.0.
+// / Accepts a manifest entry. Returns the reason, or an empty string where it may be needed.
+// / A host installs through one package manager, the one detectPackageManager() names, so every other one the manifest declares is
+// / not needed, & is said to be in one line rather than called absent with a note beneath it. A host where none was found keeps the
+// / note, because each of them could be the one it lacks. The installer of PHP's container image is needed only on that image, which
+// / has no package for an extension.
+function systemEntryIsUnneeded($dependencyEntry) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $UnneededReason = '';
+  $packageManager = $entryBinary = '';
+  $managerNames = array('apt-get' => 'APT', 'dnf' => 'DNF', 'yum' => 'YUM', 'apk' => 'APK', 'pacman' => 'Pacman');
+  $entryBinary = (string)($dependencyEntry['Binary'] ?? '');
+  if ((string)($dependencyEntry['Type'] ?? '') === 'system' && empty($dependencyEntry['Required'])) {
+    if (isset($managerNames[$entryBinary])) {
+      $packageManager = detectPackageManager();
+      if ($packageManager !== '' && $packageManager !== $entryBinary && isset($managerNames[$packageManager])) $UnneededReason = 'this host uses '.$managerNames[$packageManager]; }
+    else if ($entryBinary === 'docker-php-ext-install') $UnneededReason = 'only PHP\'s container image uses it'; }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $packageManager, $entryBinary, $managerNames, $dependencyEntry);
+  return $UnneededReason; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to name a number of dependencies in a sentence, from v5.1.0.
+// / Accepts the number. Returns text such as 1 dependency or 3 dependencies.
+function dependencyCountText($dependencyCount) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $CountText = '';
+  $CountText = (int)$dependencyCount.' '.((int)$dependencyCount === 1 ? 'dependency' : 'dependencies');
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $dependencyCount);
+  return $CountText; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to ask the package manager which version of a package it would install, from v5.1.0.
+// / Accepts the package manager & the package. Returns the version's numbers, such as 7.6.0, or an empty string where it cannot say.
+// / Only APT is asked, through apt-cache policy, which changes nothing. Its candidate loses any epoch & everything after the numbers,
+// / so 4:24.2.7-0ubuntu0.24.04.4 is 24.2.7. Any other manager, & a package APT names no candidate for, is answered with nothing,
+// / & the install goes ahead as it always did.
+function packageCandidateVersion($packageManager, $packageName) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $CandidateVersion = '';
+  $commandOutput = $candidateMatch = $numberMatch = array();
+  $commandExitCode = 1;
+  if ($packageManager === 'apt-get' && preg_match('/^[a-z0-9][a-z0-9.+-]*$/', (string)$packageName) === 1) {
+    // / This runs unsandboxed, as every package manager call does, because it reads the host's own package index.
+    exec('apt-cache policy '.escapeshellarg((string)$packageName).' 2>/dev/null', $commandOutput, $commandExitCode);
+    if ($commandExitCode === 0 && preg_match('/^\s*Candidate:\s*(?:\d+:)?(\S+)/m', implode(PHP_EOL, $commandOutput), $candidateMatch) === 1 && preg_match('/^(\d+(?:\.\d+)*)/', $candidateMatch[1], $numberMatch) === 1) $CandidateVersion = $numberMatch[1]; }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $commandOutput, $candidateMatch, $numberMatch, $commandExitCode, $packageManager, $packageName);
+  return $CandidateVersion; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
 // / A function to report the state of every dependency.
 // / Accepts a subsystem filter, which may be empty for all of them.
 // / Returns a readiness boolean, an array of findings & the count of optional problems,
@@ -1326,13 +1525,16 @@ function checkDepends($subsystemFilter) {
     // / program a conversion runs, & says whether the entry can have one. An own build in service is
     // / asked first wherever it is used, so the package manager's copy is asked here as well, & the
     // / report says when that one has caught up, because nothing else would.
+    // / An entry whose own build is used always is not, from v5.0.0, because no version that copy has would take the own build away.
     foreach ($dependsManifest as $dependencyEntry) {
       list ($dependencyIsPresent, $detectedVersion, $dependencyStatus, $rawOutput, $binaryPath, $binaryOrigin) = resolveDependencyChoice($dependencyEntry);
       list ($resolvedEntry, $architectureIsSupported, $unsupportedReason) = applyArchitectureRules($dependencyEntry, (string)$HostArchitecture);
       $systemVersion = $systemStatus = '';
-      if ($binaryOrigin === 'own' && $dependencyStatus === 'ok') list ($systemIsPresent, $systemVersion, $systemStatus, $systemOutput) = resolveDependencyState($dependencyEntry);
+      if ($binaryOrigin === 'own' && $dependencyStatus === 'ok' && !ownBuildIsAlways($resolvedEntry)) list ($systemIsPresent, $systemVersion, $systemStatus, $systemOutput) = resolveDependencyState($dependencyEntry);
       $presenceMap[(string)$dependencyEntry['Name']] = ($dependencyStatus === 'ok' or $dependencyStatus === 'unknown-version');
-      $stateMap[(string)$dependencyEntry['Name']] = array($detectedVersion, $dependencyStatus, $rawOutput, $binaryPath, $binaryOrigin, ($architectureIsSupported && ownBuildIsDeclared($resolvedEntry)), ($systemStatus === 'ok' ? $systemVersion : '')); }
+      // / The last value says whether the own copy is a release binary, fetched rather than built, from v4.2.5, so the report says which.
+      $stateMap[(string)$dependencyEntry['Name']] = array($detectedVersion, $dependencyStatus, $rawOutput, $binaryPath, $binaryOrigin, ($architectureIsSupported && ownBuildIsDeclared($resolvedEntry)), ($systemStatus === 'ok' ? $systemVersion : ''),
+        (isset($resolvedEntry['Fallback']['Method']) && (string)$resolvedEntry['Fallback']['Method'] === 'release')); }
     foreach ($dependsManifest as $dependencyEntry) {
       if (trim((string)$subsystemFilter) !== '' && stripos((string)$dependencyEntry['Subsystem'], trim((string)$subsystemFilter)) === FALSE) continue;
       $detectedVersion = $stateMap[(string)$dependencyEntry['Name']][0];
@@ -1351,8 +1553,8 @@ function checkDepends($subsystemFilter) {
       // / Nothing shipped is both required & architecture limited today. The rule is here
       // / because the alternative is an installation that reports itself ready while a tool
       // / it cannot run without was quietly skipped.
-      if ($dependencyEntry['Required'] && in_array($dependencyStatus, array('absent', 'outdated', 'unsupported', 'too-new', 'misconfigured', 'refused'), TRUE)) $DependenciesAreReady = FALSE;
-      $DependencyFindings[] = array(
+      // / dependencyProblemWeight() decides, from v4.3.4, so the report printed beneath counts exactly what this does.
+      $finding = array(
         'Name' => (string)$dependencyEntry['Name'],
         'Status' => $dependencyStatus,
         // / n/a means nothing was asked for. unknown means it was asked for & not answered.
@@ -1367,13 +1569,18 @@ function checkDepends($subsystemFilter) {
         'Path' => $stateMap[(string)$dependencyEntry['Name']][3],
         'Origin' => $stateMap[(string)$dependencyEntry['Name']][4],
         'Fallback' => $stateMap[(string)$dependencyEntry['Name']][5],
-        'SystemVersion' => $stateMap[(string)$dependencyEntry['Name']][6]); } }
+        'SystemVersion' => $stateMap[(string)$dependencyEntry['Name']][6],
+        'FetchesRelease' => $stateMap[(string)$dependencyEntry['Name']][7],
+        // / A package manager this host does not use is said to be not needed, from v5.1.0.
+        'Unneeded' => ($dependencyStatus === 'absent' ? systemEntryIsUnneeded($dependencyEntry) : ''));
+      if (dependencyProblemWeight($finding) === 'required') $DependenciesAreReady = FALSE;
+      $DependencyFindings[] = $finding; } }
   // / Count what is wrong but optional, so the summary can say so. A report that says
   // / every requirement is met, printed directly beneath two failures, invites an operator
   // / to believe the failures do not matter without ever saying that they do not.
   foreach ($DependencyFindings as $finding) {
-    if (!$finding['Required'] && (in_array($finding['Status'], array('absent', 'outdated', 'too-new', 'misconfigured', 'refused'), TRUE))) $OptionalProblems++; }
-  if ($Verbose) logEntry('Dependency check completed across '.count($DependencyFindings).' dependenc(ies). Ready: '.($DependenciesAreReady ? 'YES' : 'NO').'. Optional problems: '.$OptionalProblems.'.');
+    if (dependencyProblemWeight($finding) === 'optional') $OptionalProblems++; }
+  if ($Verbose) logEntry('Dependency check completed across '.dependencyCountText(count($DependencyFindings)).'. Ready: '.($DependenciesAreReady ? 'YES' : 'NO').'. Optional problems: '.$OptionalProblems.'.');
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   purgeSensitiveMemory($EnableMemoryProtection, $dependsManifest, $dependencyEntry, $missingRequirements, $resolvedEntry, $manifestIsAvailable, $dependencyIsPresent, $architectureIsSupported, $systemIsPresent, $detectedVersion, $dependencyStatus, $detectedDependsVersion, $requirementName, $rawOutput, $binaryPath, $binaryOrigin, $unsupportedReason, $systemVersion, $systemStatus, $systemOutput, $presenceMap, $stateMap, $finding, $subsystemFilter);
   return array($DependenciesAreReady, $DependencyFindings, $OptionalProblems); }
@@ -1394,13 +1601,20 @@ function showDependencyFindings($dependencyFindings) {
   // / 'unknown-version (optional)unknown'.
   print($Lol.str_pad('DEPENDENCY', 20).str_pad('STATUS', 17).str_pad('NEEDED', 10).str_pad('FOUND', 12).str_pad('MINIMUM', 12).'SUBSYSTEM'.$Lol);
   foreach ($dependencyFindings as $finding) {
+    // / A package manager this host does not use is not needed, & says so in one line, from v5.1.0.
+    // / It is no problem, as dependencyProblemWeight() says, so nothing below needs to count it.
+    if (!empty($finding['Unneeded'])) {
+      print(str_pad($finding['Name'], 20).str_pad('not needed', 17).(string)$finding['Unneeded'].$Lol);
+      $LinesPrinted++;
+      continue; }
     print(str_pad($finding['Name'], 20)
       .str_pad($finding['Status'], 17)
       .str_pad($finding['Required'] ? 'required' : 'optional', 10)
       .str_pad($finding['Detected'], 12)
       .str_pad($finding['Minimum'], 12)
       .$finding['Subsystem'].$Lol);
-    if (!empty($finding['Missing'])) print(str_pad('', 20).'waiting on '.implode(', ', $finding['Missing']).$Lol);
+    // / What it waits on is said only where something waits, from v5.1.0. One that is usable is installed already.
+    if (!empty($finding['Missing']) && $finding['Status'] !== 'ok' && $finding['Status'] !== 'unknown-version') print(str_pad('', 20).'waiting on '.implode(', ', $finding['Missing']).$Lol);
     // / A version command that ran & produced something the pattern did not match. Showing
     // / what it actually printed is the only way to correct the pattern in depends.php.
     if (($finding['Status'] === 'unknown-version' or $finding['Status'] === 'absent') && trim((string)$finding['Output']) !== '') print(str_pad('', 20).'reported: '.substr(trim((string)$finding['Output']), 0, 90).$Lol);
@@ -1410,21 +1624,324 @@ function showDependencyFindings($dependencyFindings) {
     // / A program this application built for itself is named with where it is, so it is never taken for
     // / the package manager's, which the host keeps current. One the package manager has caught up with
     // / says what takes it away. An entry that can have one & is not ready says what makes one.
+    // / An own build that is a release binary is said to be fetched rather than built, from v4.2.5, so an operator never expects a compile.
     if (isset($finding['Origin']) && $finding['Origin'] === 'own') print(str_pad('', 20).engineApplicationName().'\'s own build, '.(string)$finding['Path'].(!empty($finding['SystemVersion']) ? '. The package manager\'s '.(string)$finding['SystemVersion'].' qualifies too. --setup --update-depends, run as root, removes the own build.' : '').$Lol);
-    else if (!empty($finding['Fallback']) && in_array($finding['Status'], array('absent', 'outdated', 'too-new', 'unknown-version', 'misconfigured'), TRUE)) print(str_pad('', 20).'--setup --install-depends, run as root, builds '.engineApplicationName().'\'s own'.$Lol);
-    // / A problem is anything that is not ok & not deliberately unverifiable.
-    if ($finding['Status'] !== 'ok' && $finding['Status'] !== 'unverifiable') {
-      if ($finding['Required']) $requiredProblems++;
-      else $optionalProblems++; }
+    else if (!empty($finding['Fallback']) && in_array($finding['Status'], array('absent', 'outdated', 'too-new', 'unknown-version', 'misconfigured'), TRUE)) print(str_pad('', 20).'--setup --install-depends '.(!empty($finding['FetchesRelease']) ? 'fetches' : 'builds').' '.engineApplicationName().'\'s own copy'.$Lol);
+    // / A problem is what dependencyProblemWeight() says is one, from v4.3.4, so these counts agree with the check's verdict.
+    // / Until then every status but ok & unverifiable was counted here, so a required program that answered with no readable
+    // / version was called missing while the check called the installation ready, & an absent dnf on a host using apt would
+    // / have been called a missing optional dependency.
+    if (dependencyProblemWeight($finding) === 'required') $requiredProblems++;
+    else if (dependencyProblemWeight($finding) === 'optional') $optionalProblems++;
+    // / An optional dependency that is part of the operating system & absent says so, because nothing waits on it.
+    if ((string)($finding['Type'] ?? '') === 'system' && $finding['Status'] === 'absent' && !$finding['Required']) print(str_pad('', 20).'part of the operating system, used only where present'.$Lol);
     $LinesPrinted++; }
   // / Report both counts, because saying only that every required dependency is fine contradicts two broken optional ones.
   // / An empty table is not a clean bill of health, because it means nothing was checked.
   if ($LinesPrinted === 0) print($Lol.'No dependency was checked. Either no entry matches the subsystem named, or the manifest at '.contractPath('depends.php').' could not be loaded. Run -v to see which.'.$Lol);
-  else print($Lol.($requiredProblems === 0 ? 'Every required dependency is present & current.' : $requiredProblems.' REQUIRED dependenc(ies) are missing or too old. Their subsystems refuse.').$Lol);
-  if ($optionalProblems > 0) print($optionalProblems.' optional dependenc(ies) are missing or unverified. Their subsystems are unavailable.'.$Lol);
+  else print($Lol.($requiredProblems === 0 ? 'Every required dependency is present & usable.' : ($requiredProblems === 1 ? '1 REQUIRED dependency is missing or cannot be used. Its subsystem refuses.' : $requiredProblems.' REQUIRED dependencies are missing or cannot be used. Their subsystems refuse.')).$Lol);
+  if ($optionalProblems > 0) print(($optionalProblems === 1 ? '1 optional dependency is missing or cannot be used. Its subsystem is unavailable.' : $optionalProblems.' optional dependencies are missing or cannot be used. Their subsystems are unavailable.').$Lol);
   print($Lol);
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   purgeSensitiveMemory($EnableMemoryProtection, $optionalProblems, $requiredProblems, $finding, $dependencyFindings);
+  return $LinesPrinted; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to name a list of names in a sentence, from v5.1.0.
+// / Accepts the names. Returns them as text such as Calibre, or Calibre & XZ Utils, or Calibre, libEGL & XZ Utils, or an empty string
+// / where there are none.
+function namesInSentence($nameList) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $NamesText = '';
+  $cleanNames = array();
+  $cleanNames = array_values(array_map('strval', (array)$nameList));
+  if (count($cleanNames) === 1) $NamesText = $cleanNames[0];
+  else if (count($cleanNames) > 1) $NamesText = implode(', ', array_slice($cleanNames, 0, -1)).' & '.$cleanNames[count($cleanNames) - 1];
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $cleanNames, $nameList);
+  return $NamesText; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to name the labels a dependency approval record writes a value beside, from v5.1.0.
+// / Accepts nothing. Returns the labels, longest first, so a label is never taken for a shorter one it begins with.
+// / They are exactly the ANSWER_LABELS of the approvals tool, Documentation/Build/hrconvert2-approvals.py, which writes every record.
+// / The Engine reads Status & Expires on alone, & still needs every label, because a line that begins with one ends the field above it,
+// / & an indented line that follows a field continues it. A note whose second line begins Expires on is the note's, & read as a field
+// / of its own it would be an expiry nobody wrote. test_approvals-cli.php holds this list to the tool's.
+function approvalRecordLabels() {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $RecordLabels = array();
+  $labelLengths = array();
+  $RecordLabels = array('Status', 'Approved on', 'Expires on', 'Audited by', 'Audit outcome', 'Notes or Conditions',
+    '1a Security design is amenable to ours', '1b Recent CVEs, issues or exploits', '1c Development activity & breakage risk', '1d What it needs to function',
+    '1e Can it be sandboxed or isolated', '1f Security options & hardened configuration', '1g Could another dependency do this better', '1h Origin & supply chain risk',
+    '1i Dependency traps for existing installs', '2a System package versus a source build', '2b Build flags, libraries & features', '2c Minimum version & version edge cases',
+    '2d Licensing implications of the build', '3a Distribution method', '3b Download source used', '3c How an installer obtains this version',
+    '3d Inspection of any bundled binary or code', '3e Sanity check of the build system', '3f Build script provided');
+  // / Two labels of one length cannot both begin a line, so how a sort orders them does not matter.
+  $labelLengths = array_map('strlen', $RecordLabels);
+  array_multisort($labelLengths, SORT_DESC, SORT_NUMERIC, $RecordLabels);
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $labelLengths);
+  return $RecordLabels; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to strip whitespace from both ends of a line of a dependency approval record, from v5.1.0.
+// / Accepts the text. Returns it without the whitespace at either end, exactly as Python's str.strip() leaves it, because the approvals
+// / tool reads a record with that. Whitespace is what Python calls whitespace: the ASCII space, tab & breaks, the four separators 0x1C
+// / to 0x1F, & in UTF-8 the next line character, the no-break spaces & every separator Unicode calls a space. A NUL is not one.
+// / So a no-break space pasted from a web page beside ADOPTED is stripped by both readers, & the approval reads as it was meant.
+function stripApprovalText($approvalText) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $StrippedText = $textBefore = $spaceBytes = '';
+  $unicodeSpaces = array();
+  $unicodeSpaces = array("\xC2\x85", "\xC2\xA0", "\xE1\x9A\x80", "\xE2\x80\x80", "\xE2\x80\x81", "\xE2\x80\x82", "\xE2\x80\x83", "\xE2\x80\x84", "\xE2\x80\x85",
+    "\xE2\x80\x86", "\xE2\x80\x87", "\xE2\x80\x88", "\xE2\x80\x89", "\xE2\x80\x8A", "\xE2\x80\xA8", "\xE2\x80\xA9", "\xE2\x80\xAF", "\xE2\x81\x9F", "\xE3\x80\x80");
+  $StrippedText = (string)$approvalText;
+  // / Each pass strips what it can from both ends, & the passes go on while one strips anything, so the two kinds may be mixed.
+  // / A UTF-8 sequence for a space begins with a lead byte, which no other sequence ends with, so a match at an end is that space.
+  do {
+    $textBefore = $StrippedText;
+    $StrippedText = trim($StrippedText, " \t\n\r\x0B\x0C\x1C\x1D\x1E\x1F");
+    foreach ($unicodeSpaces as $spaceBytes) {
+      if (strncmp($StrippedText, $spaceBytes, strlen($spaceBytes)) === 0) $StrippedText = (string)substr($StrippedText, strlen($spaceBytes));
+      if (strlen($StrippedText) >= strlen($spaceBytes) && substr($StrippedText, -strlen($spaceBytes)) === $spaceBytes) $StrippedText = (string)substr($StrippedText, 0, -strlen($spaceBytes)); } }
+  while ($StrippedText !== $textBefore);
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $textBefore, $spaceBytes, $unicodeSpaces, $approvalText);
+  return $StrippedText; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to read a date a dependency approval record writes, from v5.1.0.
+// / Accepts the date as written. Returns it as YYYY-MM-DD, which sorts as the calendar does, or an empty string where it cannot be read.
+// / A date is YYYY-MM-DD, or M/D/YYYY read month first, as the approvals tool reads one with Python's strptime(), & each part takes what
+// / strptime() takes. A month or a day is one digit or two, a day of one digit may follow a space, a year is four, & the date must be
+// / one the calendar has. Nothing may come before it or after it.
+function readApprovalDate($writtenDate) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $ApprovalDate = '';
+  $dateParts = array();
+  $yearNumber = $monthNumber = $dayNumber = 0;
+  if (preg_match('/^([0-9]{4})-(1[0-2]|0[1-9]|[1-9])-(3[01]|[12][0-9]|0[1-9]|[1-9]| [1-9])$/D', (string)$writtenDate, $dateParts) === 1) list (, $yearNumber, $monthNumber, $dayNumber) = array_map('intval', $dateParts);
+  else if (preg_match('/^(1[0-2]|0[1-9]|[1-9])\/(3[01]|[12][0-9]|0[1-9]|[1-9]| [1-9])\/([0-9]{4})$/D', (string)$writtenDate, $dateParts) === 1) list (, $monthNumber, $dayNumber, $yearNumber) = array_map('intval', $dateParts);
+  if ($yearNumber > 0 && checkdate($monthNumber, $dayNumber, $yearNumber)) $ApprovalDate = sprintf('%04d-%02d-%02d', $yearNumber, $monthNumber, $dayNumber);
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $dateParts, $yearNumber, $monthNumber, $dayNumber, $writtenDate);
+  return $ApprovalDate; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to read the approval of every dependency a dependency approval record holds, from v5.1.0.
+// / Accepts the text of the record. Returns whether it reads as a record, & each dependency's Status & Expires on as written, keyed by
+// / its name, in the order the record holds them, in that order. A field a record leaves unanswered is not there.
+// / It reads a record exactly as the approvals tool's read_existing_answers() does, so the two never disagree about what one says.
+// /   A line of dashes alone is a rule. A line that is --Name-- once trimmed begins a section, & the first, About This Record, is no
+// /   dependency's.
+// /   A line indented two spaces or more that begins with a label, in any case, is that field, & the rest of the line is its value.
+// /   NOT YET ANSWERED & NOT YET AUDITED are no value.
+// /   A line indented twenty spaces or more straight after a field continues it, whatever it begins with.
+// /   A blank line, a rule, a heading & any other line end a field.
+// / A record is text the tool wrote & a person answered, so it is read for what it says & never run. One with no About This Record is
+// / not a record.
+function parseApprovalRecord($recordText) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $RecordWasParsed = FALSE;
+  $RecordSections = array();
+  $recordLabels = $recordLines = $headingMatch = $sectionFields = array();
+  $recordLine = $strippedLine = $currentSection = $continuingLabel = $foundLabel = $candidateLabel = $labelValue = $sectionName = '';
+  $lineIndent = 0;
+  $sectionIsOpen = FALSE;
+  $parsedSections = array();
+  $recordLabels = approvalRecordLabels();
+  $recordLines = explode("\n", str_replace(array("\r\n", "\r"), "\n", (string)$recordText));
+  foreach ($recordLines as $recordLine) {
+    $strippedLine = stripApprovalText($recordLine);
+    if ($strippedLine !== '' && trim($strippedLine, '-') === '') $continuingLabel = '';
+    else if (preg_match('/^--(.+)--$/D', $strippedLine, $headingMatch) === 1) {
+      $currentSection = stripApprovalText($headingMatch[1]);
+      if (!isset($parsedSections[$currentSection])) $parsedSections[$currentSection] = array();
+      $sectionIsOpen = TRUE;
+      $continuingLabel = ''; }
+    else if ($sectionIsOpen) {
+      $lineIndent = strlen($recordLine) - strlen(ltrim($recordLine, ' '));
+      if ($continuingLabel !== '' && $strippedLine !== '' && $lineIndent >= 20) $parsedSections[$currentSection][$continuingLabel] .= "\n".$strippedLine;
+      else {
+        $continuingLabel = $foundLabel = '';
+        if ($lineIndent >= 2 && $strippedLine !== '') foreach ($recordLabels as $candidateLabel) if ($foundLabel === '' && strncasecmp($strippedLine, $candidateLabel, strlen($candidateLabel)) === 0) $foundLabel = $candidateLabel;
+        $labelValue = ($foundLabel === '' ? '' : stripApprovalText(substr($strippedLine, strlen($foundLabel))));
+        if (!in_array($labelValue, array('', 'NOT YET ANSWERED', 'NOT YET AUDITED'), TRUE)) {
+          $parsedSections[$currentSection][$foundLabel] = $labelValue;
+          $continuingLabel = $foundLabel; } } } }
+  // / The tool writes About This Record first in every record, so a text without it is something else, which approves nothing.
+  if (isset($parsedSections['About This Record'])) {
+    $RecordWasParsed = TRUE;
+    foreach ($parsedSections as $sectionName => $sectionFields) {
+      if ((string)$sectionName === 'About This Record') continue;
+      $RecordSections[(string)$sectionName] = array();
+      if (isset($sectionFields['Status'])) $RecordSections[(string)$sectionName]['Status'] = $sectionFields['Status'];
+      if (isset($sectionFields['Expires on'])) $RecordSections[(string)$sectionName]['Expires on'] = $sectionFields['Expires on']; } }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $recordLabels, $recordLines, $headingMatch, $sectionFields, $recordLine, $strippedLine, $currentSection, $continuingLabel, $foundLabel, $candidateLabel, $labelValue, $sectionName, $lineIndent, $sectionIsOpen, $parsedSections, $recordText);
+  return array($RecordWasParsed, $RecordSections); }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to judge one dependency's approval, from v5.1.0.
+// / Accepts its Status & Expires on as parseApprovalRecord() read them, & today's date as YYYY-MM-DD, in that order.
+// / Returns its state & the reason, in that order. The state is one of four, exactly as the approvals tool's approval_state() says.
+// /   current     ADOPTED or OWNED, in any case, & an expiry of today or later, or one that begins NOT APPLICABLE on an OWNED dependency.
+// /               An approval holds through the day it expires on, as --check has always read it.
+// /   lapsed      Its expiry is a date before today.
+// /   unaudited   It has no status.
+// /   invalid     Anything else. A status that is neither ADOPTED nor OWNED, an expiry missing or neither date nor NOT APPLICABLE,
+// /               NOT APPLICABLE on a dependency that is not OWNED, or either field written over more than one line, which usually
+// /               means the label beneath it was deleted.
+// / Approved on, Audited by & the policy that an approval expires on 1 January are --check's to report, & do not change the state.
+function approvalState($approvalFields, $todayDate) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $ApprovalState = 'current';
+  $StateReason = '';
+  $approvalStatus = $expiryWritten = $expiryDate = '';
+  $approvalStatus = (string)($approvalFields['Status'] ?? '');
+  $expiryWritten = (string)($approvalFields['Expires on'] ?? '');
+  if ($approvalStatus === '') list ($ApprovalState, $StateReason) = array('unaudited', 'has no status, so it is not yet audited');
+  else if (strpos($approvalStatus, "\n") !== FALSE) list ($ApprovalState, $StateReason) = array('invalid', 'writes Status on more than one line, which usually means the label beneath it was deleted');
+  else if (!in_array(strtoupper($approvalStatus), array('ADOPTED', 'OWNED'), TRUE)) list ($ApprovalState, $StateReason) = array('invalid', 'has the status '.$approvalStatus.', which approves nothing. A status is ADOPTED or OWNED');
+  else if ($expiryWritten === '') list ($ApprovalState, $StateReason) = array('invalid', 'has a status & no Expires on');
+  else if (strpos($expiryWritten, "\n") !== FALSE) list ($ApprovalState, $StateReason) = array('invalid', 'writes Expires on on more than one line, which usually means the label beneath it was deleted');
+  else if (strncmp(strtoupper($expiryWritten), 'NOT APPLICABLE', 14) === 0) {
+    if (strtoupper($approvalStatus) !== 'OWNED') list ($ApprovalState, $StateReason) = array('invalid', 'is '.$approvalStatus.' & says it never expires, which only an OWNED dependency may'); }
+  else {
+    $expiryDate = readApprovalDate($expiryWritten);
+    if ($expiryDate === '') list ($ApprovalState, $StateReason) = array('invalid', 'expires on '.$expiryWritten.', which is neither YYYY-MM-DD nor M/D/YYYY');
+    else if (strcmp($expiryDate, (string)$todayDate) < 0) list ($ApprovalState, $StateReason) = array('lapsed', 'expired on '.$expiryWritten); }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $approvalStatus, $expiryWritten, $expiryDate, $approvalFields, $todayDate);
+  return array($ApprovalState, $StateReason); }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to read a dependency approval record & judge every approval it holds, from v5.1.0.
+// / Accepts the record's path & today's date as YYYY-MM-DD, in that order.
+// / Returns whether the record was read, & its approvals keyed by dependency name, in the order the record holds them, in that order.
+// / Each approval holds its State & Reason, as approvalState() gives them, & Expires, the expiry as written.
+// / A record that is missing, unreadable or not a record is not read, & approves nothing.
+// / A record is read once a request for each day it is asked about, & kept in $ApprovalRecordCache, because a page asks about every
+// / pipeline it offers, & every conversion asks about the pipeline that runs it.
+function readApprovalRecord($recordPath, $todayDate) {
+  // / Set variables.
+  global $ApprovalRecordCache, $EnableMemoryProtection;
+  $RecordWasRead = FALSE;
+  $RecordApprovals = array();
+  $cacheKey = $recordText = $sectionName = $approvalState = $stateReason = '';
+  $recordSections = $sectionFields = array();
+  $cacheKey = (string)$todayDate.' '.(string)$recordPath;
+  if (!isset($ApprovalRecordCache) or !is_array($ApprovalRecordCache)) $ApprovalRecordCache = array();
+  if (isset($ApprovalRecordCache[$cacheKey])) list ($RecordWasRead, $RecordApprovals) = $ApprovalRecordCache[$cacheKey];
+  else {
+    if (is_file((string)$recordPath)) $recordText = (string)@file_get_contents((string)$recordPath);
+    list ($RecordWasRead, $recordSections) = parseApprovalRecord($recordText);
+    foreach ($recordSections as $sectionName => $sectionFields) {
+      list ($approvalState, $stateReason) = approvalState($sectionFields, $todayDate);
+      $RecordApprovals[(string)$sectionName] = array('State' => $approvalState, 'Reason' => $stateReason, 'Expires' => (string)($sectionFields['Expires on'] ?? '')); }
+    $ApprovalRecordCache[$cacheKey] = array($RecordWasRead, $RecordApprovals); }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $cacheKey, $recordText, $sectionName, $approvalState, $stateReason, $recordSections, $sectionFields, $recordPath, $todayDate);
+  return array($RecordWasRead, $RecordApprovals); }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to name the dependency approval record of the application itself, from v5.1.0.
+// / Accepts nothing. Returns the path of Documentation/DEPENDENCY_APPROVALS.txt, which holds the dependencies no single pipeline owns.
+function applicationApprovalRecordPath() {
+  // / Set variables.
+  global $InstLoc, $DirSep, $EnableMemoryProtection;
+  $RecordPath = '';
+  $RecordPath = rtrim((string)$InstLoc, DIRECTORY_SEPARATOR).$DirSep.'Documentation'.$DirSep.'DEPENDENCY_APPROVALS.txt';
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection);
+  return $RecordPath; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to report every approval the dependency approval records in use hold, from v5.1.0.
+// / Accepts the records, each path keyed by what the record covers, & a subsystem filter, which may be empty for all of them, in that order.
+// / Returns the findings, one for every approval & one for every record that could not be read, each with Record, Path, Name, State,
+// / Reason & Expires. A record that could not be read has no Name & the State unread, & is reported only where nothing is filtered.
+// / A filter keeps the approvals of the dependencies whose Subsystem it matches, as --subsystem always matches.
+// / It changes nothing & needs no authorization, as checkDepends() does, & an approval that is not current is work to do, not a fault.
+function checkApprovals($approvalRecords, $subsystemFilter) {
+  // / Set variables.
+  global $RequiredDependsVersion, $EnableMemoryProtection;
+  $ApprovalFindings = array();
+  $cleanFilter = $todayDate = $recordLabel = $recordPath = $dependencyName = '';
+  $dependsManifest = $dependencyEntry = $subsystemNames = $recordApprovals = $approvalRecord = array();
+  $manifestIsAvailable = $recordWasRead = FALSE;
+  $cleanFilter = trim((string)$subsystemFilter);
+  $todayDate = date('Y-m-d');
+  if ($cleanFilter !== '') list ($manifestIsAvailable, $dependsManifest) = verifyDependsManifest($RequiredDependsVersion);
+  foreach ($dependsManifest as $dependencyEntry) if (is_array($dependencyEntry) && isset($dependencyEntry['Name'])) $subsystemNames[(string)$dependencyEntry['Name']] = (string)($dependencyEntry['Subsystem'] ?? '');
+  foreach ((array)$approvalRecords as $recordLabel => $recordPath) {
+    list ($recordWasRead, $recordApprovals) = readApprovalRecord($recordPath, $todayDate);
+    if (!$recordWasRead && $cleanFilter === '') $ApprovalFindings[] = array('Record' => (string)$recordLabel, 'Path' => (string)$recordPath, 'Name' => '', 'State' => 'unread', 'Reason' => 'cannot be read', 'Expires' => '');
+    foreach ($recordApprovals as $dependencyName => $approvalRecord) {
+      if ($cleanFilter !== '' && stripos((string)($subsystemNames[(string)$dependencyName] ?? ''), $cleanFilter) === FALSE) continue;
+      $ApprovalFindings[] = array('Record' => (string)$recordLabel, 'Path' => (string)$recordPath, 'Name' => (string)$dependencyName, 'State' => (string)$approvalRecord['State'], 'Reason' => (string)$approvalRecord['Reason'], 'Expires' => (string)$approvalRecord['Expires']); } }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $cleanFilter, $todayDate, $recordLabel, $recordPath, $dependencyName, $dependsManifest, $dependencyEntry, $subsystemNames, $recordApprovals, $approvalRecord, $manifestIsAvailable, $recordWasRead, $approvalRecords, $subsystemFilter);
+  return $ApprovalFindings; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to print the approvals checkApprovals() found that are not current, after the dependency report, from v5.1.0.
+// / Accepts the findings. Returns the number of lines printed in the table.
+// / One line is printed for each dependency, state & expiry, naming every record that holds it so, & an invalid approval says why
+// / beneath it. Then the counts, & what --Require Current Dependency Approvals-- does with them.
+function showApprovalFindings($approvalFindings) {
+  // / Set variables.
+  global $Lol, $RequireCurrentDependencyApprovals, $EnableMemoryProtection;
+  $LinesPrinted = 0;
+  $approvalFinding = $findingGroup = $groupedFindings = $stateCounts = $stateWords = array();
+  $groupKey = '';
+  $approvalCount = 0;
+  $stateWords = array('lapsed' => 'lapsed', 'invalid' => 'invalid', 'unaudited' => 'not yet audited', 'unread' => 'no record');
+  $stateCounts = array('current' => 0, 'lapsed' => 0, 'invalid' => 0, 'unaudited' => 0, 'unread' => 0);
+  foreach ((array)$approvalFindings as $approvalFinding) {
+    if (!isset($stateCounts[(string)$approvalFinding['State']])) continue;
+    $stateCounts[(string)$approvalFinding['State']]++;
+    if ((string)$approvalFinding['State'] === 'current') continue;
+    $groupKey = (string)$approvalFinding['Name']."\n".(string)$approvalFinding['State']."\n".(string)$approvalFinding['Expires']."\n".(string)$approvalFinding['Reason'];
+    if (!isset($groupedFindings[$groupKey])) $groupedFindings[$groupKey] = array('Finding' => $approvalFinding, 'Records' => array());
+    $groupedFindings[$groupKey]['Records'][] = (string)$approvalFinding['Record']; }
+  $approvalCount = $stateCounts['current'] + $stateCounts['lapsed'] + $stateCounts['invalid'] + $stateCounts['unaudited'];
+  if (count($groupedFindings) > 0) print(str_pad('APPROVAL', 20).str_pad('STATE', 17).str_pad('EXPIRES ON', 14).'RECORD'.$Lol);
+  foreach ($groupedFindings as $findingGroup) {
+    print(str_pad(((string)$findingGroup['Finding']['Name'] === '' ? '-' : (string)$findingGroup['Finding']['Name']), 20).str_pad($stateWords[(string)$findingGroup['Finding']['State']], 17)
+      .str_pad(((string)$findingGroup['Finding']['Expires'] === '' ? '-' : (string)$findingGroup['Finding']['Expires']), 14).implode(', ', $findingGroup['Records']).$Lol);
+    // / Why an approval is invalid is printed whole beneath it, because it is what a person corrects in the record.
+    if ((string)$findingGroup['Finding']['State'] === 'invalid') print(str_pad('', 20).'It '.(string)$findingGroup['Finding']['Reason'].'.'.$Lol);
+    else if ((string)$findingGroup['Finding']['State'] === 'unread') print(str_pad('', 20).(string)$findingGroup['Finding']['Path'].' cannot be read, so it approves nothing.'.$Lol);
+    $LinesPrinted++; }
+  // / The counts say what is current as well, because a table of what is not says nothing of how much there is.
+  if ($approvalCount === 0 && $stateCounts['unread'] === 0) print('No approval record names a dependency this checked.'.$Lol);
+  else if ($LinesPrinted === 0) print('Every approval the records hold is current, '.$approvalCount.' in all.'.$Lol);
+  else print($Lol.'Of '.$approvalCount.' approval(s), '.$stateCounts['current'].' current, '.$stateCounts['lapsed'].' lapsed, '.$stateCounts['invalid'].' invalid & '.$stateCounts['unaudited'].' not yet audited.'
+    .($stateCounts['unread'] > 0 ? ' '.$stateCounts['unread'].' record(s) could not be read.' : '').$Lol
+    .((isset($RequireCurrentDependencyApprovals) && $RequireCurrentDependencyApprovals === TRUE) ? '--Require Current Dependency Approvals-- is TRUE, so a pipeline whose record holds one that is not current is not offered.'
+      : '--Require Current Dependency Approvals-- is FALSE, so nothing is refused for them, & a pipeline that runs on a lapsed one says so in the log.').$Lol);
+  print($Lol);
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $approvalFinding, $findingGroup, $groupedFindings, $stateCounts, $stateWords, $groupKey, $approvalCount, $approvalFindings);
   return $LinesPrinted; }
 // / -----------------------------------------------------------------------------------
 
@@ -1500,9 +2017,12 @@ function runInstallCommand($commandText, $displayName) {
 // / Returns a success boolean & whatever the package manager printed, in that order.
 // / A dependency of Type manual is NEVER installed. Its licence forbids redistribution or
 // / it needs a decision this utility is not entitled to make. It is reported instead.
+// / A dependency of Type system is NEVER installed either, from v4.3.4, because it is part of the operating system.
 // / A dependency of Type source runs the build command its entry carries.
 // / A package manager's install is believed once the entry answers inside its window, & an entry
 // / declaring a Fallback builds this application's own copy where the package manager's does not.
+// / An entry whose own build is used always installs nothing through the package manager, from v5.0.0. Its own build is made, & a
+// / package that would never run is not added to the host.
 function installOneDependency($dependencyEntry, $packageManager) {
   // / Set variables.
   // / $Lol is declared because a source build reports its progress. A build takes minutes
@@ -1550,6 +2070,9 @@ function installOneDependency($dependencyEntry, $packageManager) {
     $InstallSucceeded = TRUE;
     $ReturnData = 'This dependency ships with '.engineApplicationName().' & needs no installation.'; }
   else if ((string)$dependencyEntry['Type'] === 'manual') $ReturnData = 'This dependency is never installed automatically. Install it by hand from '.(string)$dependencyEntry['Source'].'.';
+  // / A dependency of Type system is part of the operating system, from v4.3.4. The host's own package manager keeps it,
+  // / so it is never installed, updated or removed by this component, & nothing is run for it here.
+  else if ((string)$dependencyEntry['Type'] === 'system') $ReturnData = 'This dependency is part of the operating system & is never installed by '.engineApplicationName().'. Install '.($packageList !== '' ? $packageList : (string)$dependencyEntry['Name']).' with the host\'s package manager.';
   // / A source built dependency runs the command its manifest entry carries.
   // / A build takes minutes & prints a great deal, so only the tail of its output is kept, & the log records that it ran.
   // / A build with no command is a manifest that has not said how, & says so.
@@ -1618,6 +2141,8 @@ function installOneDependency($dependencyEntry, $packageManager) {
     list ($commandStarted, $commandOutput, $commandExitCode) = runInstallCommand($installCommand, (string)$dependencyEntry['Name']);
     $ReturnData = implode(PHP_EOL, $commandOutput);
     if ($commandStarted && $commandExitCode === 0) $InstallSucceeded = TRUE; }
+  // / Nothing is asked of the package manager, & believePackageInstall() below makes the own build, from v5.0.0.
+  else if ((string)$dependencyEntry['Type'] === 'apt' && ownBuildIsAlways($dependencyEntry)) $ReturnData = '';
   else if ($packageManager === '') $ReturnData = 'No package manager is available on this host.';
   else {
     // / Every package name is escaped separately. A manifest is not user input, but a
@@ -1755,39 +2280,82 @@ function turnOffApacheConfsInstallEnabled($enabledBefore, $unwantedConfs) {
 // / Returns TRUE when nothing is left to do for the copy, as installSandboxBinary() decides, or
 // / where the filter does not cover it.
 // / A dependency install or update is one of the two times the copy changes, & an application
-// / update is the other. It runs when the filter covers the subsystem bubblewrap is listed in, &
+// / update is the other. It runs when the filter covers bubblewrap's entry, &
 // / installSandboxBinary() says what it did on a line of the dependency list.
+// / The filter covers it where it names the subsystem bubblewrap is listed in, & from v5.1.0 where what it names requires
+// / bubblewrap, as subsystemInstallNames() says, because an install for such a subsystem installs bubblewrap too.
 function refreshSandboxBinary($dependsManifest, $subsystemFilter) {
   // / Set variables.
   global $EnableMemoryProtection;
   $BinaryIsReady = TRUE;
-  $sandboxSubsystem = $binaryStatus = $binaryDetail = '';
-  $dependencyEntry = array();
-  foreach ((array)$dependsManifest as $dependencyEntry) if (is_array($dependencyEntry) && isset($dependencyEntry['Binary'], $dependencyEntry['Subsystem']) && (string)$dependencyEntry['Binary'] === 'bwrap') $sandboxSubsystem = (string)$dependencyEntry['Subsystem'];
-  if (function_exists('installSandboxBinary') && $sandboxSubsystem !== '' && (trim((string)$subsystemFilter) === '' or stripos($sandboxSubsystem, trim((string)$subsystemFilter)) !== FALSE)) list ($BinaryIsReady, $binaryStatus, $binaryDetail) = installSandboxBinary(20);
+  $sandboxEntryName = $binaryStatus = $binaryDetail = '';
+  $dependencyEntry = $coveredNames = array();
+  foreach ((array)$dependsManifest as $dependencyEntry) if (is_array($dependencyEntry) && isset($dependencyEntry['Binary'], $dependencyEntry['Name']) && (string)$dependencyEntry['Binary'] === 'bwrap') $sandboxEntryName = (string)$dependencyEntry['Name'];
+  if ($sandboxEntryName !== '') $coveredNames = subsystemInstallNames($dependsManifest, $subsystemFilter);
+  if (function_exists('installSandboxBinary') && $sandboxEntryName !== '' && isset($coveredNames[$sandboxEntryName])) list ($BinaryIsReady, $binaryStatus, $binaryDetail) = installSandboxBinary(20);
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $sandboxSubsystem, $binaryStatus, $binaryDetail, $dependencyEntry, $dependsManifest, $subsystemFilter);
+  purgeSensitiveMemory($EnableMemoryProtection, $sandboxEntryName, $binaryStatus, $binaryDetail, $dependencyEntry, $coveredNames, $dependsManifest, $subsystemFilter);
   return $BinaryIsReady; }
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
-// / A function to install every dependency that is absent or too old.
+// / A function to name every dependency an install for a subsystem covers, from v5.1.0.
+// / Accepts the manifest & the subsystem filter, in that order. Returns an array keyed by the name of every entry covered, in the
+// / order each was found. The value is empty for an entry the filter names, & names the entry that requires it for one another
+// / subsystem declares.
+// / A subsystem cannot be used without what its entries require, wherever that is filed, so it is installed with the subsystem.
+// / Calibre requires libOpenGL, which 3D Models declares, & an install of Ebooks alone left Calibre waiting on it until v5.1.0.
+// / A requirement is followed to its own requirements, & each name is covered once. A name the manifest does not hold is left out,
+// / because there is nothing to install, & --check-depends names it.
+// / --uninstall-depends is not given this, so a subsystem removes only what it declares itself, & never what another one needs.
+// / An empty filter covers every entry.
+function subsystemInstallNames($dependsManifest, $subsystemFilter) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $CoveredNames = array();
+  $requirementsByName = $pendingNames = $dependencyEntry = array();
+  $cleanFilter = $requiringName = $requirementName = '';
+  $cleanFilter = trim((string)$subsystemFilter);
+  foreach ((array)$dependsManifest as $dependencyEntry) {
+    if (!is_array($dependencyEntry) or !isset($dependencyEntry['Name'])) continue;
+    $requirementsByName[(string)$dependencyEntry['Name']] = (isset($dependencyEntry['Requires']) ? (array)$dependencyEntry['Requires'] : array());
+    if ($cleanFilter !== '' && stripos((isset($dependencyEntry['Subsystem']) ? (string)$dependencyEntry['Subsystem'] : ''), $cleanFilter) === FALSE) continue;
+    $CoveredNames[(string)$dependencyEntry['Name']] = '';
+    $pendingNames[] = (string)$dependencyEntry['Name']; }
+  // / Each name is put on the list once, so a requirement two entries share, or a loop of requirements, ends.
+  while (count($pendingNames) > 0) {
+    $requiringName = (string)array_shift($pendingNames);
+    foreach ($requirementsByName[$requiringName] as $requirementName) {
+      $requirementName = (string)$requirementName;
+      if (isset($CoveredNames[$requirementName]) or !isset($requirementsByName[$requirementName])) continue;
+      $CoveredNames[$requirementName] = $requiringName;
+      $pendingNames[] = $requirementName; } }
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  // / $CoveredNames is not purged, because it is the return value.
+  purgeSensitiveMemory($EnableMemoryProtection, $requirementsByName, $pendingNames, $dependencyEntry, $cleanFilter, $requiringName, $requirementName, $dependsManifest, $subsystemFilter);
+  return $CoveredNames; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
+// / A function to install every dependency that is absent or too old, & to make the own build of one that answers with no version.
 // / Accepts the authorization token, a subsystem filter & a confirmation boolean.
 // / Returns a success boolean & the number installed, in that order.
 // / The manifest order is the install order & is followed exactly.
 // / A dependency whose own requirements failed is skipped rather than attempted, because
 // / installing it would fail & would bury the reason under a second error.
+// / A subsystem's install covers what its entries require from another subsystem, from v5.1.0, as subsystemInstallNames()
+// / says, & names those once before the list.
 function installDepends($authorizationToken, $subsystemFilter, $operatorConfirmed) {
   // / Set variables.
   global $RequiredDependsVersion, $Lol, $Verbose, $EnableMemoryProtection, $EngineUnwantedApacheConfs;
   $InstallSucceeded = TRUE;
   $DependenciesInstalled = 0;
-  $dependsManifest = $dependencyEntry = $installedNames = $missingRequirements = $commandOutput = array();
+  $dependsManifest = $dependencyEntry = $installedNames = $missingRequirements = $commandOutput = $coveredNames = $borrowedNames = array();
   $commandExitCode = 1;
   $confsBefore = $confsTurnedOff = $failedBuildCommands = array();
   $manifestIsAvailable = $dependencyIsPresent = $installOneSucceeded = $callerIsAuthorized = $sandboxBinaryIsReady = $sweepIsClean = FALSE;
   $itemsSwept = 0;
-  $rawOutput = $detectedVersion = $dependencyStatus = $detectedDependsVersion = $packageManager = $returnData = $requirementName = $operatorChoice = '';
+  $rawOutput = $detectedVersion = $dependencyStatus = $detectedDependsVersion = $packageManager = $returnData = $requirementName = $operatorChoice = $unneededReason = $candidateVersion = '';
   $callerIsAuthorized = validateDependencyAuthorization($authorizationToken);
   if (!$callerIsAuthorized) $InstallSucceeded = FALSE;
   else {
@@ -1819,17 +2387,33 @@ function installDepends($authorizationToken, $subsystemFilter, $operatorConfirme
         foreach ($dependsManifest as $dependencyEntry) {
           list ($dependencyIsPresent, $detectedVersion, $dependencyStatus, $rawOutput) = resolveDependencyChoice($dependencyEntry);
           if ($dependencyStatus === 'ok' or $dependencyStatus === 'unknown-version') $installedNames[(string)$dependencyEntry['Name']] = TRUE; }
+        // / What the filter names requires from another subsystem is covered too, from v5.1.0, & said once here.
+        $coveredNames = subsystemInstallNames($dependsManifest, $subsystemFilter);
+        $borrowedNames = array_keys(array_filter($coveredNames, 'strlen'));
         print($Lol.'Installing dependencies in manifest order.'.$Lol);
+        if (count($borrowedNames) > 0) print('  '.namesInSentence($borrowedNames).(count($borrowedNames) === 1 ? ' is' : ' are')
+          .' filed under another subsystem & covered too, because what this subsystem installs requires '.(count($borrowedNames) === 1 ? 'it' : 'them').'.'.$Lol);
         foreach ($dependsManifest as $dependencyEntry) {
-          if (trim((string)$subsystemFilter) !== '' && stripos((string)$dependencyEntry['Subsystem'], trim((string)$subsystemFilter)) === FALSE) continue;
+          if (!isset($coveredNames[(string)$dependencyEntry['Name']])) continue;
           list ($dependencyIsPresent, $detectedVersion, $dependencyStatus, $rawOutput) = resolveDependencyChoice($dependencyEntry);
-          if ($dependencyStatus === 'ok' or $dependencyStatus === 'unknown-version') {
+          // / A program that answers with no version this release can read is present & left as it is, unless the entry can have
+          // / an own build, from v4.2.5. One is then made, as --check-depends says it will be & --update-depends already made it,
+          // / because a program that cannot say which it is may be another program of the same name, as Ubuntu's dasel 2 is to Dasel 3.
+          if ($dependencyStatus === 'ok' or ($dependencyStatus === 'unknown-version' && !ownBuildIsDeclaredHere($dependencyEntry))) {
             $installedNames[(string)$dependencyEntry['Name']] = TRUE;
             // / Present, not installed. Installed is reserved for work this run actually
             // / did, so a reader can tell what changed on this machine just now from what
             // / was already true of it. A bundled dependency is present for the same
             // / reason & is never installed by anything.
             print('  '.str_pad((string)$dependencyEntry['Name'], 20).'present'.$Lol);
+            continue; }
+          // / A dependency that is part of the operating system is never installed, from v4.3.4.
+          // / An optional one that is not here is a fact about this host, & is named without a failure, as dnf is on a host using apt.
+          // / A required one goes to installOneDependency(), which runs nothing for it, so the run fails & says why.
+          // / A package manager this host does not use is not needed, & says so, from v5.1.0.
+          if ((string)$dependencyEntry['Type'] === 'system' && !$dependencyEntry['Required']) {
+            $unneededReason = ($dependencyStatus === 'absent' ? systemEntryIsUnneeded($dependencyEntry) : '');
+            print('  '.str_pad((string)$dependencyEntry['Name'], 20).($unneededReason !== '' ? 'not needed, '.$unneededReason : $dependencyStatus.', part of the operating system & optional').$Lol);
             continue; }
           // / Refuse to attempt anything whose own requirements are not in place.
           // / Only the requirements actually missing are named. Printing the whole Requires
@@ -1858,6 +2442,16 @@ function installDepends($authorizationToken, $subsystemFilter, $operatorConfirme
             if ($dependencyEntry['Required']) $InstallSucceeded = FALSE;
             warningEntry('Dependency '.(string)$dependencyEntry['Name'].' was not built, because the build that makes it failed for '.$failedBuildCommands[(string)$dependencyEntry['BuildCommand']].' in this run.');
             continue; }
+          // / A package manager with nothing new enough is not asked to install anything, from v5.1.0. It reported success for
+          // / the version it had, the entry stayed outside its window, & every run installed it again & failed it again. An entry that
+          // / has an own build here is installed as before, because settling the own build is what follows the package manager.
+          $candidateVersion = '';
+          if ((string)$dependencyEntry['Type'] === 'apt' && ($dependencyStatus === 'absent' or $dependencyStatus === 'outdated') && trim((string)$dependencyEntry['MinimumVersion']) !== '' && trim((string)$dependencyEntry['Package']) !== '' && !ownBuildIsDeclaredHere($dependencyEntry)) $candidateVersion = packageCandidateVersion($packageManager, (string)(preg_split('/\s+/', trim((string)$dependencyEntry['Package']))[0] ?? ''));
+          if ($candidateVersion !== '' && !compareVersionMinimum($candidateVersion, (string)$dependencyEntry['MinimumVersion'])) {
+            print('  '.str_pad((string)$dependencyEntry['Name'], 20).($dependencyStatus === 'outdated' ? 'outdated'.($detectedVersion !== '' ? ', '.$detectedVersion : '') : 'absent').'. APT offers '.$candidateVersion.', & this release needs '.dependencyWindowText($dependencyEntry).'.'.$Lol);
+            warningEntry('Dependency '.(string)$dependencyEntry['Name'].' was not installed, because APT offers '.$candidateVersion.' & this release needs '.dependencyWindowText($dependencyEntry).'.');
+            if ($dependencyEntry['Required']) $InstallSucceeded = FALSE;
+            continue; }
           list ($installOneSucceeded, $returnData) = installOneDependency($dependencyEntry, $packageManager);
           if ($installOneSucceeded) {
             $DependenciesInstalled++;
@@ -1865,7 +2459,7 @@ function installDepends($authorizationToken, $subsystemFilter, $operatorConfirme
             print('  '.str_pad((string)$dependencyEntry['Name'], 20).'installed'.$Lol);
             logEntry('Installed dependency '.(string)$dependencyEntry['Name'].'.'); }
           else {
-            print('  '.str_pad((string)$dependencyEntry['Name'], 20).'FAILED'.((string)$dependencyEntry['Type'] === 'manual' ? ', install by hand' : '').$Lol);
+            print('  '.str_pad((string)$dependencyEntry['Name'], 20).'FAILED'.((string)$dependencyEntry['Type'] === 'manual' ? ', install by hand' : '').((string)$dependencyEntry['Type'] === 'system' ? ', part of the operating system' : '').$Lol);
             if ($Verbose && trim($returnData) !== '') print('      '.str_replace(PHP_EOL, PHP_EOL.'      ', trim($returnData)).$Lol);
             if ($dependencyEntry['Required']) $InstallSucceeded = FALSE;
             if ((string)$dependencyEntry['Type'] === 'source' && isset($dependencyEntry['BuildCommand'])) $failedBuildCommands[(string)$dependencyEntry['BuildCommand']] = (string)$dependencyEntry['Name'];
@@ -1879,9 +2473,9 @@ function installDepends($authorizationToken, $subsystemFilter, $operatorConfirme
         // / warned where it is not ready, & the system's bubblewrap still builds every sandbox the
         // / kernel permits it to, so the dependencies themselves are not failed for it.
         $sandboxBinaryIsReady = refreshSandboxBinary($dependsManifest, $subsystemFilter);
-        print($Lol.'Installed '.$DependenciesInstalled.' dependenc(ies).'.(count($confsTurnedOff) > 0 ? ' Turned off '.count($confsTurnedOff).' Apache configuration(s) the install turned on.' : '').$Lol.$Lol); } } }
+        print($Lol.'Installed '.dependencyCountText($DependenciesInstalled).'.'.(count($confsTurnedOff) > 0 ? ' Turned off '.count($confsTurnedOff).' Apache configuration(s) the install turned on.' : '').$Lol.$Lol); } } }
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $confsBefore, $confsTurnedOff, $failedBuildCommands, $dependsManifest, $dependencyEntry, $installedNames, $manifestIsAvailable, $dependencyIsPresent, $installOneSucceeded, $callerIsAuthorized, $sandboxBinaryIsReady, $sweepIsClean, $itemsSwept, $detectedVersion, $dependencyStatus, $detectedDependsVersion, $packageManager, $returnData, $requirementName, $operatorChoice, $missingRequirements, $commandOutput, $commandExitCode, $authorizationToken, $subsystemFilter, $operatorConfirmed, $rawOutput);
+  purgeSensitiveMemory($EnableMemoryProtection, $coveredNames, $borrowedNames, $confsBefore, $confsTurnedOff, $failedBuildCommands, $dependsManifest, $dependencyEntry, $installedNames, $manifestIsAvailable, $dependencyIsPresent, $installOneSucceeded, $callerIsAuthorized, $sandboxBinaryIsReady, $sweepIsClean, $itemsSwept, $detectedVersion, $dependencyStatus, $detectedDependsVersion, $packageManager, $returnData, $requirementName, $operatorChoice, $unneededReason, $candidateVersion, $missingRequirements, $commandOutput, $commandExitCode, $authorizationToken, $subsystemFilter, $operatorConfirmed, $rawOutput);
   return array($InstallSucceeded, $DependenciesInstalled); }
 // / -----------------------------------------------------------------------------------
 
@@ -1896,15 +2490,18 @@ function installDepends($authorizationToken, $subsystemFilter, $operatorConfirme
 // / This application's own build of a dependency is settled after the package manager, which takes
 // / it away where the package manager has caught up & builds it again where it is behind the
 // / version its Fallback pins.
+// / An entry whose own build is used always is not upgraded by the package manager, from v5.0.0. It counts as installed where its
+// / own build is or the package manager's copy is, because a release before it said Always installed that copy, & updating such a
+// / host builds the own copy that replaces it.
 function updateDepends($authorizationToken, $subsystemFilter, $operatorConfirmed) {
   // / Set variables.
   global $RequiredDependsVersion, $Lol, $EnableMemoryProtection;
   $UpdateSucceeded = TRUE;
   $DependenciesUpdated = 0;
   $dependsManifest = $dependencyEntry = array();
-  $manifestIsAvailable = $dependencyIsPresent = $callerIsAuthorized = $sandboxBinaryIsReady = $ownBuildIsSettled = $sweepIsClean = FALSE;
+  $manifestIsAvailable = $dependencyIsPresent = $callerIsAuthorized = $sandboxBinaryIsReady = $ownBuildIsSettled = $sweepIsClean = $buildIsAlways = $systemIsPresent = FALSE;
   $itemsSwept = 0;
-  $rawOutput = $detectedVersion = $dependencyStatus = $detectedDependsVersion = $packageManager = $updateCommand = $operatorChoice = $settleStatus = $settleDetail = '';
+  $rawOutput = $detectedVersion = $dependencyStatus = $detectedDependsVersion = $packageManager = $updateCommand = $operatorChoice = $settleStatus = $settleDetail = $systemVersion = $systemStatus = $systemOutput = '';
   $commandOutput = array();
   $commandExitCode = 1;
   $callerIsAuthorized = validateDependencyAuthorization($authorizationToken);
@@ -1930,19 +2527,25 @@ function updateDepends($authorizationToken, $subsystemFilter, $operatorConfirmed
           if (trim((string)$subsystemFilter) !== '' && stripos((string)$dependencyEntry['Subsystem'], trim((string)$subsystemFilter)) === FALSE) continue;
           // / A bundled dependency travels with the application & is upgraded by updating it.
           // / An extension travels with PHP & is upgraded by upgrading PHP.
+          // / A dependency of Type system travels with the operating system & is upgraded with it, from v4.3.4.
           if ((string)$dependencyEntry['Type'] !== 'apt' && (string)$dependencyEntry['Type'] !== 'pip') continue;
           list ($dependencyIsPresent, $detectedVersion, $dependencyStatus, $rawOutput) = resolveDependencyChoice($dependencyEntry);
+          $buildIsAlways = ((string)$dependencyEntry['Type'] === 'apt' && ownBuildIsAlways($dependencyEntry));
+          $systemIsPresent = FALSE;
+          if ($buildIsAlways && $dependencyStatus === 'absent') list ($systemIsPresent, $systemVersion, $systemStatus, $systemOutput) = resolveDependencyState($dependencyEntry);
           // / An unsupported dependency is named & skipped rather than attempted.
           // / A package that does not exist for this architecture fails like a broken mirror, & sends an operator after a network fault.
           if ($dependencyStatus === 'unsupported') { print('  '.str_pad((string)$dependencyEntry['Name'], 20).'not available on this machine. '.(string)$rawOutput.$Lol); continue; }
-          if ($dependencyStatus === 'absent') { print('  '.str_pad((string)$dependencyEntry['Name'], 20).'not installed, skipped'.$Lol); continue; }
+          if ($dependencyStatus === 'absent' && !$systemIsPresent) { print('  '.str_pad((string)$dependencyEntry['Name'], 20).'not installed, skipped'.$Lol); continue; }
           $commandOutput = array();
           // / The command is tested before the redirect is appended. Comparing the finished
           // / string against ' 2>&1' worked only while that suffix never changed, & an empty
           // / command would have been executed the moment it did.
           if ((string)$dependencyEntry['Type'] === 'pip') $updateCommand = 'pip3 install --break-system-packages --upgrade '.escapeshellarg((string)$dependencyEntry['Package']);
           else $updateCommand = dependencyPackageCommand($packageManager, (string)$dependencyEntry['Package'], 'update');
-          if (trim($updateCommand) === '') print('  '.str_pad((string)$dependencyEntry['Name'], 20).'no package manager, skipped'.$Lol);
+          // / The package manager's copy of an entry that uses its own build always is never run, so it is left as it is.
+          if ($buildIsAlways) print('  '.str_pad((string)$dependencyEntry['Name'], 20).'uses '.engineApplicationName().'\'s own build always, so the package manager\'s copy is not upgraded'.$Lol);
+          else if (trim($updateCommand) === '') print('  '.str_pad((string)$dependencyEntry['Name'], 20).'no package manager, skipped'.$Lol);
           else {
             exec($updateCommand.' 2>&1', $commandOutput, $commandExitCode);
             if ($commandExitCode === 0) {
@@ -1964,9 +2567,9 @@ function updateDepends($authorizationToken, $subsystemFilter, $operatorConfirmed
         // / installSandboxBinary() has already printed the copy's line & warned where it is not
         // / ready, & the upgrade is not failed for it, as for an install.
         $sandboxBinaryIsReady = refreshSandboxBinary($dependsManifest, $subsystemFilter);
-        print($Lol.'Upgraded '.$DependenciesUpdated.' dependenc(ies).'.$Lol.$Lol); } } }
+        print($Lol.'Upgraded '.dependencyCountText($DependenciesUpdated).'.'.$Lol.$Lol); } } }
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $dependsManifest, $dependencyEntry, $manifestIsAvailable, $dependencyIsPresent, $callerIsAuthorized, $sandboxBinaryIsReady, $ownBuildIsSettled, $sweepIsClean, $itemsSwept, $detectedVersion, $dependencyStatus, $detectedDependsVersion, $packageManager, $updateCommand, $operatorChoice, $settleStatus, $settleDetail, $commandOutput, $commandExitCode, $authorizationToken, $subsystemFilter, $operatorConfirmed, $rawOutput);
+  purgeSensitiveMemory($EnableMemoryProtection, $dependsManifest, $dependencyEntry, $manifestIsAvailable, $dependencyIsPresent, $callerIsAuthorized, $sandboxBinaryIsReady, $ownBuildIsSettled, $sweepIsClean, $buildIsAlways, $systemIsPresent, $itemsSwept, $detectedVersion, $dependencyStatus, $detectedDependsVersion, $packageManager, $updateCommand, $operatorChoice, $settleStatus, $settleDetail, $systemVersion, $systemStatus, $systemOutput, $commandOutput, $commandExitCode, $authorizationToken, $subsystemFilter, $operatorConfirmed, $rawOutput);
   return array($UpdateSucceeded, $DependenciesUpdated); }
 // / -----------------------------------------------------------------------------------
 
@@ -2017,6 +2620,8 @@ function uninstallDepends($authorizationToken, $subsystemFilter, $operatorConfir
           if ((string)$dependencyEntry['Subsystem'] === 'Core' or ((string)$dependencyEntry['Subsystem'] === 'Sandbox' && $dependencyEntry['Required'])) {
             print('  '.str_pad((string)$dependencyEntry['Name'], 20).'REFUSED, this is core infrastructure'.$Lol);
             continue; }
+          // / What is part of the operating system is never removed, from v4.3.4, because the host & everything else on it run it.
+          if ((string)$dependencyEntry['Type'] === 'system') { print('  '.str_pad((string)$dependencyEntry['Name'], 20).'part of the operating system, skipped'.$Lol); continue; }
           if ((string)$dependencyEntry['Type'] !== 'apt') { print('  '.str_pad((string)$dependencyEntry['Name'], 20).'not managed by a package manager, skipped'.$Lol); continue; }
           // / An own build is taken away first, so removing a subsystem leaves nothing of this
           // / application's behind, whatever the package manager then does.
@@ -2040,7 +2645,7 @@ function uninstallDepends($authorizationToken, $subsystemFilter, $operatorConfir
         // / Whatever an interrupted run left beside the builds just taken away goes with them. The answer
         // / is not acted on, because sweepOwnBuilds() has already warned about anything it left.
         list ($sweepIsClean, $itemsSwept) = sweepOwnBuilds($dependsManifest);
-        print($Lol.'Removed '.$DependenciesRemoved.' dependenc(ies).'.$Lol.$Lol); } } }
+        print($Lol.'Removed '.dependencyCountText($DependenciesRemoved).'.'.$Lol.$Lol); } } }
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   purgeSensitiveMemory($EnableMemoryProtection, $dependsManifest, $dependencyEntry, $manifestIsAvailable, $callerIsAuthorized, $ownBuildIsGone, $sweepIsClean, $itemsSwept, $detectedDependsVersion, $packageManager, $removeCommand, $operatorChoice, $detachDetail, $commandOutput, $commandExitCode, $authorizationToken, $subsystemFilter, $operatorConfirmed);
   return array($UninstallSucceeded, $DependenciesRemoved); }
@@ -2342,6 +2947,28 @@ function readCapabilityCache() {
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
+// / A function to name every program an entry says this application runs, from v4.3.4.
+// / Accepts one manifest entry. Returns its Binary then its Programs, comma separated, with names any one of which
+// / will do joined by or, or 'none' for a library that declares neither.
+// / An audit asks what runs on the host, & a dependency's package name does not say, so the supply chain report says this.
+function describeDependencyPrograms($dependencyEntry) {
+  // / Set variables.
+  global $EnableMemoryProtection;
+  $ProgramsText = '';
+  $programNames = $programItem = $groupMembers = array();
+  $programName = '';
+  if (trim((string)($dependencyEntry['Binary'] ?? '')) !== '') $programNames[] = trim((string)$dependencyEntry['Binary']);
+  foreach ((array)($dependencyEntry['Programs'] ?? array()) as $programItem) {
+    $groupMembers = array();
+    foreach ((array)$programItem as $programName) if (trim((string)$programName) !== '') $groupMembers[] = trim((string)$programName);
+    if (count($groupMembers) > 0) $programNames[] = implode(' or ', $groupMembers); }
+  $ProgramsText = (count($programNames) > 0 ? implode(', ', $programNames) : 'none');
+  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
+  purgeSensitiveMemory($EnableMemoryProtection, $programNames, $programItem, $groupMembers, $programName, $dependencyEntry);
+  return $ProgramsText; }
+// / -----------------------------------------------------------------------------------
+
+// / -----------------------------------------------------------------------------------
 // / A function to write a supply chain audit template.
 // / Accepts the destination path, which may be empty for a default beside the logs.
 // / Returns a success boolean & the path written, in that order.
@@ -2384,7 +3011,8 @@ function outputSupplyChain($outputPath) {
     $reportRows[] = array(engineApplicationName().' Supply Chain Audit');
     $reportRows[] = array('Application version', engineApplicationVersion(), 'Manifest version', $detectedDependsVersion, 'Generated', (string)$Date);
     $reportRows[] = array('');
-    $reportRows[] = array('Dependency', 'Package', 'Type', 'Installed Version', 'Minimum Required', 'Status', 'Required', 'Subsystem', 'Licence', 'Upstream Source', 'Purpose',
+    // / Programs Run is the last fact column, from v4.3.4, so every column a sheet already reads keeps its place before it.
+    $reportRows[] = array('Dependency', 'Package', 'Type', 'Installed Version', 'Minimum Required', 'Status', 'Required', 'Subsystem', 'Licence', 'Upstream Source', 'Purpose', 'Programs Run',
       'Reviewed By', 'Review Date', 'CVE Check Performed', 'Known Advisories', 'Licence Still Acceptable', 'Upstream Still Maintained', 'Action Required', 'Notes');
     foreach ($dependsManifest as $dependencyEntry) {
       list ($dependencyIsPresent, $detectedVersion, $dependencyStatus, $rawOutput, $binaryPath, $binaryOrigin) = resolveDependencyChoice($dependencyEntry);
@@ -2404,6 +3032,7 @@ function outputSupplyChain($outputPath) {
         (string)$auditEntry['License'],
         (string)$auditEntry['Source'],
         (string)$dependencyEntry['Purpose'],
+        describeDependencyPrograms($dependencyEntry),
         '', '', '', '', '', '', '', ''); }
     $reportContents = buildCsvContents($reportRows);
     // / Root writes its report in Engine/, the folder it owns inside the data root, through the kernel, which follows nothing.
@@ -2423,8 +3052,8 @@ function outputSupplyChain($outputPath) {
       errorEntry('A supply chain report could not be written!', 33001, FALSE); }
     else {
       $ReportWasWritten = TRUE;
-      logEntry('A supply chain report covering '.count($dependsManifest).' dependenc(ies) was written to '.$ReportPath.'.');
-      print($Lol.'Wrote a supply chain audit template covering '.count($dependsManifest).' dependenc(ies).'.$Lol);
+      logEntry('A supply chain report covering '.dependencyCountText(count($dependsManifest)).' was written to '.$ReportPath.'.');
+      print($Lol.'Wrote a supply chain audit template covering '.dependencyCountText(count($dependsManifest)).'.'.$Lol);
       print($ReportPath.$Lol);
       print($Lol.'The right hand columns are blank on purpose. They are the audit.'.$Lol.$Lol); } }
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.

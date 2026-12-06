@@ -8,7 +8,7 @@
 // / https://www.gnu.org/licenses/gpl-3.0.html
 // /
 // / File Information ...
-// / v4.2.5.
+// / v5.0.0r.
 // / This file configures the Engine for the application that bundles it.
 // /
 // / This file is NOT the administrator's configuration & is not edited by a user.
@@ -50,7 +50,7 @@ if (!isset($CoreLoaded) or $CoreLoaded !== TRUE) die('ERROR!!! Engine-35000, The
 // / The version of this configuration. Matched as a MINIMUM by the Engine, the same way
 // / an application matches its own configuration. A newer file carrying every required
 // / setting is fine, because a setting this Engine does not know is simply not read.
-$EngineConfigVersion = 'v4.2.5';
+$EngineConfigVersion = 'v5.0.0r';
 // / -----------------------------------------------------------------------------------
 
 
@@ -68,7 +68,8 @@ $EngineApplicationName = 'Application';
 // /  --Engine Entry Point--
 // /   The file an application is started through. The Engine runs it to start managers & the
 // /   listener, & names it in the instructions it prints. An application sets its own in
-// /   Contract/app-engine-config.php. Default 'app.php', the Engine's own example application.
+// /   Contract/app-engine-config.php. The default, 'app.php', names no file the Engine
+// /   distributes, so an application always sets its own.
 $EngineEntryPoint = 'app.php';
 
 // /  --Engine Application Slug--
@@ -76,7 +77,7 @@ $EngineEntryPoint = 'app.php';
 // /   Nothing derives this from the name above, because a name may contain anything & a
 // /   path may not.
 // /   Valid options are lowercase letters, digits & hyphens.
-// /   Default is 'hrconvert2'.
+// /   Default is 'application'.
 $EngineApplicationSlug = 'application';
 // / -----------------------------------------------------------------------------------
 
@@ -91,51 +92,6 @@ $EngineApplicationSlug = 'application';
 // / A capability that is enabled still degrades the way everything else in this project
 // / degrades. Enabling it says this application uses it, not that it must be present.
 // /
-// /  --Engine Enable Environment--
-// /   Detecting the host. Root or not, a terminal or not, a container or not, which
-// /   separator, which line ending, which account the process runs as.
-// /   Every application needs this & there is no sensible reason to disable it. It is a
-// /   toggle so that the list below is complete rather than because it is optional.
-// /   Valid options are TRUE or FALSE.
-// /   Default is TRUE.
-$EngineEnableEnvironment = TRUE;
-
-// /  --Engine Enable Dependency Location--
-// /   Finding an executable on the host & reporting where it was found.
-// /   An application that shells out to anything needs this. An application that does not
-// /   should turn it off, because a locator that is never called is a locator that can
-// /   still be called by mistake.
-// /   Valid options are TRUE or FALSE.
-// /   Default is TRUE.
-$EngineEnableDependencyLocation = TRUE;
-
-// /  --Engine Enable Startup Keys--
-// /   Proving that a process was started by this application & not by somebody else.
-// /   Required by anything that spawns a long lived worker. An application that never
-// /   spawns one does not need it.
-// /   A key travels in the environment & never on a command line, & a key that crossed a
-// /   process boundary is spent when it validates. See Documentation/ABOUT_MANAGERS.txt.
-// /   Valid options are TRUE or FALSE.
-// /   Default is TRUE.
-$EngineEnableStartupKeys = TRUE;
-
-// /  --Engine Enable Operating Environment Validation--
-// /   Reporting whether the host is configured the way this application needs.
-// /   Kernel settings, sandbox availability, the service manager & the policy files.
-// /   This is what -fp & -v report. An application with no installer does not need it.
-// /   Valid options are TRUE or FALSE.
-// /   Default is TRUE.
-$EngineEnableEnvironmentValidation = TRUE;
-
-// /  --Engine Enable Resource Limits--
-// /   Reading a per operation resource limit & turning it into something a process
-// /   supervisor understands.
-// /   Required by an application that bounds how much of a machine one unit of work may
-// /   consume. An application that does not bound its work does not need it.
-// /   Valid options are TRUE or FALSE.
-// /   Default is TRUE.
-$EngineEnableResourceLimits = TRUE;
-
 // /  --Engine Enable Authentication--
 // /   Usernames & passwords, the accounts behind them, & a folder each signed in user keeps.
 // /   An application that serves anonymous visitors only does not need it.
@@ -148,6 +104,27 @@ $EngineEnableResourceLimits = TRUE;
 // /   Valid options are TRUE or FALSE.
 // /   Default is FALSE.
 $EngineEnableAuthentication = FALSE;
+// /
+// /  --Engine Enable Storage--
+// /   Libraries a signed in user keeps files in, from v5.0.0. A library is a folder an
+// /   administrator lists in the application's config.php, personal, where each user has a space no
+// /   other user reaches, or shared, which every signed in user reads.
+// /   It needs --Engine Enable Authentication--, because a library is kept for a signed in user, &
+// /   the application pins the Storage Core with $RequiredStorageCoreVersion.
+// /   An application that offers it declares LibraryLoc in $EngineManagedLocations with the web role,
+// /   & maps LibraryLocation to it, & StorageLibraries & TrashLifetime to its own settings.
+// /   See Documentation/ABOUT_STORAGE.txt.
+// /   Valid options are TRUE or FALSE.
+// /   Default is FALSE.
+$EngineEnableStorage = FALSE;
+// /
+// /  --Engine File Lifetimes--
+// /   The lifetimes, in seconds, a signed in user may choose to keep the files in their own folder for,
+// /   from v5.0.0. Each is one the Engine offers, 0, 3600, 86400, 604800 or 2592000, & 0, which
+// /   keeps a file until its user deletes it, is always offered. An application that keeps every file
+// /   until its user deletes it offers array(0).
+// /   Default is every one the Engine offers.
+$EngineFileLifetimes = array(0, 3600, 86400, 604800, 2592000);
 // / -----------------------------------------------------------------------------------
 
 
@@ -160,7 +137,8 @@ $EngineEnableAuthentication = FALSE;
 // / an administrator replaces the application's in config.php.
 // / Each may name {APPLICATION}, {USERNAME}, {CODE}, {MINUTES} & {ADDRESS}, & each is
 // / replaced before the email is sent. {CODE} is what the reader types into the page, &
-// / {MINUTES} is how long it may be used for.
+// / {MINUTES} is how long it may be used for. The notice may name {CHANGE} as well, the
+// / sentence that says what was changed, from v5.0.0.
 // / An email carries a code rather than a link, because a mail system that checks links
 // / opens each one before the reader does, & would spend a link that works once.
 // /
@@ -179,6 +157,62 @@ $EngineEmailRecoverySubject = '{APPLICATION}: recover your account';
 // /  --Engine Email Recovery Body--
 // /   The text of the email that lets the owner of an account choose a new password.
 $EngineEmailRecoveryBody = "Hello {USERNAME},\n\nYour recovery code for {APPLICATION} is {CODE}\n\nEnter it on the page where you asked to recover your account, with the new password you want. It can be used for {MINUTES} minutes.\n\nIf you did not ask to recover an account at {ADDRESS}, you can ignore this email. Your password has not changed.\n";
+
+// /  --Engine Email Address Subject--
+// /   The subject of the email that confirms the new address a signed in user gave their account, from v5.0.0.
+// /   It is sent to the new address, & the account keeps its old one until the code is entered.
+$EngineEmailAddressSubject = '{APPLICATION}: confirm your new address';
+
+// /  --Engine Email Address Body--
+// /   The text of the email that confirms a new address, from v5.0.0.
+$EngineEmailAddressBody = "Hello {USERNAME},\n\nYour code to confirm this address for {APPLICATION} is {CODE}\n\nEnter it in your account's settings. It can be used for {MINUTES} minutes.\n\nIf you did not ask for this at {ADDRESS}, you can ignore this email. Your account has not changed.\n";
+
+// /  --Engine Email Notice Subject--
+// /   The subject of the email that tells the owner of an account it was changed, from v5.0.0.
+// /   It is sent when a signed in user changes their password, & to the old address when they change their address.
+$EngineEmailNoticeSubject = '{APPLICATION}: your account was changed';
+
+// /  --Engine Email Notice Body--
+// /   The text of the email that tells the owner of an account it was changed, from v5.0.0.
+// /   {CHANGE} is the sentence the Authentication Core writes, which says what was changed.
+$EngineEmailNoticeBody = "Hello {USERNAME},\n\n{CHANGE}\n\nIf you made this change, you need do nothing. If you did not, tell the administrator of {ADDRESS} at once.\n";
+// / -----------------------------------------------------------------------------------
+
+
+// / -----------------------------------------------------------------------------------
+// / --Engine Pages--
+// /
+// / The Page Core builds a page for a browser from the components of an interface, from v5.0.0.
+// / An application that serves pages through it pins $RequiredPageCoreVersion, & sets the values
+// / below in its contract. One that serves none pins nothing & needs none of them.
+// / See Documentation/ABOUT_PAGES.txt.
+// /
+// /  --Engine Interface Folder--
+// /   The folder inside the installation that holds every interface, each a folder of its own.
+// /   Default is 'UI'.
+$EngineInterfaceFolder = 'UI';
+
+// /  --Engine Base Interface--
+// /   The interface every other inherits from, one level deep, & falls back to.
+// /   A component another interface does not carry is taken from it.
+// /   Default is 'Default'.
+$EngineBaseInterface = 'Default';
+
+// /  --Engine Pages--
+// /   Each page, by its name, & the components it is drawn from, in the order they are drawn.
+// /   The page named engine is the one drawn where the Engine names a page of its own, such as signing in.
+// /   Default is none, so an application that names none draws no page.
+$EnginePages = array();
+
+// /  --Engine Interface Assets--
+// /   Each file a page links, by the name a page reads its address under, & its path inside an interface.
+// /   Default is none.
+$EngineInterfaceAssets = array();
+
+// /  --Engine Page Data Provider--
+// /   The function that gives a page the application's own data. It is called with the page's name.
+// /   Default is none, so a page is drawn with no data of the application's.
+$EnginePageDataProvider = '';
 // / -----------------------------------------------------------------------------------
 
 
@@ -253,9 +287,10 @@ $EnginePerWorkerLogFiles = FALSE;
 // $EngineConnectionTimeout = 10;
 
 // /  --Engine Watch Timeout--
-// /   Seconds to supervise a detached worker before it is considered overdue.
-// /   Falls back to --Stream Watch Timeout-- & then to three hundred.
-// $EngineWatchTimeout = 300;
+// /   Minutes to supervise a detached worker before it is considered overdue.
+// /   Falls back to --Stream Duration Timeout-- in config.php, which is $StreamWatchTimeout, & then to fifteen.
+// /   Until v4.3.1 this said seconds, so a value set as documented ran sixty times as long.
+// $EngineWatchTimeout = 15;
 
 // /  --Engine Fetch Temp--
 // /   Where a remote file is written while it is being inspected.
@@ -462,7 +497,7 @@ $EngineLogProvider = '';
 
 // /  --Engine Timer Provider--
 // /   The name of a function that returns the commands of this application's own that systemd runs
-// /   on a schedule, from v4.2.5. The Setup Core writes a service & a timer for each, as it does for the
+// /   on a schedule, from v4.3.1. The Setup Core writes a service & a timer for each, as it does for the
 // /   Environment Manager, & knows nothing about what a command does, because a timer is data.
 // /   The function accepts nothing & returns the timers, each keyed by a name. The units are called
 // /   after the application's slug & that name, as <slug>-<name>.service & <slug>-<name>.timer.
@@ -487,6 +522,16 @@ $EngineLogProvider = '';
 // /   A name that is declared & not defined is a warning.
 // /   Leave it empty & the application puts nothing on a schedule.
 $EngineTimerProvider = '';
+
+// /  --Engine Protection Logo--
+// /   The logo shown on the page that keeps a folder from being listed, from v4.3.1, as a path from
+// /   the installation's root, such as UI/Logos/myApplication_logo.png.
+// /   It is a file of the application's, kept beside the Engine's own & never over it. The Engine's own is
+// /   Resources/Engine/UI/HRProprietary_logo.png, & no application removes it or writes over it.
+// /   A PNG, a JPEG, a GIF or a WebP of 256 KiB at most, inside the installation & not a link.
+// /   One that cannot be shown is refused with a warning, & the Engine's own is shown in its place.
+// /   Leave it empty & the page shows the Engine's own.
+$EngineProtectionLogo = '';
 
 // /  --Engine Accepted Pipelines--
 // /   Which pipeline folders under Resources/Pipelines this application accepts, each
@@ -572,13 +617,20 @@ $EngineDispatchDirection = 'requests-upward';
 
 
 // /  --Engine Strict Contract--
-// /   Refuses to load when the application has not supplied every value the contract
-// /   requires, instead of falling back to a default for the ones that are missing.
-// /   Set this to TRUE while developing an application against the Engine. A missing
-// /   contract value is a mistake in the application & is worth failing loudly for.
+// /   Refuses to start the Engine when the application's contract does not set every value
+// /   strict contract mode requires, instead of running on the Engine's default for one.
+// /   The values are $EngineApplicationName, $EngineEntryPoint, $EngineManagedLocations,
+// /   $EngineApplicationLayout, $EnginePinSources & $EngineSettingDefaults, as
+// /   strictContractNames() in engine.php lists them, from v4.3.4. A value is set where a line
+// /   of the contract begins by assigning it, unindented. ERROR 31027 names every one left out,
+// /   & -v & -h are still answered. Until v4.3.4 nothing read this, & nothing could be missing,
+// /   because this file gives most contract values a default before the contract is loaded.
+// /   Set this to TRUE in the application's contract while developing it against the Engine.
+// /   A missing contract value is a mistake in the application & is worth failing loudly for.
 // /   Set this to FALSE on anything shipped. A released application should degrade rather
 // /   than refuse, & every Engine read of a contract value carries a local fallback that
-// /   configuration cannot overwrite.
+// /   configuration cannot overwrite. Both code checkers report a contract that leaves one of
+// /   these values out, on every build & whatever this says.
 // /   Valid options are TRUE or FALSE.
 // /   Default is FALSE.
 $EngineStrictContract = FALSE;

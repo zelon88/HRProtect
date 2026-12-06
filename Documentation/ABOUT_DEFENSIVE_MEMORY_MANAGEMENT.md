@@ -7,18 +7,18 @@ This document serves to provide information, context, engineering intent, & just
 ## 🛠️ Core Infrastructure Specifications
 
 ### Legal & Distribution
-* **Intellectual Property:** HRConvert2 is Copyright © 2026 by Justin Grimes ([GitHub](https://www.github.com/zelon88)).
+* **Intellectual Property:** The HRProprietary Engine is Copyright © 2026 by Justin Grimes ([GitHub](https://www.github.com/zelon88)).
 * **Licensing Model:** Protected under the strict terms of the **GNU GPLv3 Open-Source License**. Refer to the [Official License Portal](https://www.gnu.org/licenses/gpl-3.0.html) for distribution requirements.
 
 ### System Intent
-This application provides a highly accessible, unauthenticated web interface enabling file conversions directly on a server infrastructure using any modern web browser.
+The HRProprietary Engine provides a coherent application environment. It is bundled with an application rather than installed beside one.
 
 | Metric | Minimum Operational Requirements |
 | :--- | :--- |
 | **Hardware** | Raspberry Pi Model B+ (or any standard x86 / x64 architecture computing platform) |
 | **Environment** | Debian Linux + Apache Web Server v2.4 + PHP v8.0 or greater |
 
-> ⚙️ **Core Dependencies:** The authoritative list of dependencies is `Resources/Contract/depends.php` and nothing else. Run `php convertCore.php -v` to see what this installation has.
+> ⚙️ **Core Dependencies:** What the Engine itself needs is `Resources/Engine/depends.php`, and `--setup` installs it with the application's own half. Run `php <entry point> -v` to see what an installation has.
 
 ---
 
@@ -92,6 +92,12 @@ A static is never handed to `purgeSensitiveMemory()`. Purging it empties it, so 
 So a static holds only what is worth keeping & is not secret, such as a status word, a path, a program's name or an answer about the host. A secret, a key or anything a user supplied is never kept in one, because nothing ever shreds it. Each static says beside it what it keeps & for how long.
 
 The answers of the policy checks are kept in one place, the Engine's `policyAnswerMemory()`, which also decides when a kept answer is used. An application's own policy check keeps no static of its own.
+
+### Shredding A Chunk
+
+From v5.1.0 the Encryption Core shreds each 64 KiB chunk it is done with through `shredEncryptionBytes()`, which hands the buffer to sodium's `sodium_memzero()` before `purgeSensitiveMemory()` sees it. The byte by byte loop above takes about half a millisecond for 64 KiB, which is twelve times what sealing the chunk takes, & a file passes several chunk buffers for every 64 KiB it holds.
+
+`sodium_memzero()` overwrites the buffer in place in one call where nothing else holds it, & leaves the variable `NULL`, so the purge each function ends with still runs & finds nothing to do. A buffer another variable shares is not overwritten, because that variable still needs it, & is shredded where its last holder lets it go. The loop above copies a shared buffer before it overwrites the copy, so it shreds nothing the other variable holds either. The Encryption Core runs only where sodium is loaded, so it never needs the loop for a chunk.
 
 ---
 

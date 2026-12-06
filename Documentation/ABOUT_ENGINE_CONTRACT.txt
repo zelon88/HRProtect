@@ -158,6 +158,11 @@ THE PIPELINE CORE JOINED THE ENGINE IN THE SAME RELEASE. It is Resources/Engine/
 pipelineCore.php, & the list of pipelines it accepts left it for app-engine-config.php, as
 $EngineAcceptedPipelines & $EngineAcceptedSharedModules. It is the Engine's mechanism & the
 application's choice, so the file names no pipeline & the contract names them all.
+THE GATE IS THE ENGINE'S & ITS PROGRAMS ARE THE APPLICATION'S, FROM v5.1.0. The Gate Core
+is Resources/Engine/Cores/gateCore.php, & the gate programs it runs live in Resources/Pipelines/Gates.
+The contract names every program the application accepts as $EngineAcceptedGates, each with the
+exact version it must report, & a program it does not name is never read. A pipeline names the
+program for each of its inputs in its own $PipelineGates. See ABOUT_THE_GATE.txt.
 THE BUILD WRITES THE PINS, FROM v4.0.0. $EnginePinSources in the contract names where each of
 the application's own pins reads its version, such as one file for each interface. The
 Engine knows where its own components live & needs no entry for them. php convertCore.php
@@ -256,11 +261,11 @@ command where there is no Engine. Everything else is the Engine's runEngineComma
 which offers it to dispatchEngineCommand, runs -u through Setup Core & names an option typed
 alone, or an argument nothing recognizes, from engineSubOptionOwners(). An application keeps
 only what follows --app, & a second application gets every other command by making that call.
-THE HANDLER SETS THE EXIT STATUS, FROM v4.2.5. The function $EngineApplicationArgumentHandler
+THE HANDLER SETS THE EXIT STATUS, FROM v4.3.1. The function $EngineApplicationArgumentHandler
 names is handed the command & two values, & what it returns is the status the command exits with.
 A whole number from 0 to 255 is that status, nothing is 0, & anything else is reported as failed,
 with a warning & status 1. Nothing sanitizes a value before the handler has it, so the handler does.
-AN APPLICATION MAY START A WORKER OF ITS OWN, FROM v4.2.5. The Engine's startApplicationWorker() is
+AN APPLICATION MAY START A WORKER OF ITS OWN, FROM v4.3.1. The Engine's startApplicationWorker() is
 handed one argument beginning --app & one value. It starts the entry point with the two through
 setsid -f, as a workflow's worker is started, so the worker leads a session of its own, has no
 terminal & outlives the command that started it. It returns whether the worker was started & why
@@ -275,7 +280,8 @@ watches it & stops it. Work a manager should supervise is a workflow's, or a pip
 A worker logs to a file of its own where the application's contract sets $EnginePerWorkerLogFiles
 TRUE & the application sets $LogWorkerIdentifier before the logging environment is verified.
 HRProtect starts a scan in the background this way, & names the worker for the scan.
-AN APPLICATION MAY PUT A COMMAND OF ITS OWN ON A SCHEDULE, FROM v4.2.5. The function
+
+AN APPLICATION MAY PUT A COMMAND OF ITS OWN ON A SCHEDULE, FROM v4.3.1. The function
 $EngineTimerProvider names returns the commands systemd is to run, each keyed by a name & holding a
 Description, the one Argument beginning --app- it is run with, a Calendar as systemd writes one, &
 its Reach. The Setup Core writes a service & a timer for each, named for the application's slug &
@@ -291,10 +297,17 @@ from it. Success is optional, & lists the exit statuses other than 0 that mean t
 A unit sets no limit on how long its command runs, so a command put on a schedule ends itself.
 The Engine's applicationTimerState() says whether a timer is installed, enabled & running, & when
 systemd runs it next, for an application that reports on its own parts.
-HRProtect puts --app-scan-scheduled on a schedule this way, with the host reach, because a scan
-that could not see a folder would call it clean. From its v0.0.8 it puts --app-coverage-scheduled
-on one as well, with the confined reach, because that command looks at HRProtect's own parts
+A scan takes the host reach, because a scan that could not see a folder would call it clean.
+HRProtect puts --app-scan-scheduled on a schedule this way, with the host reach. From its v0.0.8 it puts
+--app-coverage-scheduled on one as well, with the confined reach, because that command looks at HRProtect's own parts
 & at nothing else on the server.
+AN APPLICATION MAY SHOW ITS OWN LOGO ON THE PROTECTION PAGE, FROM v4.3.1. $EngineProtectionLogo names
+a logo of the application's, as a path from the installation's root, & the page that keeps a folder from
+being listed shows it in place of the Engine's. It is kept beside the Engine's own,
+Resources/Engine/UI/HRProprietary_logo.png, & never over it. No application removes the Engine's logo or
+writes over it, & both checkers fail where it is not the file the Engine was distributed with. The page
+holds the logo as a data URI, so it asks the server for nothing else. A logo that cannot be shown is
+refused with a warning, & the Engine's own is shown in its place.
 -v IS THE ENGINE'S REPORT, FROM v4.2.4. The kernel recognizes -v & prints the Engine's
 showVersionReport(), which places what the application's report provider adds among the
 Engine's own sections. Without an Engine it prints the kernel's showKernelVersionReport(), a short
@@ -468,7 +481,24 @@ is what lets an Engine be newer than the application that bundles it without eit
 knowing.
 
 --Engine Strict Contract-- in the Engine configuration inverts this while developing. Set it
-TRUE & a missing contract value refuses to load rather than falling back. Ship it FALSE.
+TRUE, in the application's own contract, & an Engine whose contract does not set a value it
+cannot default correctly does not start, rather than running on its default. Ship it FALSE.
+
+STRICT CONTRACT MODE REQUIRES SIX VALUES, FROM v4.3.4.
+  $EngineApplicationName     It names the units, the sandbox profiles & the startup key.
+  $EngineEntryPoint          It is the file the managers & the listener start.
+  $EngineManagedLocations    Every location -fp creates, owns & holds.
+  $EngineApplicationLayout   What the installer copies.
+  $EnginePinSources          Where --build --pins reads each of the application's pins.
+  $EngineSettingDefaults     The title, the folders & the update source.
+Two applications left on the default name collide on one host, because every unit & profile is
+named from it. strictContractNames() in engine.php lists the six, so no contract can shorten the
+list. A value is set where a line of the contract begins by assigning it, unindented. The text
+is read, without executing it, because engineConfig.php gives most of these a default before
+the contract is loaded, & so nothing is missing by the time anything reads one. Until v4.3.4
+strict mode was documented here & nothing read it. ERROR 31027 names every value left out at
+once, & the kernel still answers -v & -h. Both code checkers report a contract that leaves one
+out, on every build & whatever --Engine Strict Contract-- says, under the check named strict.
 
 THE REPAIR IS THE ENGINE'S, FROM v4.2.4.
 -fp, --setup & an Environment Manager pass all run repairInstallation(), which was HRConvert2's
@@ -521,6 +551,15 @@ establishEngineSession() & loads the Pipeline & Workflow Cores. A session holds 
 folder the application names in $EngineSessionFolders, & each is a global of the same name holding
 its path. A name must begin with a capital letter, & one that does not, or is StreamTemp, is
 refused with a warning. HRConvert2 names getSandboxProfiles() & ScadTemp.
+
+A SANDBOX PROFILE CAN REQUIRE A SANDBOX, FROM v4.2.7.
+A profile the application supplies may set RequireSandbox, & nothing but TRUE counts. The Engine's
+sandboxCommand() refuses such a profile wherever no sandbox can be built, whatever
+--Require Sandbox-- & --Require Sandbox On Docker-- say, & warns naming it.
+sandboxRequiredProfiles() names every such profile for -v & the operating environment check. It is
+for a tool that reads a file an upload names by its path, which no setting accepts as it accepts the
+risk of a tool's own bugs.
+HRConvert2 sets it on its libreoffice, calibre, inkscape, resvg, dia, meshlab & ffmpeg profiles.
 The application sets its own globals once the Engine has started. A web request is then admitted by
 the kernel's admitWebRequest(), which refuses root & every account but the web server's, halts with
 28005 where there is no Engine & has the Engine's prepareWebRequest() make the folders a session
@@ -578,6 +617,55 @@ The Engine names the signed in user to the listener itself, through storageQuota
 workflow's worker through engineWorkerContext(), so the application changes nothing for a quota or a
 worker. An application also pins $RequiredAuthenticationCoreVersion & $RequiredEmailCoreVersion, as
 it pins every Engine core, & -v reports both. See ABOUT_AUTHENTICATION.txt.
+
+AN APPLICATION MAY HAVE THE ENGINE BUILD ITS PAGES, FROM v5.0.0.
+The Page Core builds a page for a browser from the components of an interface, & an application
+that uses it pins $RequiredPageCoreVersion, $RequiredInterfaceVersion & $RequiredLanguageVersion &
+names five values in its contract, each read with isset() & each with a default.
+  $EngineInterfaceFolder     The folder holding every interface, relative to the installation. UI.
+  $EngineBaseInterface       The interface every other inherits from & falls back to. Default.
+  $EnginePages               Each page by name, with the component files it is drawn from, in order.
+  $EngineInterfaceAssets     Each file a page links by name, such as Stylesheet, with its path inside
+                             an interface.
+  $EnginePageDataProvider    The function that gives a page the application's own values, which a
+                             component reads as $PageData. It accepts the page being drawn.
+The administrator's choice of interfaces, languages & colors is read through $EngineSettingNames,
+as SupportedInterfaces, DefaultInterface, AllowUserSelectableInterface, SupportedLanguages,
+DefaultLanguage, AllowUserSelectableLanguage, SupportedColors, DefaultColor, AllowUserSelectableColor
+& MarkPageComponents, so the application calls them what it likes. It makes three calls.
+  loadPageCore()               The Engine's. It loads the Page Core the application pins.
+  preparePages()               Chooses the interface, the language & the color a request is drawn with.
+  buildEnginePage()            Builds the page it is handed & sends it. Where the Engine's answer was
+                               page, the application hands it the page drawn from engineGui.php.
+-v reports every interface & language pack offered. See ABOUT_PAGES.txt. HRCloud3 is the first
+application that uses it, & names a provider of its own in $EnginePageDataProvider.
+
+AN APPLICATION MAY KEEP ITS USERS' FILES IN LIBRARIES, FROM v5.0.0.
+The Storage Core keeps what signed in users store in libraries an administrator lists. An application
+that offers them sets $EngineEnableStorage TRUE in its contract, pins $RequiredStorageCoreVersion,
+declares LibraryLoc with the web role in $EngineManagedLocations, & maps LibraryLocation to LibraryLoc,
+StorageLibraries & TrashLifetime to settings of its own, & StorageReserveMegabytes to StorageReserve, in
+$EngineSettingNames. It makes no call. The Engine answers a request that sends StorageAction, sweeps
+the libraries, removes an account's spaces with it & reports each library in -v. An application that
+keeps every file until its user deletes it names $EngineFileLifetimes = array(0); too, so a user is
+offered no other lifetime for the files in their own folder. See ABOUT_STORAGE.txt.
+
+AN APPLICATION MAY KEEP A LIBRARY ENCRYPTED, FROM v5.1.0.
+The Encryption Core keeps every file a library at the install level holds encrypted with the data key
+-fp makes in Secrets. An application that offers libraries pins $RequiredEncryptionCoreVersion too, & an
+administrator sets a library's Encryption to install. It makes no call. The Engine loads the core where a
+library needs it, -fp settles the data key, --storage --encrypt encrypts what a library holds & -v reports
+both. An application that pins no Encryption Core offers no encryption. See ABOUT_ENCRYPTION.txt.
+From v5.1.0 a library above none seals every name too, & the application does nothing more for it.
+
+AN APPLICATION MAY OFFER A TERMS OF SERVICE & A PRIVACY POLICY, FROM v5.1.0.
+The Authentication Core offers the documents an administrator names, & asks a user to agree to them where
+the administrator requires it. An application that offers them maps TermsOfServiceFile, PrivacyPolicyFile,
+RequireAgreement & RequireAgreementAgain to settings of its own in $EngineSettingNames, & draws the page
+kinds terms & privacy in engineGui.php, which are drawn whether a visitor is signed in or not. It makes no
+call. $EnginePageState says which are offered & the hash a user agrees to, as Agreement, & holds the text of
+the one a page shows, as Document. A form that registers or signs in sends that hash as SignInAgreement. An
+application that maps none of the four offers none, & asks nobody to agree. See ABOUT_AUTHENTICATION.txt.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -655,15 +743,15 @@ application that sandboxes nothing should not be told its sandbox is broken.
 A capability that is enabled still degrades the way everything else in this project
 degrades. Enabling it says this application uses it, not that it must be present.
 
-  $EngineEnableEnvironment            Detecting the host.
-  $EngineEnableDependencyLocation     Finding an executable & reporting where it was found.
-  $EngineEnableStartupKeys            Proving a process was started by this application.
-  $EngineEnableEnvironmentValidation  Reporting whether the host is configured correctly.
-  $EngineEnableResourceLimits         Bounding what one unit of work may consume.
   $EngineEnableAuthentication         Accounts. Off unless the application's contract offers them.
+  $EngineEnableStorage                Libraries, from v5.0.0. Off unless the application's contract offers them,
+                                      & only where accounts are on.
 
 The list grows as applications need more. It does not grow speculatively. A gate with
 nothing behind it is a gate somebody will eventually turn on expecting something to happen.
+v4.3.1 removed five such gates, $EngineEnableEnvironment, $EngineEnableDependencyLocation,
+$EngineEnableStartupKeys, $EngineEnableEnvironmentValidation & $EngineEnableResourceLimits, because
+nothing read them. Each is wired again only when an application needs it.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -736,9 +824,10 @@ They fall into three groups & each group has a different answer.
   worse than one that was never claimed.
 
   THE LIMIT GROUP, reached from limitCommand.
-  resolveConversionLimit & verifySystemdRun.
+  resolveConversionLimit, resolveConversionRuntime & verifySystemdRun.
   Small & mechanical. resolveConversionLimit reads the application's limit table, so the
   table becomes something the application supplies, the same way sandbox profiles are.
+  resolveConversionRuntime, from v5.0.0, reads the time limit table the same way.
 
   THE REMAINDER.
   verifyDataExposure asks whether a web server is serving a directory it should not be,

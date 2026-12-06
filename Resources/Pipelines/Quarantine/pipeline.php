@@ -1,14 +1,14 @@
 <?php
 // / -----------------------------------------------------------------------------------
 // / Copyright Information ...
-// / HRProtect, Copyright on 11/16/2026 by Justin Grimes, www.github.com/zelon88
+// / HRProprietary Engine, Copyright on 11/16/2026 by Justin Grimes, www.github.com/zelon88
 // /
 // / License Information ...
 // / This project is protected by the GNU GPLv3 Open-Source license.
 // / https://www.gnu.org/licenses/gpl-3.0.html
 // /
 // / File Information ...
-// / v0.0.3.
+// / v4.3.1.
 // / The Quarantine pipeline. It moves a file into a quarantine, lists what a quarantine holds, puts a file back & removes one.
 // /
 // / A quarantined file is kept under a name this pipeline gives it, beside a record that says where it came from,
@@ -26,7 +26,7 @@
 // / by device & inode, before a byte is read through it, & a file is never created by name in a folder that is only held that way.
 // / The kernel's functions do the rest. folderIsHeldForRoot() judges a folder, writeFileWithoutFollowing() writes a record,
 // / readFileWithoutFollowing() reads one, removeFileWithoutFollowing() removes a name & changeOwnerWithoutFollowing() changes an owner.
-// / See Documentation/ABOUT_QUARANTINE.txt.
+// / HRProtect's Documentation/ABOUT_QUARANTINE.txt says how one application uses it.
 // /
 // / <3 Open-Source
 // / -----------------------------------------------------------------------------------
