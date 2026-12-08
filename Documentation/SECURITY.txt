@@ -1,0 +1,96 @@
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+COPYRIGHT INFORMATION ...
+HRProtect, Copyright on 12/7/2026 by Justin Grimes, www.github.com/zelon88
+
+LICENSE INFORMATION ...
+This project is protected by the GNU GPLv3 Open-Source license.
+https://www.gnu.org/licenses/gpl-3.0.html
+
+APPLICATION INFORMATION ...
+This application scans the files on a server for threats, reports what it finds & keeps what it is told to keep in a quarantine only root can open.
+
+FILE INFORMATION ...
+v0.0.9.
+This plain text file is the security policy. It says which releases receive security fixes, how to report a vulnerability & how a reporter is credited.
+
+HARDWARE REQUIREMENTS ...
+This application requires at least a Raspberry Pi Model B+ or greater.
+This application will run on just about any x86 or x64 computer.
+
+DEPENDENCY REQUIREMENTS ...
+The authoritative list of dependencies is Resources/Engine/depends.php & Resources/Contract/depends.php, the Engine's half & the application's, & nothing else. Run  php protectCore.php -v  to see what this installation has.
+
+<3 Open-Source
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Supported Versions--
+
+Security fixes are made for two things & nothing else.
+
+  The latest tagged release      The newest vX.Y.Z tag.
+  Bleeding Edge                  The main branch.
+
+Every older tagged release is unsupported. A fix is never backported to one. Update to the latest tagged release to receive it.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Reporting A Vulnerability--
+
+Report a vulnerability privately, through GitHub.
+
+  1. Open the Security tab of https://github.com/zelon88/HRProtect.
+  2. Choose Report a vulnerability.
+  3. Describe the vulnerability in the private advisory that opens. Only the maintainer & the reporter can read it.
+
+Never report a vulnerability in a public issue, pull request or discussion. A public report puts every installation at risk before a fix exists.
+
+Every report is accepted & read, whatever its severity, & whether or not it carries a proof of concept.
+Every part of this repository is covered. That includes the core, the Engine, the scanner pipelines, the bundled ScanCore, the quarantine, scheduled scans, the tools in Documentation/Build & the documentation.
+A vulnerability in a third party scanner such as ClamAV is covered too when HRProtect is how it is reached. Report it upstream as well.
+
+A useful report says the following.
+  1. Which supported version it affects. A tag or a commit on main.
+  2. The output of  php protectCore.php -v  from the affected installation, where there is one.
+  3. The configuration settings involved, by their labels in config.php.
+  4. The steps that reproduce it, & a proof of concept if there is one.
+  5. What an attacker gains.
+
+Send no live malware. A file that reproduces a fault is nearly always a harmless one, & the smallest such file is the most useful.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--How A Report Is Handled--
+
+  1. The report is acknowledged in its private advisory.
+  2. It is reproduced against every supported version.
+  3. A fix is made on Bleeding Edge & ships in the next tagged release. A fix to the bundled Engine is made in the Engine first.
+  4. The advisory is published once the fix has shipped. CHANGELOG.txt records the fix with the advisory's GHSA number.
+
+Nothing about a vulnerability is made public before it is patched.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Credit--
+
+Every reporter is credited publicly once the vulnerability is patched.
+Credit is given in the published advisory & in the changelog, under the name or handle the reporter chooses.
+A reporter who asks not to be named is not named.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--The Security Model--
+
+Every scanner is sandboxed, & no scanner is shown a file where it lives. HRProtect runs every scanner inside bubblewrap with no network, & keeps what it quarantines where only root can open it.
+Filters & lint checks are convenience layers. They are never relied on as a boundary.
+HRProtect sets no cookie, keeps no database & makes no third party connection.
+A way past a convenience layer is still a vulnerability & is still credited, even when the sandbox contains it. So is a known threat that a scan calls clean.
+
+These documents describe the protections in detail.
+  ABOUT_SCANNING.txt           How a scan reads a tree and reaches a verdict.
+  ABOUT_QUARANTINE.txt         How a file is kept where only root can open it.
+  ABOUT_COVERAGE.txt           What a scan covers, and what it does not.
+  ABOUT_NETWORK_ISOLATION.txt  How a scanner is kept off the network.
+  ABOUT_MANAGED_LOCATIONS.txt  How root is kept from trusting anything the web server account can change.
+  ABOUT_DEPENDENCIES.txt       How every dependency is audited before it is adopted.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
