@@ -18,7 +18,7 @@ This application requires at least a Raspberry Pi Model B+ or greater.
 This application will run on just about any x86 or x64 computer.
 
 DEPENDENCY REQUIREMENTS ...
-This file describes the Engine the application carries, which is the HRProprietary Engine v5.1.0, by what it changed in that Engine as its maintainer distributes it. Run  php protectCore.php -v  to see what this installation has.
+This file describes the Engine the application carries, which is the HRProprietary Engine v5.1.5, by what it changed in that Engine as its maintainer distributes it. Run  php protectCore.php -v  to see what this installation has.
 
 <3 Open-Source
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -39,9 +39,11 @@ A change is written so that it could be applied to the Engine as it stands. It n
 application, asks nothing of one that the contract does not already ask, & leaves the
 reference application behaving as it did.
 
-THE BASELINE, FROM HRPROTECT v0.0.9, IS THE ENGINE AS ITS MAINTAINER DISTRIBUTES IT, AT v5.1.0.
-It is the HRProprietary repository as the maintainer provided it on 12/04/2026. Its kernel, its Engine & its Setup, Dependency,
-Pipeline, Authentication, Storage, Encryption & Gate Cores report v5.1.0, & every other component the version it last changed in.
+THE BASELINE, FROM HRPROTECT v0.0.9, IS THE ENGINE AS ITS MAINTAINER DISTRIBUTES IT. FROM HRPROTECT v1.0.0 IT IS THE ENGINE'S v5.1.5.
+It is the HRProprietary repository at its commit 5775f81, where its default branch stood on 12/18/2026. Its engine.php & its
+Authentication Core report v5.1.5, its Environment & Setup Cores v5.1.2, its Authentication Manager v5.1.1, its kernel & its
+Dependency, Pipeline, Storage, Encryption & Gate Cores v5.1.0, & every other component the version it last changed in.
+For HRProtect v0.0.9 it was the Engine's v5.1.0, the repository as the maintainer provided it on 12/04/2026.
 
 Until v0.0.9 the baseline was a starter kit, HRProprietary-Engine-v4.2.4, & this tree carried that Engine with twelve changes of
 HRProtect's, as v4.2.5. The maintainer merged all twelve into the Engine at its v4.3.1, on 11/20/2026, with HRProtect's Event Core,
@@ -56,18 +58,27 @@ HRProtect v0.0.9 changed two files of the Engine's & added one. All three are to
 loads any of them. Changes 13, 14 & 15 are what it changed. No file beneath Resources/Kernel or Resources/Engine differs from the
 Engine's by anything but a lineage mark, so the Engine an installation of HRProtect runs is the Engine as it is distributed.
 
+HRProtect v1.0.0 took the Engine's v5.1.1 to v5.1.5 whole: six files beneath Resources/Engine, one tool, three suites & the
+documents, & it wrote its own additions into the Engine's documents again. It changed one file of the Engine's, engine.php, by
+Change 16, which is one flag of the sandbox. No other file beneath Resources/Kernel or Resources/Engine differs from the Engine's
+by anything but a lineage mark. Changes 13, 14 & 15 still wait for the maintainer. The Engine's copies of those two tools are as
+they were at its v5.1.0, so HRProtect's are as they were at v0.0.9, & carry ur. What v1.0.0 added to the tree is HRProtect's own,
+beneath Documentation/Build, & is listed below.
+--What Was Seen In The Engine & Left To Its Maintainer, At v1.0.0-- holds what bringing it across showed.
+
 A STAMP CARRIES A LINEAGE MARK, AS THE ENGINE'S CONVENTIONS ASK FROM ITS v4.3.1.
 
-  r       A file of the kernel's or the Engine's that is the Engine's, unchanged. Twenty three files carry it, on the stamp in the
-          header & on the version the file declares. engine.php carries it as well on each version it pins of a manager, of the
+  r       A file of the kernel's or the Engine's that is the Engine's, unchanged. Twenty two files carry it, on the stamp in the
+          header & on the version the file declares. engine.php carries it on each version it pins of a manager, of the
           Environment Core & of the Engine's half of the manifest, so that it accepts the copies this tree holds.
-  ur      A file HRProtect changed, where the change waits in this file. Two tools carry it, as v5.0.0ur.
+  ur      A file HRProtect changed, where the change waits in this file. engine.php carries it, as v5.1.5ur, from Change 16, &
+          protectCore.php pins it so. Two tools carry it, as v5.0.0ur.
   none    A pipeline, which is adopted whole at the library's stamp, & a file that has no stamp. A document HRProtect adds to has
           none either. Every line of the Engine's is kept in it as the Engine wrote it, its stamp among them, & what was added is
           listed below & is written by a script.
 
 protectCore.php pins each component at its whole stamp, mark & all. So a file of the Engine's own that carries no mark is refused in
-an installation of HRProtect, as a file of another version is, & tests/e2e.sh puts the Engine's own kernel, engine.php & Setup Core
+an installation of HRProtect, as a file of another version is, & hrprotect-e2e.sh puts the Engine's own kernel, engine.php & Setup Core
 into an installation one at a time to see each refused.
 
 This file & the changelog are the only documents HRProtect wrote that name the reference application, which is HRConvert2.
@@ -77,13 +88,45 @@ Others name tools of the Engine's, each of which carries that application's name
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 --What Differs From The Engine As It Is Distributed--
 
-No file beneath Resources/Kernel or Resources/Engine differs from the Engine's by more than the mark r.
+One file beneath Resources/Engine differs from the Engine's by more than the mark r. No file beneath Resources/Kernel does.
+
+  Resources/Engine/engine.php                              Change 16. v5.1.5ur.
 
 Two tools of the Engine's differ, & one suite is added to its tests.
 
   Documentation/Build/hrconvert2-doccheck.py               Change 13. v5.0.0ur.
   Documentation/Build/hrconvert2-messages-cli.php          Change 14. v5.0.0ur.
   Documentation/Build/Tests/test_messages-cli.php          Change 15. It is new.
+
+HRProtect's own tests & the scripts that bring it to a release of the Engine are in the tree, beneath the Engine's Documentation/Build.
+Through v0.0.9 they were kept in an archive outside every repository. They are in the tree from v1.0.0. None is part of what an installation runs.
+
+  Documentation/Build/Tests/README_HRPROTECT.txt                 What each is, how it is run & what it needs.
+  Documentation/Build/Tests/test_hrprotect_check-cli.php         The unit suite of the check of coverage on a schedule.
+  Documentation/Build/Tests/test_hrprotect_coverage-cli.php      The unit suite of coverage.
+  Documentation/Build/Tests/test_hrprotect_scan-cli.php          The unit suite of the scan.
+  Documentation/Build/Tests/test_hrprotect_detach-cli.php        The unit suite of a scan in the background.
+  Documentation/Build/Tests/test_hrprotect_events-cli.php        The unit suite of the events HRProtect keeps.
+  Documentation/Build/Tests/test_hrprotect_schedule-cli.php      The unit suite of a scan on a schedule.
+  Documentation/Build/Tests/hrprotect-suites.sh                  Runs every suite that can be run from this root, as many times as it is told.
+  Documentation/Build/Tests/hrprotect-e2e.sh                     The end to end tests, against an installation it makes in memory.
+  Documentation/Build/Tests/hrprotect-stop-as-systemd.sh         A run on a schedule stopped as systemd stops a service.
+  Documentation/Build/Tests/hrprotect-upgrade.sh                 The upgrade to v1.0.0 from v0.0.9, by each way in, & the way back.
+  Documentation/Build/Tests/hrprotect-mutate.py                  The mutation runner, which proves the unit suites can fail.
+  Documentation/Build/Tests/hrprotect-mutate-guards.json         Its mutants written by hand.
+  Documentation/Build/Tests/hrprotect-mutate-explained.txt       Each mutant that survives, & why.
+  Documentation/Build/Tests/hrprotect-plant.py                   The fault planter, which proves every other tool here can fail.
+  Documentation/Build/Tests/hrprotect-faults.json                The faults it plants, each declared.
+  Documentation/Build/Tests/hrprotect-faults-check.json          The five entries that prove the planter itself.
+  Documentation/Build/Adoption/adopt.sh                          Writes HRProtect's part into the Engine's documents & its catalogue.
+  Documentation/Build/Adoption/adopt_error_descriptions.py       The catalogue's half of that.
+  Documentation/Build/Adoption/check_adoption.py                 Holds the tree to the Engine as it is distributed.
+  Documentation/Build/Adoption/sync_engine.py                    Brings the Engine's own files from one release of the Engine to the next.
+  Documentation/Build/Adoption/engine_document_additions.txt     What HRProtect adds to each document.
+  Documentation/Build/Adoption/errors_block.txt                  What it adds to the catalogue.
+  Documentation/Build/Adoption/errors_guards.txt                 The same.
+  Documentation/Build/Adoption/errors_header_lines.txt           The same.
+  Documentation/Build/Adoption/index.html                        The page every folder holds.
 
 Ten files of the three pipelines HRProtect accepts differ from the library's. No code of a pipeline changed.
 
@@ -131,10 +174,15 @@ Four things the Engine distributes are not carried, on purpose.
 
 HRProtect adds five documents of its own beside the Engine's. They are ABOUT_SCANNING.txt, ABOUT_QUARANTINE.txt, ABOUT_COVERAGE.txt,
 CHANGELOG.txt & this file, which stands where the Engine carries its copy of the record of v0.0.8.
+Documentation/SECURITY.md & SECURITY.txt are HRProtect's security policy, which the Purple Team wrote & keeps. The Engine's
+repository holds its own policy in the same two names, & neither is held to the other.
 
 No function of the kernel's, the Engine's or a pipeline's changed its arguments.
-check_adoption.py, kept with HRProtect's tests, holds this section to the tree & to the Engine's own. It fails where a file differs by
-more than a mark that is not listed here, where a file listed here does not differ, & where a mark is not the one this file says.
+Documentation/Build/Adoption/check_adoption.py holds this section to the tree & to the Engine's own. It fails where a file that is
+not listed here differs by more than its marks, where a file listed here does not differ, & where a mark is missing or is not the
+one this file says. From v1.0.0 it holds a marked file to the Engine's text with every mark put in, where it compared the two with
+every mark taken out, so a pin that lost its mark fails it. A file listed here is held to no text of the Engine's, so each pin it
+holds is held alone, & one with no mark fails it. It leaves the two files of the security policy out.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -244,6 +292,91 @@ runner, where nothing but the scratch folders can be written.
 
 What the Engine's documents say. Documentation/Build/Tests/README.txt lists each suite & what it holds. An entry for this one was
 added at its end. The code checkers do not lint a suite, & the suite is no part of an installation's work.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--Change 16, A Sandbox Root Builds Is Shown /proc/sys Read Only--
+
+OPEN. It waits to be taken. From HRProtect v1.0.0.
+
+What changed. sandboxCommand() adds one flag to the sandbox it builds where the account that builds it is root. The flag is
+--ro-bind /proc/sys /proc/sys, & it stands straight after --proc /proc, so the /proc/sys a tool sees is bound read only over the
+one --proc made. $RunningAsRoot decides it, as the kernel set it. A sandbox any other account builds is built as it was, flag for
+flag. No argument of the function changed, & what it returns has the form it had. Its header comment gained one line. engine.php's
+stamp is v5.1.5ur, & protectCore.php pins it so.
+
+Why. Hardening. A tool in a sandbox reads beneath /proc/sys & has nothing to write there. HRProtect runs every scan as root, so
+root builds the sandbox of each of its scanners.
+
+Effect on the reference application. None where an account other than root builds the sandbox. Where root runs a command that
+builds one, the sandbox gains the flag. A tool in it still reads every setting beneath /proc/sys, & the host name it reads
+there is still sandbox.
+
+How to see it.  sudo bash Documentation/Build/Tests/contained-install.sh bash Documentation/Build/Tests/hrprotect-e2e.sh TREE
+Its part 25 stands a file of its own where each scanner is & has HRProtect run a scan with it. The file tries to open three
+settings beneath /proc/sys, each to write to it, writes nothing, & says what the scanner would say of a threat where one opened.
+The scan must call what it was handed clean. With the flag taken out, which is F100-17 of hrprotect-faults.json, the part fails.
+
+What the Engine's documents say. Nothing of /proc/sys. No document of the Engine's was changed for it.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--What Was Seen In The Engine & Left To Its Maintainer, At v1.0.0--
+
+Each of these was met while HRProtect was brought to the Engine's v5.1.5. None was changed, because each is the maintainer's to decide.
+Each was seen in an installation of v1.0.0 that the Engine's own runner made in memory, where systemd is not running, or read in the code.
+
+The unit of a listener is installed for an application that can run no listener.
+  An application declares the direction it dispatches work in, & the Engine opens no listening socket for one that works downward,
+  which HRProtect is. With --Enable Resource Awareness-- TRUE, -l starts a Core Manager that warns "A listening socket was requested
+  & this application is declared work-downward, so none was opened.", raises its error 31000 & ends. -l then says the listener did
+  not record itself within five seconds, raises 31005, & advises confirming that www-data can read the install secret & write the
+  logfile, which is not the reason. --setup --install-service goes on to install the unit of that listener. Where systemd is not
+  running it writes none, & says so, which is all that was seen. installListenerService() asks whether resource awareness is
+  switched on. engineOpensSocket() is asked where the socket is opened & nowhere else. So on a server that runs systemd, -fp would
+  write & enable a unit whose listener can never open its socket. HRProtect ships with resource awareness off, so no installation
+  meets this as shipped. An installer & a -l that asked engineOpensSocket() first could say that the application has no listener.
+
+--workflow --list sends an administrator to a setting that is already switched on.
+  HRProtect names no operation provider, so it can run no workflow. With --Enable Workflows-- TRUE, --workflow --list prints
+  "Enabled   no, see --Enable Workflows-- in config.php" & exits 0. The reason is in the log alone, as error 38000, "The application
+  names no operation provider, so no workflow can run." A command that only lists raises it as an error. A line that said an
+  application without a provider has no workflows would send nobody to config.php.
+
+hrconvert2-approvals.py --check calls each approval the maintainer renewed off policy.
+  The tool holds an approval to expiring on 1 January of the year after it was given. The renewals of the Engine's v5.1.4 were given
+  in December 2026 & run through 01/01/2028, so --check prints OFFPOLICY for each & exits 1. From HRProtect's root that is 6 of its
+  32 findings, & the other 26 are dependencies nobody has audited. The Engine reads no such rule, & counts the 6 as current.
+  The maintainer has this on record already, as work to be done in the tool.
+
+The ClamAV pipeline reads a sandbox that could not be built as a detection.
+  bubblewrap ends with 1 where it cannot build a sandbox, which is ClamAV's own status for a threat. The pipeline calls a status of
+  1 with no line to read a detection, on purpose, because a verdict nobody could parse must not be read as clean. It was seen with a
+  copy of this tree whose Engine handed bubblewrap a folder that is not there to bind. A scan with ClamAV called an ordinary file
+  infected, as "ClamAV named no signature", & quarantined it. The same scan with ScanCore read nothing in full, because that
+  pipeline reads any status but 0 as a scan that did not happen. --app-coverage --probe called ClamAV ready there, because
+  HRProtect calls a scanner that gives any verdict working, which is HRProtect's own to weigh. The Engine proves its launcher
+  before it builds a sandbox, so this takes a sandbox that cannot be built after that proof has passed. A pipeline that told
+  bubblewrap's 1 from clamscan's, by the line bubblewrap prints or by a status of its own, could call such a file not read in full.
+
+Where what was seen at v0.0.9 stands, at the Engine's v5.1.5. Each entry is below, as it was written then.
+  The approvals were renewed, & still expire on one day, which is 01/01/2028. Curl, Git, PHP & PHP Zlib in the record of the
+  ScanCore pipeline are still not audited, so approval enforcement would still refuse the default scanner.
+  A refresh carried the renewals onto HRProtect's facts, as before. Six facts differ from the library's, & HRProtect's addition to
+  ABOUT_DEPENDENCIES.txt names them, & says which the maintainer audited again. hrconvert2-approvals.py is the file it was at v5.1.0.
+  test_limits-cli.php still stops from HRProtect's root, & --setup --check-depends still exits 1 there for want of Apache.
+  The kernel is the file it was at v5.1.0, so a command that halts still leaves with 1.
+  Twenty eight pipelines of the library still name the reference application in their guards.
+  Documentation/CODING_CONVENTIONS.txt still has the mode 0755 in the Engine's repository.
+  The Engine still carries no tool that changes its own code by rule.
+  The error 502 of a version command a signal ended was met again, once, in a run of hrprotect-stop-as-systemd.sh that was made
+  while the faults of v1.0.0 were being planted.
+  The way back that -fp refuses is not met by v1.0.0, which added no code beneath Resources, so no test of HRProtect's holds that
+  refusal now. The Engine's own test_install-cli.php holds the rule it comes from.
+  What a contract may retire, what scannerIsInstalled() is named & how two applications read the rule of the mark were not looked
+  at again.
+  Where an entry below names a file by tests/, that file is in Documentation/Build/Tests or Documentation/Build/Adoption from v1.0.0,
+  under the name README_HRPROTECT.txt gives it. tests/upgrade_to_v009.sh is in neither, & hrprotect-upgrade.sh stands for it.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -371,12 +504,13 @@ says whether an open handle is of the file that was examined. The other four sta
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 --What Is Added To The Error Catalogue--
 
-ERROR_DESCRIPTIONS.txt is the Engine's catalogue, whole. Every line of it is in this tree, in its order, which is 12283 lines at
-v5.1.0. A script adds HRProtect's part to the Engine's own copy, in four steps, & writes nothing where a line of the Engine's would
-be missing from what it wrote. 499 lines are added.
+ERROR_DESCRIPTIONS.txt is the Engine's catalogue, whole. Every line of it is in this tree, in its order, which is 12314 lines at
+v5.1.5 & was 12283 at v5.1.0. A script adds HRProtect's part to the Engine's own copy, in four steps, & writes nothing where a line
+of the Engine's would be missing from what it wrote. 499 lines are added, as at v0.0.9, & the first names the Engine's v5.1.5.
 
   1. Eleven lines are added to the end of ADDITIONAL INFORMATION in the header. They say what HRProtect added, that everything else
-     is the Engine's as v5.1.0 distributed it, which of the library's pipelines HRProtect carries, where its numbers are, what
+     is the Engine's as it was distributed, at the version the first line names, which of the library's pipelines HRProtect
+     carries, where its numbers are, what
      became of HRProtect-50005 & where a scan in the background logs.
   2. Where a file of this tree raises an entry's number, & the entry names no file that does, that file is added to the entry's
      FILE list. protectCore.php was added to seven entries, <APPLICATION_NAME>-3 through <APPLICATION_NAME>-9.
@@ -402,15 +536,17 @@ One warning was added at v0.0.9, for a scan with every scanner that runs without
 --What Is Added To The Engine's Documents--
 
 Ten documents other than the catalogue hold lines HRProtect added, in thirteen additions. Each is in engine_document_additions.txt,
-kept with HRProtect's tests, with the place it is added at, & the Engine's own add_to_engine_documents.py writes each document
+in Documentation/Build/Adoption, with the place it is added at, & the Engine's own add_to_engine_documents.py writes each document
 from the Engine's copy with the additions put in. That tool was HRProtect's until the Engine's v4.3.2.
+At v1.0.0 every one of the thirteen found its place in the Engine's v5.1.5, so none was moved.
 
 The Engine folded nineteen of the twenty one additions v0.0.8 made into its own documents, each where HRProtect had put it or
 reworded as the Engine's own. What is left is what only HRProtect can say.
 
   ABOUT_COMMAND_LINE_ARGUMENTS.txt     One paragraph that names HRProtect's three flags & eleven commands, & eleven sections below
                                        the one about --app, one for each command.
-  ABOUT_DEPENDENCIES.txt               One paragraph at the end of --Where This Stands Today--, from v0.0.9.
+  ABOUT_DEPENDENCIES.txt               One paragraph at the end of --Where This Stands Today--, from v0.0.9, & from v1.0.0 a second
+                                       beneath it, on the approvals the maintainer renewed & the six facts that are HRProtect's.
   ABOUT_ENGINE_CONTRACT.txt            Two sentences, where the Engine describes a worker of an application's own & a command it
                                        puts on a schedule, saying that HRProtect has each.
   ABOUT_EVENTS.txt                     One section at the end, --About The Events HRProtect Keeps--.
@@ -419,9 +555,11 @@ reworded as the Engine's own. What is left is what only HRProtect can say.
   ABOUT_MANAGERS.txt                   One sentence, where the Engine describes a worker that is no manager's.
   ABOUT_QUALITY_CONTROL.txt            One paragraph at the end of --About The Documentation Checker--, & one at the end of
                                        --About The Message Checker--, from v0.0.9. They are Changes 13 & 14.
-  Build/Tests/README.txt               One entry at its end, from v0.0.9. It is Change 15.
-  DEVELOPMENT_NOTES.txt                Seven sections at the end, which are --Scanning--, --Quarantine--, --Events--, --Coverage--,
-                                       --A Scan On A Schedule--, --A Check Of Coverage On A Schedule-- &, from v0.0.9, --The Canon Engine--.
+  Build/Tests/README.txt               One entry at its end, from v0.0.9. It is Change 15. From v1.0.0 it ends by saying that
+                                       HRProtect's own suites & tools are in the folder, & that README_HRPROTECT.txt declares each.
+  DEVELOPMENT_NOTES.txt                Eight sections at the end, which are --Scanning--, --Quarantine--, --Events--, --Coverage--,
+                                       --A Scan On A Schedule--, --A Check Of Coverage On A Schedule--, from v0.0.9 --The Canon Engine--
+                                       &, from v1.0.0, --The Engine's v5.1.5 & The Quality System--.
 
 An addition names a place by a whole line of the Engine's, or by the title of a section. The tool finds every place in the Engine's
 own copy before it adds anything, & writes nothing where a place is not found exactly once. So a later Engine that words a line
@@ -433,26 +571,36 @@ A sentence added about a change that waits here says that it is so in a copy sta
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 --Bringing This Application To A Later Engine--
 
+Documentation/Build/Adoption/sync_engine.py does steps 1 & 2 for every file HRProtect keeps as the Engine's, from v1.0.0. It proves
+its rule on the Engine the tree already carries before it writes a file, & names each file it could not write by rule, which is
+then done by hand. HRProtect was brought to the Engine's v5.1.5 that way. Steps 4 & 5 were then run as they are written, & the
+three pins of step 6 & the setting of step 7 were made by hand.
+
   1. Replace Resources/Kernel, Resources/Engine, the folder of each pipeline the contract accepts, Documentation/Build & every
      document the Engine distributes with the later Engine's.
   2. Give each file of the kernel's & the Engine's the mark r, on the stamp in its header & on the version it declares, & in
      engine.php on each version it pins of a manager, of the Environment Core & of the Engine's half of the manifest.
+     Only the first line of a stamp's shape in a file is its stamp. A later one is a comment, & stays as the Engine wrote it.
   3. For each change that is open above, see whether the later Engine has it. Where it has, close the change under its title, with
      the version that took it. Where it has not, apply it again, & give the file ur.
   4. Give the six guards of the three pipelines HRProtect's name. Run the Engine's hrconvert2-approvals.py with --refresh & then
      with --readme, which write each record & README from HRProtect's manifest & keep every answer. Read what changed in each
      record, because an approval holds for the facts it was given.
-  5. Run adopt.sh, kept with HRProtect's tests, against the later Engine. It adds HRProtect's lines to the later Engine's documents
+  5. Run Documentation/Build/Adoption/adopt.sh against the later Engine. It adds HRProtect's lines to the later Engine's documents
      & to its catalogue. Where it stops, the later Engine changed a line HRProtect adds below. Read both, & move the addition.
      It also gives the mode 0644 to the one document the Engine distributes as a file that may be executed.
   6. Move the pins in verifyInstallation() & the kernel pin in the main logic of protectCore.php to the stamps the later Engine's
      files now carry, & the three pipelines in $EngineAcceptedPipelines to the library's.  php protectCore.php --build --pins
      names every pin that differs, & exits 0 where none does.
   7. Write Resources/config.php again from the two templates & the contract's defaults, as  --config --repair  writes it.
-     tests/e2e.sh fails where the config.php a release carries is not what that command writes.
+     hrprotect-e2e.sh fails where a repair of the config.php a release carries would write anything. Where the later Engine's
+     template holds a setting the earlier one lacked, $ConfigVersion & $RequiredConfigVersion take the release's number, & the
+     upgrade test holds a config.php of the release before to being refused, repaired & used.
   8. Retire in $EngineRetiredPaths any path the release no longer ships that an earlier one installed.
-  9. Run the Engine's four checkers & its suites from this root, then check_adoption.py, HRProtect's six suites, its mutation run,
-     its end to end tests & its upgrade test.
+  9. Stamp by the rule of the quality system. Every file of HRProtect's own that changed takes the release's number, a file that
+     did not change keeps its own, & no stamp of the Engine's moves here, because only the maintainer advances the Engine's number.
+ 10. Run the Engine's four checkers from this root, then check_adoption.py, hrprotect-suites.sh for ten rounds, the three runners,
+     the mutation run & the planter. Documentation/Build/Tests/README_HRPROTECT.txt gives the command of each.
 
 A change that was taken upstream is closed by saying so under its title, with the version that took it. An entry is never removed,
 because this file is the record.
@@ -461,8 +609,9 @@ because this file is the record.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 --Taking These Changes Into The Engine--
 
-The three changes that are open are three files beneath Documentation/Build, & lines in two documents. No installation loads any of
-them, no pin reads one, & nothing is added to config.php or to the manifest.
+Four changes are open. Changes 13, 14 & 15 are three files beneath Documentation/Build, & lines in two documents. No installation
+loads any of them, no pin reads one, & nothing is added to config.php or to the manifest. Change 16 is in engine.php, which every
+installation runs.
 
   1. Take Documentation/Build/hrconvert2-doccheck.py, or the twenty six entries of its two lists & the comment above the first.
   2. Take Documentation/Build/hrconvert2-messages-cli.php & Documentation/Build/Tests/test_messages-cli.php together.
@@ -470,8 +619,11 @@ them, no pin reads one, & nothing is added to config.php or to the manifest.
      with the place it goes. Each says that it is so in a copy stamped ur, & is reworded where the Engine gives the change a version.
      Two lines of the Engine's own in ABOUT_QUALITY_CONTROL.txt say what these changes alter, & Changes 13 & 14 name them.
   4. Run all four checkers from the Example's assembly & from the Starter's, & the suite from both.
+  5. Take Change 16's lines of sandboxCommand(): the line of its header comment, $RunningAsRoot among its globals, &
+     $kernelSettingsFlag where it is declared, set, placed after --proc /proc & handed to purgeSensitiveMemory().
+     hrprotect-e2e.sh's part 25 is written for HRProtect's scanners, & shows what a suite of the Engine's own could hold.
 
-What each change does to the reference application is said under the change. None changes what it does.
+What each change does to the reference application is said under the change. Changes 13, 14 & 15 change nothing it does.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -12,7 +12,7 @@
 // / & keeps what it is told to keep in a quarantine only root can open.
 // /
 // / File Information ...
-// / v0.0.9.
+// / v1.0.0.
 // / HRProtect Protect Core.
 // / This file contains the core logic of the application.
 // /
@@ -44,7 +44,7 @@ function verifyInstallation() {
   $CoreLoaded = TRUE;
   // / Define what version of HRProtect this core file represents.
   // / Note that this number does not have to match the version numbers of the Engine's components listed below.
-  $HRProtectVersion = 'v0.0.9';
+  $HRProtectVersion = 'v1.0.0';
   $HRProtectVersion = ltrim($HRProtectVersion, 'vV');
   // / Handed to the Engine here, where it is defined, so there is only ever one copy.
   $EngineApplicationVersion = $HRProtectVersion;
@@ -52,13 +52,13 @@ function verifyInstallation() {
   // / This is only raised when a release adds or removes a config setting, in either half of the configuration template.
   // / A release that changes no settings leaves this alone, so existing config files keep working.
   // / Any config.php version that is greater (newer) than the version listed below is considered acceptable.
-  $RequiredConfigVersion = 'v0.0.9';
+  $RequiredConfigVersion = 'v1.0.0';
   $RequiredConfigVersion = ltrim($RequiredConfigVersion, 'vV');
   // / No Core Manager version is pinned here. Every manager role is a subcomponent of the
   // / Engine & getAcceptedManagers() inside the Engine pins each one exactly.
   // / The Setup Core component version this core requires.
   // / This is an exact match. A component built for another core may not be called safely.
-  $RequiredSetupCoreVersion = 'v5.1.0r';
+  $RequiredSetupCoreVersion = 'v5.1.2r';
   $RequiredSetupCoreVersion = ltrim($RequiredSetupCoreVersion, 'vV');
   // / The Dependency Core component version this core requires.
   // / This is an exact match. A component built for another core may not be called safely.
@@ -79,7 +79,7 @@ function verifyInstallation() {
   // / This application offers no workflows & no accounts, & each is pinned all the same, because each ships with the Engine & -v reports each.
   $RequiredWorkflowCoreVersion = 'v4.3.1r';
   $RequiredWorkflowCoreVersion = ltrim($RequiredWorkflowCoreVersion, 'vV');
-  $RequiredAuthenticationCoreVersion = 'v5.1.0r';
+  $RequiredAuthenticationCoreVersion = 'v5.1.5r';
   $RequiredAuthenticationCoreVersion = ltrim($RequiredAuthenticationCoreVersion, 'vV');
   $RequiredEmailCoreVersion = 'v5.0.0r';
   $RequiredEmailCoreVersion = ltrim($RequiredEmailCoreVersion, 'vV');
@@ -87,15 +87,16 @@ function verifyInstallation() {
   // / It was this application's own until then, in Resources/Cores, & the Engine took it as it was.
   // / This is an exact match, for the reason every component's is. It is loaded when the first event is to be kept or read, & not before.
   // / One that is missing or mismatched is treated as absent. Nothing is recorded, & nothing else changes. See Documentation/ABOUT_EVENTS.txt.
-  // / Each pin of an Engine component carries the r its stamp carries. The copy of the Engine this application bundles is canon's, unchanged,
-  // / & an exact match compares the whole stamp. See Documentation/CODING_CONVENTIONS.txt, A STAMP MAY CARRY A LINEAGE MARK.
+  // / Each pin of an Engine component carries the mark its stamp carries, & an exact match compares the whole stamp. It is r where the file
+  // / is canon's, unchanged, & ur where this application changed it, which is engine.php alone, from v1.0.0.
+  // / See Documentation/CODING_CONVENTIONS.txt, A STAMP MAY CARRY A LINEAGE MARK.
   $RequiredEventCoreVersion = 'v4.3.1r';
   $RequiredEventCoreVersion = ltrim($RequiredEventCoreVersion, 'vV');
   // / The Engine version this application requires.
   // / This is an exact match & it is free, because the Engine is bundled with this release
   // / rather than installed beside it.
   // / --build cannot write this pin, because it runs inside the Engine. Move it by hand.
-  $RequiredEngineVersion = 'v5.1.0r';
+  $RequiredEngineVersion = 'v5.1.5ur';
   $RequiredEngineVersion = ltrim($RequiredEngineVersion, 'vV');
   // / No bootstrap script is pinned, because this application ships none.
   // / The Engine therefore accepts none, & -fp disables one that is put in Documentation/Build.

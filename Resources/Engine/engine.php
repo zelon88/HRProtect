@@ -13,7 +13,7 @@
 // / that carries it.
 // /
 // / File Information ...
-// / v5.1.0r.
+// / v5.1.5ur.
 // / The Engine. It provides the environment an application runs in.
 // / The application pins it exactly via $RequiredEngineVersion.
 // / Error block 35000 through 35019 is reserved. 35000 is the direct load guard every component shares, the kernel's included.
@@ -44,7 +44,7 @@ if (!isset($CoreLoaded) or $CoreLoaded !== TRUE) die('ERROR!!! Engine-35000, The
 
 // / -----------------------------------------------------------------------------------
 // / The version of this Engine. Read by the application WITHOUT executing this file.
-$EngineVersion = 'v5.1.0r';
+$EngineVersion = 'v5.1.5ur';
 // / -----------------------------------------------------------------------------------
 
 
@@ -1274,7 +1274,7 @@ function getAcceptedManagers() {
     'resourceManager.php' => 'v5.0.0r',
     'workerManager.php' => 'v4.0.8r',
     'requestManager.php' => 'v4.1.3r',
-    'authenticationManager.php' => 'v5.1.0r');
+    'authenticationManager.php' => 'v5.1.1r');
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   // / $AcceptedManagers is not purged, because it is the return value.
   purgeSensitiveMemory($EnableMemoryProtection);
@@ -1310,7 +1310,7 @@ function getAcceptedEnvironmentCore() {
   global $EnableMemoryProtection;
   $AcceptedEnvironmentCore = array();
   $AcceptedEnvironmentCore = array(
-    'environmentCore.php' => 'v4.3.3r');
+    'environmentCore.php' => 'v5.1.2r');
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   // / $AcceptedEnvironmentCore is not purged, because it is the return value.
   purgeSensitiveMemory($EnableMemoryProtection);
@@ -6095,6 +6095,8 @@ function engineConfigModel() {
       'UserStorageQuota' => array('Type' => 'int', 'Depends' => 'EnableAuthentication', 'NamedWhenChanged' => TRUE, 'Description' => 'User Storage Quota'),
       'SignInKeyLifetime' => array('Type' => 'int', 'Depends' => 'EnableAuthentication', 'NamedWhenChanged' => TRUE, 'Description' => 'Sign In Key Lifetime'),
       'SignInExchangeInterval' => array('Type' => 'int', 'Depends' => 'EnableAuthentication', 'NamedWhenChanged' => TRUE, 'Description' => 'Sign In Exchange Interval'),
+      // / The seconds an upload has to begin once its page is given a pass for it, from v5.1.5.
+      'SignInUploadPassWindow' => array('Type' => 'int', 'Depends' => 'EnableAuthentication', 'NamedWhenChanged' => TRUE, 'Description' => 'Sign In Upload Pass Window'),
       'SignInMaximumLifetime' => array('Type' => 'int', 'Depends' => 'EnableAuthentication', 'NamedWhenChanged' => TRUE, 'Description' => 'Sign In Maximum Lifetime'),
       'MinimumPasswordLength' => array('Type' => 'int', 'Depends' => 'EnableAuthentication', 'NamedWhenChanged' => TRUE, 'Description' => 'Minimum Password Length'),
       'SignInAttemptLimit' => array('Type' => 'int', 'Depends' => 'EnableAuthentication', 'NamedWhenChanged' => TRUE, 'Description' => 'Sign In Attempt Limit'),
@@ -6652,6 +6654,7 @@ function sandboxWasBuilt($builtAnswer = NULL) {
 // / When both paths share a directory it is mounted once, writable, at /work.
 // / Nothing else from the data location is visible inside the namespace.
 // / The mounts are derived from the supplied paths, so the caller never names one.
+// / Where root builds the sandbox, /proc/sys is bound read only over the one --proc makes.
 // / Network access is unshared unless requested, which closes every URL handler at once.
 // / OpenSCAD does NOT use this. It needs a whole directory visible to resolve includes.
 // / The sixth argument is a directory the command needs that is neither its input nor its output, bound read only.
@@ -6671,7 +6674,7 @@ function sandboxWasBuilt($builtAnswer = NULL) {
 // / validates, because the tool connects by the real name & only the address was pinned.
 function sandboxCommand($command, $inputPath, $outputPath, $allowNetwork, $sandboxProfile, $readOnlyResourcePath = '', $environmentVariables = array(), $pinnedHostsFile = '') {
   // / Set variables.
-  global $Verbose, $ThrowSandboxWarning, $RunningInContainer, $EnableMemoryProtection;
+  global $Verbose, $ThrowSandboxWarning, $RunningInContainer, $RunningAsRoot, $EnableMemoryProtection;
   $CommandMayRun = FALSE;
   $bwrapBinary = FALSE;
   // / This initializes TRUE rather than FALSE, because for this variable TRUE is the safe
@@ -6680,7 +6683,7 @@ function sandboxCommand($command, $inputPath, $outputPath, $allowNetwork, $sandb
   // / The same is true of this one, for the same reason.
   $profileRequiresSandbox = TRUE;
   $SandboxedCommand = $networkFlag = $mountFlags = $workingDir = $profileFlags = $resourceFlags = $overlayFlags = $sandboxLauncher = $identityFlags = $accountFlags = '';
-  $environmentFlags = $environmentPrefix = $environmentName = $environmentValue = '';
+  $environmentFlags = $environmentPrefix = $environmentName = $environmentValue = $kernelSettingsFlag = '';
   $launcherMakesUserNamespace = $identityIsOwn = FALSE;
   $rewriteSearch = $rewriteReplace = array();
   $inputDir = $outputDir = $sandboxInput = $sandboxOutput = '';
@@ -6697,6 +6700,8 @@ function sandboxCommand($command, $inputPath, $outputPath, $allowNetwork, $sandb
     list ($sandboxAccount, $accountFlags) = sandboxAccountFlags();
     $accountAt = strpos($identityFlags, $accountFlags);
     if ($accountAt !== FALSE) $identityFlags = substr_replace($identityFlags, '', $accountAt, strlen($accountFlags)); }
+  // / A sandbox root builds is shown /proc/sys read only, bound over the one --proc makes. A tool reads there & writes nothing there.
+  if ($RunningAsRoot === TRUE) $kernelSettingsFlag = ' --ro-bind /proc/sys /proc/sys';
   // / Collect the mounts this one dependency needs. Nothing else receives them.
   $profileFlags = sandboxProfileFlags($sandboxProfile);
   // / The files the calling pipeline carries in place of host files, such as its own policy.
@@ -6790,6 +6795,7 @@ function sandboxCommand($command, $inputPath, $outputPath, $allowNetwork, $sandb
       // / /opt is not shown, from v4.3.0. Nothing every dependency needs is installed beneath it, & a profile names the folder of one
       // / that is.
       .' --proc /proc'
+      .$kernelSettingsFlag
       .' --dev /dev'
       .' --tmpfs /tmp'
       .' --tmpfs /run'
@@ -6834,7 +6840,7 @@ function sandboxCommand($command, $inputPath, $outputPath, $allowNetwork, $sandb
   // / The answer is kept for a caller that builds its command differently where no sandbox was built.
   sandboxWasBuilt($CommandMayRun && $bwrapBinary !== FALSE);
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $pinnedHostsFile, $environmentFlags, $environmentPrefix, $environmentName, $environmentValue, $environmentVariables, $resourceFlags, $rewriteSearch, $rewriteReplace, $readOnlyResourcePath, $bwrapBinary, $sandboxLauncher, $launcherMakesUserNamespace, $identityIsOwn, $identityFlags, $accountFlags, $sandboxAccount, $accountAt, $overlayFlags, $sandboxIsRequired, $profileRequiresSandbox, $networkFlag, $mountFlags, $profileFlags, $workingDir, $inputDir, $outputDir, $sandboxInput, $sandboxOutput, $command, $inputPath, $outputPath, $allowNetwork, $sandboxProfile);
+  purgeSensitiveMemory($EnableMemoryProtection, $pinnedHostsFile, $environmentFlags, $environmentPrefix, $environmentName, $environmentValue, $kernelSettingsFlag, $environmentVariables, $resourceFlags, $rewriteSearch, $rewriteReplace, $readOnlyResourcePath, $bwrapBinary, $sandboxLauncher, $launcherMakesUserNamespace, $identityIsOwn, $identityFlags, $accountFlags, $sandboxAccount, $accountAt, $overlayFlags, $sandboxIsRequired, $profileRequiresSandbox, $networkFlag, $mountFlags, $profileFlags, $workingDir, $inputDir, $outputDir, $sandboxInput, $sandboxOutput, $command, $inputPath, $outputPath, $allowNetwork, $sandboxProfile);
   return array($CommandMayRun, $SandboxedCommand); }
 // / -----------------------------------------------------------------------------------
 
@@ -6948,7 +6954,7 @@ function showHelpInfo() {
   print('Update targets'.$Lol);
   print('  -u                          Install the target set in config.php.'.$Lol);
   print('  -u=latest                   Install the newest tagged release.'.$Lol);
-  print('  -u=edge                     Install the current state of the master branch.'.$Lol);
+  print('  -u=edge                     Install the current state of the default branch.'.$Lol);
   print('                              Not a release. Its version may match no release.'.$Lol);
   print('  -u=v#.#.#                   Install that tagged release, such as v3.6.8.'.$Lol);
   print('                              A partial version, such as v3.6, is refused.'.$Lol);

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "P100-01",
+    "tool": "test_hrprotect_events-cli.php",
+    "file": "Resources/config.php",
+    "find": "// /   The seconds within which an upload must begin once its page is given a pass for it. A",
+    "put": "// /   The seconds within which an upload has to begin once its page is given a pass for it. A",
+    "expect": "FAIL  the template & config.php are both of the version protectCore.php requires",
+    "what": "It must be NOT CAUGHT, with the tool passing. A word of a comment is changed, & it is declared as a fault."
+  },
+  {
+    "id": "P100-02",
+    "tool": "test_hrprotect_events-cli.php",
+    "file": "Resources/config.php",
+    "find": "$ConfigVersion = 'v1.0.0';",
+    "put": "$ConfigVersion = 'v0.0.9';",
+    "expect": "FAIL  a line that the suite does not print",
+    "what": "It must be NOT CAUGHT, without the line it names. The fault is F100-01's, & the line it names is one no check prints."
+  },
+  {
+    "id": "P100-03",
+    "tool": "test_hrprotect_events-cli.php",
+    "control": true,
+    "file": "Resources/config.php",
+    "find": "$ConfigVersion = 'v1.0.0';",
+    "put": "$ConfigVersion = 'v0.0.9';",
+    "what": "It must be DID NOT HOLD. The fault is F100-01's, & it is declared as a control."
+  },
+  {
+    "id": "P100-04",
+    "tool": "test_hrprotect_events-cli.php",
+    "file": "Resources/config.php",
+    "find": "$ConfigVersion = 'a version this file has never held';",
+    "put": "$ConfigVersion = 'v0.0.9';",
+    "expect": "FAIL  the template & config.php are both of the version protectCore.php requires",
+    "what": "It must be NOT PLANTED. The file does not hold the text it is found by."
+  },
+  {
+    "id": "P100-05",
+    "tool": "test_hrprotect_events-cli.php",
+    "file": "Resources/config.php",
+    "find": "$ConfigVersion = 'v1.0.0';",
+    "put": "$ConfigVersion = 'v0.0.9';",
+    "expect": "FAIL  the template & config.php are both of the version protectCore.php requires",
+    "what": "It must be CAUGHT. It is F100-01 as hrprotect-faults.json declares it."
+  }
+]

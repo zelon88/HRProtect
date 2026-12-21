@@ -1,0 +1,1034 @@
+[
+ {
+  "what": "a file is staged without being compared with what was examined",
+  "file": "protectCore.php",
+  "old": "  if (!is_resource($sourceHandle) or !is_array($handleStatus) or $handleStatus['dev'] !== $entryStatus['dev'] or $handleStatus['ino'] !== $entryStatus['ino'] or ((int)$handleStatus['mode'] & 0170000) !== 0100000) $StageNotice",
+  "new": "  if (!is_resource($sourceHandle) or !is_array($handleStatus)) $StageNotice"
+ },
+ {
+  "what": "a file is opened in a way that waits",
+  "file": "protectCore.php",
+  "old": "  $sourceHandle = @fopen((string)$entryName, 'rn');",
+  "new": "  $sourceHandle = @fopen((string)$entryName, 'r');"
+ },
+ {
+  "what": "a short copy is judged",
+  "file": "protectCore.php",
+  "old": "      if ($copiedBytes !== $fileSize) $StageNotice = 'It changed while it was being read.';\n      else {",
+  "new": "      if (FALSE) $StageNotice = '';\n      else {"
+ },
+ {
+  "what": "a whole file is copied whatever size was examined",
+  "file": "protectCore.php",
+  "old": "@stream_copy_to_stream($sourceHandle, $targetHandle, $fileSize) : 0;\n      @fclose($targetHandle);\n      if ($copiedBytes !== $fileSize)",
+  "new": "@stream_copy_to_stream($sourceHandle, $targetHandle) : 0;\n      @fclose($targetHandle);\n      if (FALSE)"
+ },
+ {
+  "what": "a copy another account can read",
+  "file": "protectCore.php",
+  "old": "    $previousMask = umask(0077);\n    if (@mkdir($stageFolder, 0700))",
+  "new": "    $previousMask = umask(0022);\n    if (@mkdir($stageFolder, 0755))"
+ },
+ {
+  "what": "a scanner with no verdict is taken to mean clean",
+  "file": "protectCore.php",
+  "old": "    if (!isset($verdictRanks[$scannerVerdict])) {\n      // / A terminal sends",
+  "new": "    if (!isset($verdictRanks[$scannerVerdict])) continue;\n    if (FALSE) {\n      // / A terminal sends"
+ },
+ {
+  "what": "a set is blamed whole on its first file",
+  "file": "protectCore.php",
+  "old": "  else if (count($heldSet) === 1) $findingWasRecorded = recordScanFinding(",
+  "new": "  else if (count($heldSet) >= 1) $findingWasRecorded = recordScanFinding("
+ },
+ {
+  "what": "a scanner that called a batch clean is run on its halves",
+  "file": "protectCore.php",
+  "old": "    $halfWasJudged = judgeStagedSet(array_slice($heldSet, 0, $halfSize), $flaggedScanners);\n    $halfWasJudged = judgeStagedSet(array_slice($heldSet, $halfSize), $flaggedScanners); }",
+  "new": "    $halfWasJudged = judgeStagedSet(array_slice($heldSet, 0, $halfSize), $scannerNames);\n    $halfWasJudged = judgeStagedSet(array_slice($heldSet, $halfSize), $scannerNames); }"
+ },
+ {
+  "what": "half of a set is never judged",
+  "file": "protectCore.php",
+  "old": "    $halfWasJudged = judgeStagedSet(array_slice($heldSet, $halfSize), $flaggedScanners); }",
+  "new": "    }"
+ },
+ {
+  "what": "what a scanner wrote is kept as it wrote it",
+  "file": "protectCore.php",
+  "old": "$verdictLines[] = $scannerName.': '.printableText($verdictLine, TRUE); }",
+  "new": "$verdictLines[] = $scannerName.': '.$verdictLine; }"
+ },
+ {
+  "what": "copies are left behind",
+  "file": "protectCore.php",
+  "old": "  foreach ($heldSet as $stagedFile) {\n    @unlink((string)$stagedFile['Staged']);\n    @rmdir((string)$stagedFile['Folder']); }\n  @rmdir($setFolder.DIRECTORY_SEPARATOR.'files');\n  @rmdir($setFolder);",
+  "new": "  "
+ },
+ {
+  "what": "an action that is not one quarantines",
+  "file": "protectCore.php",
+  "old": "    $fileAction = 'report'; }\n  if ($fileAction === 'quarantine') {",
+  "new": "    $fileAction = 'quarantine'; }\n  if ($fileAction === 'quarantine') {"
+ },
+ {
+  "what": "a suspicious file is treated as an infected one",
+  "file": "protectCore.php",
+  "old": "  else if ($fileVerdict === 'suspicious') $fileAction = strtolower(trim((string)$SuspiciousFileAction));",
+  "new": "  else if ($fileVerdict === 'suspicious') $fileAction = strtolower(trim((string)$InfectedFileAction));"
+ },
+ {
+  "what": "a file is quarantined whatever it was when it was read",
+  "file": "protectCore.php",
+  "old": "'Identity' => $stagedFile['Identity'], 'Details'",
+  "new": "'Identity' => array(), 'Details'"
+ },
+ {
+  "what": "a failed quarantine raises no error",
+  "file": "protectCore.php",
+  "old": "    if (!$fileWasQuarantined) errorEntry('A file that is '",
+  "new": "    if (FALSE) errorEntry('A file that is '"
+ },
+ {
+  "what": "the findings limit is ignored",
+  "file": "protectCore.php",
+  "old": "  if (count($ScanFindings) >= max(1, (int)$MaxScanFindings) && $ScanStopReason === '') $ScanStopReason = 'The scan stopped after '.count($ScanFindings).' findings, which is --Maximum Scan Findings--. What it had not reached was not scanned.';\n  $FindingWasRecorded = TRUE;",
+  "new": "  $FindingWasRecorded = TRUE;"
+ },
+ {
+  "what": "a link is followed",
+  "file": "protectCore.php",
+  "old": "      if ($entryType === 0120000) $ScanTally['Links']++;\n      else if",
+  "new": "      if (FALSE) $ScanTally['Links']++;\n      else if"
+ },
+ {
+  "what": "another filesystem is entered",
+  "file": "protectCore.php",
+  "old": "      else if ($entryType === 0040000 && $entryStatus['dev'] === $hereStatus['dev']) $pendingFolders[] = $entryPath;",
+  "new": "      else if ($entryType === 0040000) $pendingFolders[] = $entryPath;"
+ },
+ {
+  "what": "the quarantine is scanned",
+  "file": "protectCore.php",
+  "old": "    if (in_array($hereStatus['dev'].':'.$hereStatus['ino'], $ownFolders, TRUE)) {",
+  "new": "    if (FALSE) {"
+ },
+ {
+  "what": "a FIFO is staged",
+  "file": "protectCore.php",
+  "old": "      else if ($entryType !== 0100000) $ScanTally['Special']++;",
+  "new": "      else if (FALSE) $ScanTally['Special']++;"
+ },
+ {
+  "what": "a folder that cannot be entered is passed over",
+  "file": "protectCore.php",
+  "old": "    if (!is_array($hereStatus)) {\n      $pathWasRecorded = recordUnreadPath($currentFolder, 'The folder could not be entered. '.printableText($entryNotice, TRUE));\n      continue; }",
+  "new": "    if (!is_array($hereStatus)) continue;"
+ },
+ {
+  "what": "a named file that is no longer a file is passed over",
+  "file": "protectCore.php",
+  "old": "      if ($singleName !== '' && (!is_array($entryStatus) or ((int)$entryStatus['mode'] & 0170000) !== 0100000)) $pathWasRecorded = recordUnreadPath($entryPath, 'It is not a plain file any more, so it was not read.');\n",
+  "new": ""
+ },
+ {
+  "what": "the batch is never judged before the end",
+  "file": "protectCore.php",
+  "old": "        if (count($ScanBatch) < max(1, (int)$ScanBatchFiles) && $ScanBatchLoad < max(1, (int)$ScanBatchSize)) continue;",
+  "new": "        continue;"
+ },
+ {
+  "what": "a staged name keeps what its maker wrote",
+  "file": "protectCore.php",
+  "old": "  $StagedName = (string)preg_replace('/[^A-Za-z0-9._-]/', '_', (string)$entryName);",
+  "new": "  $StagedName = (string)$entryName;"
+ },
+ {
+  "what": "a staged name may begin with a dash",
+  "file": "protectCore.php",
+  "old": "  $StagedName = ltrim($StagedName, '-');\n",
+  "new": ""
+ },
+ {
+  "what": "a filesystem the kernel fills is scanned",
+  "file": "protectCore.php",
+  "old": "  else if (in_array($filesystemKind, $KernelFilesystems, TRUE)) $TargetNotice",
+  "new": "  else if (FALSE) $TargetNotice"
+ },
+ {
+  "what": "a FIFO may be named as what to scan",
+  "file": "protectCore.php",
+  "old": "  else if ($targetType !== 0040000 && $targetType !== 0100000) $TargetNotice",
+  "new": "  else if (FALSE) $TargetNotice"
+ },
+ {
+  "what": "a scanner that is not installed is run with the rest",
+  "file": "protectCore.php",
+  "old": "      if (scannerIsInstalled($familyName)) $ScannerNames[] = $familyName;\n      else {\n",
+  "new": "      $ScannerNames[] = $familyName;\n      if (FALSE) {\n"
+ },
+ {
+  "what": "a scanner the Engine does not offer is called not installed, where a scan with every scanner leaves it out",
+  "file": "protectCore.php",
+  "old": "        redeclare($shortfallReason, scannerShortfall($familyName));\n",
+  "new": "        redeclare($shortfallReason, '');\n"
+ },
+ {
+  "what": "a scanner the Engine does not offer is called not installed, where a scan names it",
+  "file": "protectCore.php",
+  "old": "    $shortfallReason = scannerShortfall($wantedScanner);\n",
+  "new": "    $shortfallReason = '';\n"
+ },
+ {
+  "what": "a pipeline that is not a scanner is run as one",
+  "file": "protectCore.php",
+  "old": "      if (!is_array($pipelineRecord) or (string)($pipelineRecord['Kind'] ?? '') !== 'scanner') continue;",
+  "new": "      if (!is_array($pipelineRecord)) continue;"
+ },
+ {
+  "what": "the path to scan is not sanitized",
+  "file": "protectCore.php",
+  "old": "  list ($requestedPath, $pathIsSanitized) = sanitizePath($requestedPath, FALSE);\n  if (trim($requestedPath) !== '') $TargetPath",
+  "new": "  $pathIsSanitized = TRUE;\n  $requestedPath = (string)$requestedPath;\n  if (trim($requestedPath) !== '') $TargetPath"
+ },
+ {
+  "what": "a refused path to scan is reported as one that does not exist",
+  "file": "protectCore.php",
+  "old": "  if (!$pathIsSanitized) $TargetNotice = 'That path was refused.",
+  "new": "  if (FALSE) $TargetNotice = 'That path was refused."
+ },
+ {
+  "what": "the folder to put a file back in is not sanitized",
+  "file": "protectCore.php",
+  "old": "  list ($destinationFolder, $folderIsSanitized) = sanitizePath($destinationFolder, FALSE);\n",
+  "new": "  $folderIsSanitized = TRUE;\n  $destinationFolder = (string)$destinationFolder;\n"
+ },
+ {
+  "what": "a refused folder is taken to mean the folder the file came from",
+  "file": "protectCore.php",
+  "old": "  else if (!$folderIsSanitized) {\n    $CommandStatus = 2;",
+  "new": "  else if (FALSE) {\n    $CommandStatus = 2;"
+ },
+ {
+  "what": "a command is run with a target that was refused",
+  "file": "protectCore.php",
+  "old": "  else if (!$targetIsSanitized or !$secondIsSanitized) {",
+  "new": "  else if (FALSE) {"
+ },
+ {
+  "what": "a command is run with a second target that was refused",
+  "file": "protectCore.php",
+  "old": "  else if (!$targetIsSanitized or !$secondIsSanitized) {",
+  "new": "  else if (!$targetIsSanitized) {"
+ },
+ {
+  "what": "a command is run with a first target that was refused",
+  "file": "protectCore.php",
+  "old": "  else if (!$targetIsSanitized or !$secondIsSanitized) {",
+  "new": "  else if (!$secondIsSanitized) {"
+ },
+ {
+  "what": "what an operator typed reaches a command unsanitized",
+  "file": "protectCore.php",
+  "old": "  list ($commandTarget, $targetIsSanitized) = sanitizePath($commandTarget, FALSE);\n  list ($commandSecondTarget, $secondIsSanitized) = sanitizePath($commandSecondTarget, FALSE);\n",
+  "new": "  $targetIsSanitized = $secondIsSanitized = TRUE;\n"
+ },
+ {
+  "what": "whatever sanitize() can make a command of is run",
+  "file": "protectCore.php",
+  "old": "  if (!$commandWasTyped) {",
+  "new": "  if (FALSE) {"
+ },
+ {
+  "what": "-y is handed to a command as its target",
+  "file": "protectCore.php",
+  "old": "  if (in_array(strtolower(trim($commandTarget)), $commandFlags, TRUE)) $commandTarget = '';\n",
+  "new": ""
+ },
+ {
+  "what": "a command is handed to an account that is not root",
+  "file": "protectCore.php",
+  "old": "  else if (!$RunningAsRoot) $CommandStatus = refuseCommandForUser(",
+  "new": "  else if (FALSE) $CommandStatus = refuseCommandForUser("
+ },
+ {
+  "what": "the identifier of a scan may end in a line break",
+  "file": "protectCore.php",
+  "old": "{12}$/D', $scanIdentifier) === 1",
+  "new": "{12}$/', $scanIdentifier) === 1"
+ },
+ {
+  "what": "a web request names a worker",
+  "file": "protectCore.php",
+  "old": "  if (isset($RunningFromCLI) && $RunningFromCLI && isset($_SERVER['argv'][1])",
+  "new": "  if (isset($_SERVER['argv'][1])"
+ },
+ {
+  "what": "anything names a worker",
+  "file": "protectCore.php",
+  "old": " && $workerCommand === 'app-scan-worker' && scanIdentifierIsValid($workerValue)) $WorkerIdentifier",
+  "new": " && $workerCommand === 'app-scan-worker') $WorkerIdentifier"
+ },
+ {
+  "what": "any command names a worker",
+  "file": "protectCore.php",
+  "old": "    if ($commandIsSanitized && '--'.$workerCommand === $typedCommand && $workerCommand === 'app-scan-worker' && scanIdentifierIsValid(",
+  "new": "    if ($commandIsSanitized && '--'.$workerCommand === $typedCommand && scanIdentifierIsValid("
+ },
+ {
+  "what": "a command sanitize() would change names a worker",
+  "file": "protectCore.php",
+  "old": "    if ($commandIsSanitized && '--'.$workerCommand === $typedCommand && $workerCommand === 'app-scan-worker' && scanIdentifierIsValid(",
+  "new": "    if ($commandIsSanitized && $workerCommand === 'app-scan-worker' && scanIdentifierIsValid("
+ },
+ {
+  "what": "a scanner a signal ended is called a scanner that does not work",
+  "file": "protectCore.php",
+  "old": "      if ((int)$ScanSignalReceived !== 0 && scanShouldStop()) break;\n",
+  "new": ""
+ },
+ {
+  "what": "a scanner that says nothing is excused whenever the scan is asked to stop",
+  "file": "protectCore.php",
+  "old": "      if ((int)$ScanSignalReceived !== 0 && scanShouldStop()) break;\n",
+  "new": "      if (scanShouldStop()) break;\n"
+ },
+ {
+  "what": "a signal to end is not noted",
+  "file": "protectCore.php",
+  "old": "    $ScanSignalReceived = (int)$signalNumber;\n    $SignalWasNoted = TRUE;",
+  "new": "    $SignalWasNoted = TRUE;"
+ },
+ {
+  "what": "the last signal a scan was sent is the one it names",
+  "file": "protectCore.php",
+  "old": "  if ((int)$ScanSignalReceived === 0) {\n    $ScanSignalReceived = (int)$signalNumber;",
+  "new": "  if (TRUE) {\n    $ScanSignalReceived = (int)$signalNumber;"
+ },
+ {
+  "what": "a scan does not watch for a signal",
+  "file": "protectCore.php",
+  "old": "    $signalsAreSet = watchForScanSignals(TRUE);\n",
+  "new": "    $signalsAreSet = TRUE;\n"
+ },
+ {
+  "what": "a signal that was noted stops nothing",
+  "file": "protectCore.php",
+  "old": "  if ((int)$ScanSignalReceived !== 0) {\n    $StopWasAsked = TRUE;",
+  "new": "  if (FALSE) {\n    $StopWasAsked = TRUE;"
+ },
+ {
+  "what": "a scan that a signal stopped is reported as one that read everything",
+  "file": "protectCore.php",
+  "old": "      $ScanStopReason = 'The scan was sent the signal '.$signalName.' & stopped. What it had not read was not scanned.';\n",
+  "new": ""
+ },
+ {
+  "what": "a scan that a signal stopped leaves no word in the log",
+  "file": "protectCore.php",
+  "old": "      warningEntry('The scan '.$ScanIdentifier.' was sent the signal '.$signalName.' & stopped before it had read everything.'); } }\n  else {",
+  "new": "      $signalName = ''; } }\n  else {"
+ },
+ {
+  "what": "a signal the process ignores is taken over",
+  "file": "protectCore.php",
+  "old": "        if (in_array($signalNumber, $ScanSignalsWatched, TRUE) or (($ignoredSignals >> ($signalNumber - 1)) & 1) === 1) continue;",
+  "new": "        if (in_array($signalNumber, $ScanSignalsWatched, TRUE)) continue;"
+ },
+ {
+  "what": "the mask of ignored signals is read one place off",
+  "file": "protectCore.php",
+  "old": "(($ignoredSignals >> ($signalNumber - 1)) & 1) === 1) continue;",
+  "new": "(($ignoredSignals >> $signalNumber) & 1) === 1) continue;"
+ },
+ {
+  "what": "signals are still watched after a scan has ended",
+  "file": "protectCore.php",
+  "old": "    $signalsAreSet = watchForScanSignals(FALSE);\n    $summaryWasPrinted",
+  "new": "    $summaryWasPrinted"
+ },
+ {
+  "what": "a scan does not say that it cannot handle a signal",
+  "file": "protectCore.php",
+  "old": "    if (!$signalsAreSet) warningEntry('The scan '.$ScanIdentifier.' cannot answer a signal to end, because PHP cannot handle one here. A signal ends it where it stands.');\n",
+  "new": ""
+ },
+ {
+  "what": "a scan always says that it cannot handle a signal",
+  "file": "protectCore.php",
+  "old": "    if (!$signalsAreSet) warningEntry('The scan '.$ScanIdentifier.' cannot answer a signal to end,",
+  "new": "    if (TRUE) warningEntry('The scan '.$ScanIdentifier.' cannot answer a signal to end,"
+ },
+ {
+  "what": "the signal one scan was sent stops the next",
+  "file": "protectCore.php",
+  "old": "  $ScanBatchLoad = $ScanStageCount = $ScanStartedAt = $ScanStateSavedAt = $ScanSignalReceived = 0;",
+  "new": "  $ScanBatchLoad = $ScanStageCount = $ScanStartedAt = $ScanStateSavedAt = 0;"
+ },
+ {
+  "what": "a signal is named wrongly",
+  "file": "protectCore.php",
+  "old": "      $signalNames = array(1 => 'HUP', 2 => 'INT', 15 => 'TERM');",
+  "new": "      $signalNames = array(1 => 'INT', 2 => 'HUP', 15 => 'TERM');"
+ },
+ {
+  "what": "a path that is not absolute is examined",
+  "file": "protectCore.php",
+  "old": "  if ((string)$targetPath !== '' && substr((string)$targetPath, 0, 1) === DIRECTORY_SEPARATOR && strpos",
+  "new": "  if ((string)$targetPath !== '' && strpos"
+ },
+ {
+  "what": "a scan obeys a request that names another scan",
+  "file": "protectCore.php",
+  "old": "    $StopWasAsked = ($fileWasRead && trim((string)$stopText) === (string)$ScanIdentifier); }",
+  "new": "    $StopWasAsked = $fileWasRead; }"
+ },
+ {
+  "what": "a scan is not asked whether to stop between two files",
+  "file": "protectCore.php",
+  "old": "      if ($ScanStopReason !== '' or scanShouldStop()) break;\n      $progressWasNoted = noteScanProgress();",
+  "new": "      if ($ScanStopReason !== '') break;\n      $progressWasNoted = noteScanProgress();"
+ },
+ {
+  "what": "a scan is not asked whether to stop between two scanners",
+  "file": "protectCore.php",
+  "old": "    if ($ScanStopReason !== '' or scanShouldStop()) break;\n    // / A scanner this scan set aside is not run again.",
+  "new": "    if ($ScanStopReason !== '') break;\n    // / A scanner this scan set aside is not run again."
+ },
+ {
+  "what": "a scan does not write down how far it is between two runs of a scanner",
+  "file": "protectCore.php",
+  "old": "    if (is_array($ScanScannersSetAside) && isset($ScanScannersSetAside[(string)$scannerName])) continue;\n    $progressWasNoted = noteScanProgress();\n",
+  "new": "    if (is_array($ScanScannersSetAside) && isset($ScanScannersSetAside[(string)$scannerName])) continue;\n"
+ },
+ {
+  "what": "a scan that was stopped does not say why",
+  "file": "protectCore.php",
+  "old": "    $ScanStopReason = 'The scan was stopped by an administrator. What it had not read was not scanned.';\n",
+  "new": ""
+ },
+ {
+  "what": "a scan that ended is read as running",
+  "file": "protectCore.php",
+  "old": "    'Phase' => ($scanPhase === 'finished') ? 'finished' : 'running',",
+  "new": "    'Phase' => 'running',"
+ },
+ {
+  "what": "a scan does not write down that it ended",
+  "file": "protectCore.php",
+  "old": "    list ($stateWasSaved, $stateNotice) = saveScanState('finished', $CommandStatus, $reportPath);\n",
+  "new": "    $stateWasSaved = TRUE;\n"
+ },
+ {
+  "what": "a scan does not write down that it began",
+  "file": "protectCore.php",
+  "old": "    list ($stateWasSaved, $stateNotice) = saveScanState('running', 0, '');\n    if (!$stateWasSaved) {",
+  "new": "    $stateWasSaved = TRUE;\n    if (!$stateWasSaved) {"
+ },
+ {
+  "what": "a scan that cannot write down that it began begins anyway",
+  "file": "protectCore.php",
+  "old": "    if (!$stateWasSaved) {\n      $scanMayStart = FALSE;",
+  "new": "    if (FALSE) {\n      $scanMayStart = FALSE;"
+ },
+ {
+  "what": "a scan that could not begin leaves the folders made for it",
+  "file": "protectCore.php",
+  "old": "      $prepareNotice = 'What a scan writes down about itself could not be written. '.$stateNotice;\n      list ($treeWasRemoved, $removalNotice) = removeTreeWithoutFollowing($ScanStageDir);\n      list ($treeWasRemoved, $removalNotice) = removeTreeWithoutFollowing($ScanScratchDir); } }",
+  "new": "      $prepareNotice = 'What a scan writes down about itself could not be written. '.$stateNotice; } }"
+ },
+ {
+  "what": "a scan never writes down how far it is",
+  "file": "protectCore.php",
+  "old": "  if ((string)$ScanIdentifier !== '' && time() - (int)$ScanStateSavedAt >= 5) {\n    list ($ProgressWasNoted, $saveNotice)",
+  "new": "  if (FALSE) {\n    list ($ProgressWasNoted, $saveNotice)"
+ },
+ {
+  "what": "a scan writes down how far it is for every file",
+  "file": "protectCore.php",
+  "old": "  if ((string)$ScanIdentifier !== '' && time() - (int)$ScanStateSavedAt >= 5) {\n    list ($ProgressWasNoted, $saveNotice)",
+  "new": "  if ((string)$ScanIdentifier !== '' && time() - (int)$ScanStateSavedAt >= 0) {\n    list ($ProgressWasNoted, $saveNotice)"
+ },
+ {
+  "what": "a scan that cannot write says so for every attempt",
+  "file": "protectCore.php",
+  "old": "    if (!$ProgressWasNoted && !$ScanStateFailed) {",
+  "new": "    if (!$ProgressWasNoted) {"
+ },
+ {
+  "what": "a scan that cannot write says nothing",
+  "file": "protectCore.php",
+  "old": "      warningEntry('The scan '.$ScanIdentifier.' could not write down how far it is, so --app-scan-status may show less than it has done. '.$saveNotice); } }",
+  "new": "      $saveNotice = ''; } }"
+ },
+ {
+  "what": "a scan that cannot write tries again for every file",
+  "file": "protectCore.php",
+  "old": "  $ScanStateSavedAt = time();\n  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.\n  purgeSensitiveMemory($EnableMemoryProtection, $stateText, $scanState,",
+  "new": "  if ($StateWasSaved) $ScanStateSavedAt = time();\n  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.\n  purgeSensitiveMemory($EnableMemoryProtection, $stateText, $scanState,"
+ },
+ {
+  "what": "a scan that cannot write down that it ended says nothing",
+  "file": "protectCore.php",
+  "old": "    if (!$stateWasSaved) warningEntry('The scan '.$ScanIdentifier.' ended with status '.$CommandStatus.' & could not write that down, so --app-scan-status will say it ended without finishing. '.$stateNotice);\n",
+  "new": ""
+ },
+ {
+  "what": "a state written before the server restarted names a scan that is running",
+  "file": "protectCore.php",
+  "old": " && $ScanState['BootId'] === currentBootIdentifier() && managerProcessIsAlive(",
+  "new": " && managerProcessIsAlive("
+ },
+ {
+  "what": "the boot is not written down",
+  "file": "protectCore.php",
+  "old": "    'BootId' => currentBootIdentifier(),",
+  "new": "    'BootId' => '',"
+ },
+ {
+  "what": "a state that names no boot is believed",
+  "file": "protectCore.php",
+  "old": " && is_string($decodedState['BootId'] ?? NULL) && is_int($decodedState['StartedAt'] ?? NULL)",
+  "new": " && is_int($decodedState['StartedAt'] ?? NULL)"
+ },
+ {
+  "what": "a job its worker may still take is removed by another scan",
+  "file": "protectCore.php",
+  "old": "      if (is_array($jobStatus) && time() - (int)$jobStatus['mtime'] > 2 * max(1, (int)$ScanStartWait)) list (",
+  "new": "      if (is_array($jobStatus)) list ("
+ },
+ {
+  "what": "a process number that is used again is taken for the scan",
+  "file": "protectCore.php",
+  "old": " && managerProcessIsAlive($ScanState['Pid']) && readProcessStartTime($ScanState['Pid']) === $ScanState['ProcessStartTime']); }",
+  "new": " && managerProcessIsAlive($ScanState['Pid'])); }"
+ },
+ {
+  "what": "a state is believed whatever it is called",
+  "file": "protectCore.php",
+  "old": "  if (is_array($decodedState) && scanIdentifierIsValid($decodedState['Id'] ?? '') && in_array(",
+  "new": "  if (is_array($decodedState) && in_array("
+ },
+ {
+  "what": "a state is believed whatever process it names",
+  "file": "protectCore.php",
+  "old": "    && is_int($decodedState['Pid'] ?? NULL) && is_int($decodedState['ProcessStartTime'] ?? NULL) && ",
+  "new": "    && "
+ },
+ {
+  "what": "a report is not named for its scan",
+  "file": "protectCore.php",
+  "old": "'Scan-'.(scanIdentifierIsValid($ScanIdentifier) ? $ScanIdentifier : date('Ymd-His', (int)$startedAt).'-'.bin2hex(random_bytes(6))).'.json';",
+  "new": "'Scan-'.date('Ymd-His', (int)$startedAt).'-'.bin2hex(random_bytes(6)).'.json';"
+ },
+ {
+  "what": "what an earlier scan left is not removed",
+  "file": "protectCore.php",
+  "old": "    $staleJobs = glob($ScanWorkLoc.$DirSep.'job-*.json');\n",
+  "new": "    $staleJobs = array();\n"
+ },
+ {
+  "what": "a request to stop an earlier scan is obeyed by the next",
+  "file": "protectCore.php",
+  "old": "    list ($fileWasRemoved, $removalNotice) = removeFileWithoutFollowing($ScanStopFile);\n    $staleJobs",
+  "new": "    $staleJobs"
+ },
+ {
+  "what": "a scan is started in the background while another runs",
+  "file": "protectCore.php",
+  "old": "  else if ($scanIsRunning) {\n    warningEntry('A scan of '.$shownTarget.' was refused, because another scan is running.');\n    print($Lol.'The scan could not start. Another scan is running, & one scan runs at a time.'.$Lol.$Lol); }\n  else {\n    $jobIdentifier",
+  "new": "  else {\n    $jobIdentifier"
+ },
+ {
+  "what": "a job is left behind when its worker cannot be started",
+  "file": "protectCore.php",
+  "old": "      list ($jobWasRemoved, $removalNotice) = removeFileWithoutFollowing($jobPath);\n      errorEntry('A scan could not be started in the background!",
+  "new": "      errorEntry('A scan could not be started in the background!"
+ },
+ {
+  "what": "a worker that cannot be started is no error",
+  "file": "protectCore.php",
+  "old": "      errorEntry('A scan could not be started in the background! '.$failureNotice, 50004, FALSE);\n",
+  "new": ""
+ },
+ {
+  "what": "a job is run as often as a worker is started for it",
+  "file": "protectCore.php",
+  "old": "  if ($jobWasRead) $jobWasTaken = @unlink($jobPath);\n",
+  "new": "  if ($jobWasRead) $jobWasTaken = TRUE;\n"
+ },
+ {
+  "what": "a job that could not be taken is run",
+  "file": "protectCore.php",
+  "old": "  if ($jobWasRead) $jobWasTaken = @unlink($jobPath);\n",
+  "new": "  if ($jobWasRead) { @unlink($jobPath); $jobWasTaken = TRUE; }\n"
+ },
+ {
+  "what": "a scan whose worker never began it is reported as started",
+  "file": "protectCore.php",
+  "old": "      if ($workerReported) {\n        $CommandStatus = 0;",
+  "new": "      if (TRUE) {\n        $CommandStatus = 0;"
+ },
+ {
+  "what": "a scan that was not begun exits 0",
+  "file": "protectCore.php",
+  "old": "function startDetachedScan($scanTarget, $requestedScanner) {\n  // / Set variables.\n  global $ScanWorkLoc, $ScanStartWait, $LogFile, $DirSep, $Lol, $EnableMemoryProtection;\n  $CommandStatus = 2;",
+  "new": "function startDetachedScan($scanTarget, $requestedScanner) {\n  // / Set variables.\n  global $ScanWorkLoc, $ScanStartWait, $LogFile, $DirSep, $Lol, $EnableMemoryProtection;\n  $CommandStatus = 0;"
+ },
+ {
+  "what": "a job nobody took is left to be run late",
+  "file": "protectCore.php",
+  "old": "      if (!$workerReported) $jobWasWithdrawn = @unlink($jobPath);\n",
+  "new": ""
+ },
+ {
+  "what": "a job the worker took is called withdrawn",
+  "file": "protectCore.php",
+  "old": "      if (!$workerReported) $jobWasWithdrawn = @unlink($jobPath);\n",
+  "new": "      if (!$workerReported) { @unlink($jobPath); $jobWasWithdrawn = TRUE; }\n"
+ },
+ {
+  "what": "a job that was withdrawn is no error",
+  "file": "protectCore.php",
+  "old": "        errorEntry('A scan could not be started in the background! The worker did not take its job within '.max(1, (int)$ScanStartWait).' seconds, so the job was withdrawn & nothing will be scanned.', 50004, FALSE);\n",
+  "new": ""
+ },
+ {
+  "what": "a worker that did not begin its scan leaves no word in the log",
+  "file": "protectCore.php",
+  "old": "        warningEntry('A scan of '.$shownTarget.' was handed to a worker as '.$jobIdentifier.', & the worker did not begin it. The log of the worker says why.');\n",
+  "new": ""
+ },
+ {
+  "what": "the scan that began first is not named",
+  "file": "protectCore.php",
+  "old": "        if ($scanIsRunning) print('The scan '.$scanState['Id'].' is running, & one scan runs at a time.'.$Lol);\n",
+  "new": ""
+ },
+ {
+  "what": "a worker is given no time to begin",
+  "file": "protectCore.php",
+  "old": "$waitedQuarters < max(1, (int)$ScanStartWait) * 4 && !$workerReported;",
+  "new": "$waitedQuarters < 1 && !$workerReported;"
+ },
+ {
+  "what": "a scan is given no time to stop",
+  "file": "protectCore.php",
+  "old": "$waitedQuarters < max(1, (int)$ScanStopWait) * 4 && $scanIsRunning;",
+  "new": "$waitedQuarters < 1 && $scanIsRunning;"
+ },
+ {
+  "what": "a scan that is still running is said to have stopped",
+  "file": "protectCore.php",
+  "old": "      $CommandStatus = $scanIsRunning ? 1 : 0;\n",
+  "new": "      $CommandStatus = 0;\n"
+ },
+ {
+  "what": "a value typed after a flag is lost without a word",
+  "file": "protectCore.php",
+  "old": "  else if ($valueFollowsFlag) {\n",
+  "new": "  else if (FALSE) {\n"
+ },
+ {
+  "what": "a flag is forgotten as soon as it is read",
+  "file": "protectCore.php",
+  "old": "    if ($argumentIsFlag) $flagWasTyped = TRUE;\n    else if ($flagWasTyped) $valueFollowsFlag = TRUE; }",
+  "new": "    if (!$argumentIsFlag && $flagWasTyped) $valueFollowsFlag = TRUE; }"
+ },
+ {
+  "what": "what follows the command is a flag whatever it is",
+  "file": "protectCore.php",
+  "old": "    $argumentIsFlag = ($flagIsSanitized && in_array($typedArgument, $commandFlags, TRUE) && ltrim($typedArgument, '-') === (string)$flagName);",
+  "new": "    $argumentIsFlag = ($flagIsSanitized && strpos($typedArgument, '--detach') === 0);"
+ },
+ {
+  "what": "-y asks for a scan in the background",
+  "file": "protectCore.php",
+  "old": "    if ($argumentIsFlag && $typedArgument === '--detach') $detachWasAsked = TRUE;",
+  "new": "    if ($argumentIsFlag) $detachWasAsked = TRUE;"
+ },
+ {
+  "what": "a job that names another job is run",
+  "file": "protectCore.php",
+  "old": "  if (is_array($scanJob) && ($scanJob['Id'] ?? '') === $workerIdentifier && is_string(",
+  "new": "  if (is_array($scanJob) && is_string("
+ },
+ {
+  "what": "a job in a folder another account can open is taken",
+  "file": "protectCore.php",
+  "old": "  if ($folderIsPrivate && scanIdentifierIsValid($workerIdentifier)) list ($jobWasRead",
+  "new": "  if (scanIdentifierIsValid($workerIdentifier)) list ($jobWasRead"
+ },
+ {
+  "what": "a job whose target is gone is scanned",
+  "file": "protectCore.php",
+  "old": "  else if (!$targetIsUsable or !$scannersAreResolved) errorEntry('A scan could not start! '.($targetIsUsable ? $scannerNotice : $targetNotice), 50000, FALSE);\n  else $CommandStatus = performScan($targetPath, $scannerNames, $workerIdentifier);",
+  "new": "  else $CommandStatus = performScan($targetPath, $scannerNames, $workerIdentifier);"
+ },
+ {
+  "what": "the stop command stops whatever runs, whatever it was told to stop",
+  "file": "protectCore.php",
+  "old": "  else if ((string)$scanIdentifier !== '' && (string)$scanIdentifier !== $runningIdentifier) print(",
+  "new": "  else if (FALSE) print("
+ },
+ {
+  "what": "asking a scan to stop is not logged",
+  "file": "protectCore.php",
+  "old": "      warningEntry('The scan '.$runningIdentifier.' was asked to stop.');\n",
+  "new": ""
+ },
+ {
+  "what": "the state of a scan folder another account can open is shown",
+  "file": "protectCore.php",
+  "old": "  if (!$folderIsPrivate) print($Lol.'The scan folder cannot be trusted, so nothing in it was read. '",
+  "new": "  if (FALSE) print($Lol.'The scan folder cannot be trusted, so nothing in it was read. '"
+ },
+ {
+  "what": "a scan folder another account can open is told to stop a scan",
+  "file": "protectCore.php",
+  "old": "  if (!$folderIsPrivate) print($Lol.'The scan folder cannot be trusted, so nothing was asked to stop. '",
+  "new": "  if (FALSE) print($Lol.'The scan folder cannot be trusted, so nothing was asked to stop. '"
+ },
+ {
+  "what": "--detach is taken for a scanner",
+  "file": "protectCore.php",
+  "old": "  $commandFlags = array('-y', '--yes', '--detach', '--probe');",
+  "new": "  $commandFlags = array('-y', '--yes', '--probe');"
+ },
+ {
+  "what": "a scan never runs in the background",
+  "file": "protectCore.php",
+  "old": "  else if ($commandName === 'app-scan' && $detachWasAsked) $CommandStatus",
+  "new": "  else if ($commandName === 'app-scan' && FALSE) $CommandStatus"
+ },
+ {
+  "what": "the worker is named among the commands",
+  "file": "protectCore.php",
+  "old": "  $knownCommands = array('app-scan', 'app-scan-status', 'app-scan-stop', 'app-scan-scheduled', 'app-quarantine', 'app-restore', 'app-purge', 'app-events', 'app-event', 'app-coverage', 'app-coverage-scheduled');",
+  "new": "  $knownCommands = array('app-scan', 'app-scan-status', 'app-scan-stop', 'app-scan-worker', 'app-scan-scheduled', 'app-quarantine', 'app-restore', 'app-purge', 'app-events', 'app-event', 'app-coverage', 'app-coverage-scheduled');"
+ },
+ {
+  "what": "a scanner that was set aside is run again",
+  "file": "protectCore.php",
+  "old": "    if (is_array($ScanScannersSetAside) && isset($ScanScannersSetAside[(string)$scannerName])) continue;\n",
+  "new": ""
+ },
+ {
+  "what": "what is judged after a scanner was set aside is called clean",
+  "file": "protectCore.php",
+  "old": "  else if ($setVerdict === 'clean' && is_array($ScanScannersSetAside) && count($ScanScannersSetAside) > 0) $ScanTally['Partial'] = $ScanTally['Partial'] + count($heldSet);\n",
+  "new": ""
+ },
+ {
+  "what": "a scan never asks how its scanners are doing",
+  "file": "protectCore.php",
+  "old": "    list ($healthWasNoted, $scannerMayRun) = noteScannerHealth($scannerName, $scannerVerdict, count($heldSet) === 1);\n",
+  "new": "    list ($healthWasNoted, $scannerMayRun) = array(TRUE, TRUE);\n"
+ },
+ {
+  "what": "a set left unfinished counts against a scanner as a file does",
+  "file": "protectCore.php",
+  "old": "    list ($healthWasNoted, $scannerMayRun) = noteScannerHealth($scannerName, $scannerVerdict, count($heldSet) === 1);\n",
+  "new": "    list ($healthWasNoted, $scannerMayRun) = noteScannerHealth($scannerName, $scannerVerdict, TRUE);\n"
+ },
+ {
+  "what": "a file whose scanner was just set aside is recorded on that scanner's word",
+  "file": "protectCore.php",
+  "old": "    if ($healthWasNoted && !$scannerMayRun) continue;\n",
+  "new": ""
+ },
+ {
+  "what": "a scanner is set aside without being handed the file",
+  "file": "protectCore.php",
+  "old": "        list ($probeWasMade, $scannerCanJudge, $probeVerdict) = probeScanner($scannerKey);\n",
+  "new": "        list ($probeWasMade, $scannerCanJudge, $probeVerdict) = array(TRUE, FALSE, '');\n"
+ },
+ {
+  "what": "a scanner that cannot judge the file is never set aside",
+  "file": "protectCore.php",
+  "old": "        list ($probeWasMade, $scannerCanJudge, $probeVerdict) = probeScanner($scannerKey);\n",
+  "new": "        list ($probeWasMade, $scannerCanJudge, $probeVerdict) = array(TRUE, TRUE, 'clean');\n"
+ },
+ {
+  "what": "a scanner is blamed for a file that could not be made",
+  "file": "protectCore.php",
+  "old": "        if (!$scanIsStopping && (!$probeWasMade or $scannerCanJudge)) {\n",
+  "new": "        if (!$scanIsStopping && ($scannerCanJudge)) {\n"
+ },
+ {
+  "what": "a scanner that judged the file is asked again just as soon",
+  "file": "protectCore.php",
+  "old": "          $ScanScannerHealth[$scannerKey]['ProbeAfter'] = (int)$ScanScannerHealth[$scannerKey]['ProbeAfter'] * 2; }\n",
+  "new": "          $ScanScannerHealth[$scannerKey]['ProbeAfter'] = (int)$ScanScannerHealth[$scannerKey]['ProbeAfter']; }\n"
+ },
+ {
+  "what": "a scanner that judged the file keeps what it had left unfinished against it",
+  "file": "protectCore.php",
+  "old": "          $ScanScannerHealth[$scannerKey]['Unfinished'] = 0;\n          $ScanScannerHealth[$scannerKey]['ProbeAfter']",
+  "new": "          $ScanScannerHealth[$scannerKey]['ProbeAfter']"
+ },
+ {
+  "what": "a file a scanner finished does not begin its count again",
+  "file": "protectCore.php",
+  "old": "    else if ($singleFile === TRUE && $scannerVerdict !== 'incomplete') $ScanScannerHealth[$scannerKey]['Unfinished'] = 0;\n",
+  "new": "    else if ($singleFile === TRUE && $scannerVerdict !== 'incomplete') $ScanScannerHealth[$scannerKey]['Unfinished'] = $ScanScannerHealth[$scannerKey]['Unfinished'];\n"
+ },
+ {
+  "what": "a scan with no scanner left goes on",
+  "file": "protectCore.php",
+  "old": "            $ScanStopReason = 'The '.$scannerKey.' scanner is not working & no other was running, so the scan stopped. Nothing it had not judged was called clean.';\n",
+  "new": ""
+ },
+ {
+  "what": "a scanner that was set aside is not written down as set aside",
+  "file": "protectCore.php",
+  "old": "          $ScanScannersSetAside[$scannerKey] = $asideReason;\n",
+  "new": ""
+ },
+ {
+  "what": "the report of a scan is not told that a scanner was set aside",
+  "file": "protectCore.php",
+  "old": "          if (is_array($ScanNotes) && count($ScanNotes) < 50) $ScanNotes[] = 'The '.$scannerKey.' scanner was set aside. '.$asideReason;\n",
+  "new": ""
+ },
+ {
+  "what": "a scanner that calls the file of this application's own infected is not working",
+  "file": "protectCore.php",
+  "old": "      if (in_array($ProbeVerdict, array('clean', 'suspicious', 'infected'), TRUE)) $ScannerCanJudge = TRUE; }\n",
+  "new": "      if (in_array($ProbeVerdict, array('clean'), TRUE)) $ScannerCanJudge = TRUE; }\n"
+ },
+ {
+  "what": "a scanner that leaves the file of this application's own unfinished has judged it",
+  "file": "protectCore.php",
+  "old": "      if (in_array($ProbeVerdict, array('clean', 'suspicious', 'infected'), TRUE)) $ScannerCanJudge = TRUE; }\n",
+  "new": "      if (in_array($ProbeVerdict, array('clean', 'suspicious', 'infected', 'incomplete'), TRUE)) $ScannerCanJudge = TRUE; }\n"
+ },
+ {
+  "what": "a scanner that says nothing of the file of this application's own has judged it",
+  "file": "protectCore.php",
+  "old": "      if (in_array($ProbeVerdict, array('clean', 'suspicious', 'infected'), TRUE)) $ScannerCanJudge = TRUE; }\n",
+  "new": "      if (in_array($ProbeVerdict, array('clean', 'suspicious', 'infected', ''), TRUE)) $ScannerCanJudge = TRUE; }\n"
+ },
+ {
+  "what": "the file a scanner was handed is left in the Stage folder",
+  "file": "protectCore.php",
+  "old": "    list ($fileWasRemoved, $removalNotice) = removeFileWithoutFollowing($probePath);\n    @rmdir($probeFolder); }\n",
+  "new": "    }\n"
+ },
+ {
+  "what": "the folder of the file a scanner was handed is left in the Stage folder",
+  "file": "protectCore.php",
+  "old": "    list ($fileWasRemoved, $removalNotice) = removeFileWithoutFollowing($probePath);\n    @rmdir($probeFolder); }\n",
+  "new": "    list ($fileWasRemoved, $removalNotice) = removeFileWithoutFollowing($probePath); }\n"
+ },
+ {
+  "what": "the run of a scanner on the file of this application's own is not counted",
+  "file": "protectCore.php",
+  "old": "      if (is_array($ScanTally) && isset($ScanTally['ScannerRuns'])) $ScanTally['ScannerRuns']++;\n",
+  "new": ""
+ },
+ {
+  "what": "a scanner is handed the file from wherever the process happens to be",
+  "file": "protectCore.php",
+  "old": "      // / A scanner is run from the filesystem root, which is where a scan runs it from.\n      @chdir(DIRECTORY_SEPARATOR);\n",
+  "new": "      // / A scanner is run from the filesystem root, which is where a scan runs it from.\n"
+ },
+ {
+  "what": "two files a scanner is handed share a folder",
+  "file": "protectCore.php",
+  "old": "  $ScanStageCount = (int)$ScanStageCount + 1;\n  $probeFolder",
+  "new": "  $probeFolder"
+ },
+ {
+  "what": "a scan that set a scanner aside & found nothing exits 0",
+  "file": "protectCore.php",
+  "old": "  else if ($scanTally['Incomplete'] > 0 or $scanTally['Partial'] > 0 or $walkCompleted !== TRUE) $ExitStatus = 3;\n",
+  "new": "  else if ($scanTally['Incomplete'] > 0 or $walkCompleted !== TRUE) $ExitStatus = 3;\n"
+ },
+ {
+  "what": "a tally that cannot be read is believed",
+  "file": "protectCore.php",
+  "old": "  foreach (array('Infected', 'Suspicious', 'Incomplete', 'Partial') as $tallyKey) if (!$tallyIsWhole or !isset($scanTally[$tallyKey]) or !is_int($scanTally[$tallyKey]) or $scanTally[$tallyKey] < 0) $tallyIsWhole = FALSE;\n",
+  "new": "  foreach (array('Infected', 'Suspicious', 'Incomplete', 'Partial') as $tallyKey) if (!$tallyIsWhole or !isset($scanTally[$tallyKey])) $tallyIsWhole = FALSE;\n"
+ },
+ {
+  "what": "a new scan remembers the scanners the last one set aside",
+  "file": "protectCore.php",
+  "old": "  $ScanScannerHealth = $ScanScannersSetAside = array();\n",
+  "new": "  $ScanScannerHealth = array();\n"
+ },
+ {
+  "what": "a new scan remembers what the last one counted against a scanner",
+  "file": "protectCore.php",
+  "old": "  $ScanScannerHealth = $ScanScannersSetAside = array();\n",
+  "new": "  $ScanScannersSetAside = array();\n"
+ },
+ {
+  "what": "the report does not say which scanner was set aside",
+  "file": "protectCore.php",
+  "old": "    'SetAside' => (object)(array)$ScanScannersSetAside,\n",
+  "new": "    'SetAside' => (object)array(),\n"
+ },
+ {
+  "what": "the report says nothing of a scanner being set aside where none was",
+  "file": "protectCore.php",
+  "old": "    'SetAside' => (object)(array)$ScanScannersSetAside,\n",
+  "new": "    'SetAside' => (array)$ScanScannersSetAside,\n"
+ },
+ {
+  "what": "the summary does not count what was judged by fewer scanners",
+  "file": "protectCore.php",
+  "old": "    'Judged by fewer scanners' => (string)$ScanTally['Partial'],\n",
+  "new": ""
+ },
+ {
+  "what": "--app-scan-status does not count what was judged by fewer scanners",
+  "file": "protectCore.php",
+  "old": "      'Judged by fewer scanners' => (string)(int)($stateTally['Partial'] ?? 0),\n",
+  "new": ""
+ },
+ {
+  "what": "a scan does not say where it ends that fewer scanners judged some files",
+  "file": "protectCore.php",
+  "old": "    if ((int)$ScanTally['Partial'] > 0) $fewerSentence = ' Fewer scanners than were asked for judged '.$ScanTally['Partial'].' of them.';\n",
+  "new": ""
+ },
+ {
+  "what": "the exit status of a scan is not decided from what it counted",
+  "file": "protectCore.php",
+  "old": "    $CommandStatus = scanExitStatus($ScanTally, $walkCompleted);\n",
+  "new": "    $CommandStatus = scanExitStatus($ScanTally, TRUE);\n"
+ },
+ {
+  "what": "a scan that was asked to stop still hands a scanner the file",
+  "file": "protectCore.php",
+  "old": "      if ($unfinishedCount >= (int)$ScanScannerHealth[$scannerKey]['ProbeAfter'] && !scanShouldStop()) {\n",
+  "new": "      if ($unfinishedCount >= (int)$ScanScannerHealth[$scannerKey]['ProbeAfter']) {\n"
+ },
+ {
+  "what": "a scanner is set aside for a signal that ended it",
+  "file": "protectCore.php",
+  "old": "        $scanIsStopping = scanShouldStop();\n",
+  "new": "        $scanIsStopping = FALSE;\n"
+ },
+ {
+  "what": "the file a scanner is handed can be read by anybody",
+  "file": "protectCore.php",
+  "old": "'This file was made by HRProtect to learn whether a scanner is working. It holds nothing else.'.PHP_EOL, 0600);\n",
+  "new": "'This file was made by HRProtect to learn whether a scanner is working. It holds nothing else.'.PHP_EOL, 0644);\n"
+ },
+ {
+  "what": "the folder of the file a scanner is handed can be opened by anybody",
+  "file": "protectCore.php",
+  "old": "  if ((string)$ScanStageDir !== '' && @mkdir($probeFolder, 0700)) {\n",
+  "new": "  if ((string)$ScanStageDir !== '' && @mkdir($probeFolder, 0755)) {\n"
+ },
+ {
+  "what": "--probe is taken for a value, & is not read as a flag",
+  "file": "protectCore.php",
+  "old": "  $commandFlags = array('-y', '--yes', '--detach', '--probe');",
+  "new": "  $commandFlags = array('-y', '--yes', '--detach');"
+ },
+ {
+  "what": "--app-coverage is no command of HRProtect's",
+  "file": "protectCore.php",
+  "old": "  $knownCommands = array('app-scan', 'app-scan-status', 'app-scan-stop', 'app-scan-scheduled', 'app-quarantine', 'app-restore', 'app-purge', 'app-events', 'app-event', 'app-coverage', 'app-coverage-scheduled');",
+  "new": "  $knownCommands = array('app-scan', 'app-scan-status', 'app-scan-stop', 'app-scan-scheduled', 'app-quarantine', 'app-restore', 'app-purge', 'app-events', 'app-event', 'app-coverage-scheduled');"
+ },
+ {
+  "what": "a scan refused the lock is told only that another scan is running",
+  "file": "protectCore.php",
+  "old": "    $PrepareNotice = 'Another scan is running, or  --app-coverage --probe  is, & one of them runs at a time.'; }",
+  "new": "    $PrepareNotice = 'Another scan is running, & one scan runs at a time.'; }"
+ },
+ {
+  "what": "the log of a scan refused the lock says only that another scan is running",
+  "file": "protectCore.php",
+  "old": " was refused, because another scan is running, or  --app-coverage --probe  is.');",
+  "new": " was refused, because another scan is running.');"
+ },
+ {
+  "what": "--probe hands the scanners a file, & removes what is staged, though the lock of a scan is held",
+  "file": "protectCore.php",
+  "old": "  if ($scanMayStart !== TRUE) $ProbeNotes[] = 'No scanner was handed a file to judge. '.$prepareNotice;\n  else {",
+  "new": "  if (FALSE) $ProbeNotes[] = 'No scanner was handed a file to judge. '.$prepareNotice;\n  else {"
+ },
+ {
+  "what": "--probe leaves what the scanners were handed in the scan folder",
+  "file": "protectCore.php",
+  "old": "    foreach (array($ScanStageDir, $ScanScratchDir) as $workFolder) {\n      list ($treeWasRemoved, $removalNotice) = removeTreeWithoutFollowing($workFolder);\n      if (!$treeWasRemoved) warningEntry('What a scanner was handed or wrote in '",
+  "new": "    foreach (array() as $workFolder) {\n      list ($treeWasRemoved, $removalNotice) = removeTreeWithoutFollowing($workFolder);\n      if (!$treeWasRemoved) warningEntry('What a scanner was handed or wrote in '"
+ },
+ {
+  "what": "--probe keeps the lock of a scan after it has asked the scanners",
+  "file": "protectCore.php",
+  "old": "  if (is_resource($lockHandle)) {\n    @flock($lockHandle, LOCK_UN);\n    @fclose($lockHandle); }\n  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.\n  // / $ProbedRows & $ProbeNotes are not purged, because they are return values.",
+  "new": "  if (FALSE) {\n    @flock($lockHandle, LOCK_UN);\n    @fclose($lockHandle); }\n  $GLOBALS['KeptLockHandle'] = $lockHandle;\n  // / Manually clean up sensitive memory. Helps to keep track of variable assignments.\n  // / $ProbedRows & $ProbeNotes are not purged, because they are return values."
+ },
+ {
+  "what": "a scan has each part tried to learn what is watching",
+  "file": "protectCore.php",
+  "old": "    // / It is the first note of the scan, which resetScanRecord() began with none, so the limit on notes is not asked about here.\n    list ($coverageWasGathered, $coverageIsWhole, $coverageRows, $coverageNotes) = gatherCoverage(FALSE);",
+  "new": "    // / It is the first note of the scan, which resetScanRecord() began with none, so the limit on notes is not asked about here.\n    list ($coverageWasGathered, $coverageIsWhole, $coverageRows, $coverageNotes) = gatherCoverage(TRUE);"
+ },
+ {
+  "what": "the report of a scan holds nothing of what was watching",
+  "file": "protectCore.php",
+  "old": "    'Coverage' => (array)$ScanCoverage,\n",
+  "new": ""
+ },
+ {
+  "what": "a scan that began with coverage not whole says nothing of it",
+  "file": "protectCore.php",
+  "old": "    else if ($coverageIsWhole !== TRUE) $ScanNotes[] = implode(",
+  "new": "    else if (FALSE) $ScanNotes[] = implode("
+ },
+ {
+  "what": "a scan that could not list the parts says nothing of it",
+  "file": "protectCore.php",
+  "old": "    if ($coverageWasGathered !== TRUE) warningEntry('The scan '.$ScanIdentifier.' could not say what was watching",
+  "new": "    if (FALSE) warningEntry('The scan '.$ScanIdentifier.' could not say what was watching"
+ },
+ {
+  "what": "a pipeline the Engine did not keep is always called not installed",
+  "file": "protectCore.php",
+  "old": "  if ($reportedVersion === 'not installed') {\n    $PipelineState = 'detached';",
+  "new": "  if (TRUE) {\n    $PipelineState = 'detached';"
+ },
+ {
+  "what": "--app-scan-scheduled is no command of HRProtect's",
+  "file": "protectCore.php",
+  "old": "  $knownCommands = array('app-scan', 'app-scan-status', 'app-scan-stop', 'app-scan-scheduled', 'app-quarantine', 'app-restore', 'app-purge', 'app-events', 'app-event', 'app-coverage', 'app-coverage-scheduled');",
+  "new": "  $knownCommands = array('app-scan', 'app-scan-status', 'app-scan-stop', 'app-quarantine', 'app-restore', 'app-purge', 'app-events', 'app-event', 'app-coverage', 'app-coverage-scheduled');"
+ },
+ {
+  "what": "a run on the schedule is not handed what was typed after it",
+  "file": "protectCore.php",
+  "old": "  else if ($commandName === 'app-scan-scheduled') $CommandStatus = runScheduledScanCommand($commandTarget);",
+  "new": "  else if ($commandName === 'app-scan-scheduled') $CommandStatus = runScheduledScanCommand('');"
+ },
+ {
+  "what": "--app-coverage-scheduled is no command of HRProtect's",
+  "file": "protectCore.php",
+  "old": "  $knownCommands = array('app-scan', 'app-scan-status', 'app-scan-stop', 'app-scan-scheduled', 'app-quarantine', 'app-restore', 'app-purge', 'app-events', 'app-event', 'app-coverage', 'app-coverage-scheduled');",
+  "new": "  $knownCommands = array('app-scan', 'app-scan-status', 'app-scan-stop', 'app-scan-scheduled', 'app-quarantine', 'app-restore', 'app-purge', 'app-events', 'app-event', 'app-coverage');"
+ },
+ {
+  "what": "a check on a schedule is not handed what was typed after it",
+  "file": "protectCore.php",
+  "old": "  else if ($commandName === 'app-coverage-scheduled') $CommandStatus = runScheduledCoverageCommand($commandTarget, $probeWasAsked);",
+  "new": "  else if ($commandName === 'app-coverage-scheduled') $CommandStatus = runScheduledCoverageCommand('', $probeWasAsked);"
+ },
+ {
+  "what": "a check on a schedule is not told that --probe was typed",
+  "file": "protectCore.php",
+  "old": "  else if ($commandName === 'app-coverage-scheduled') $CommandStatus = runScheduledCoverageCommand($commandTarget, $probeWasAsked);",
+  "new": "  else if ($commandName === 'app-coverage-scheduled') $CommandStatus = runScheduledCoverageCommand($commandTarget, FALSE);"
+ },
+ {
+  "what": "a check on a schedule has each scanner handed a file",
+  "file": "protectCore.php",
+  "old": "    list ($coverageWasGathered, $coverageIsWhole, $coverageRows, $coverageNotes) = gatherCoverage(FALSE);\n    $notesText = printableText(implode(' ', array_map('strval', (array)$coverageNotes)), TRUE);",
+  "new": "    list ($coverageWasGathered, $coverageIsWhole, $coverageRows, $coverageNotes) = gatherCoverage(TRUE);\n    $notesText = printableText(implode(' ', array_map('strval', (array)$coverageNotes)), TRUE);"
+ }
+]

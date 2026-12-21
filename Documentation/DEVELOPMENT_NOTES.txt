@@ -104,6 +104,15 @@ The listener's state lives in that account's folder & reading it refuses root. -
 root hands the question to that account & relays its answer, which is the truth about a
 listener that account runs. -v run as root reports the listener as NOT ASKED for that reason.
 
+BISECT.SH IS CANON. v5.1.3.
+ABOUT_NETWORK_ISOLATION.txt cited Documentation/Build/bisect.sh, & only HRConvert2 carried it. Canon
+takes it as HRConvert2 has it, byte for byte, so every product can carry one copy. It keeps its own
+stamp, v4.0.0. Its content did not change, & the version rule leaves a published stamp to the Owner.
+It is a probe, not a gate. It gives no verdict, & exits 0 whatever its stages show. It is written for
+LibreOffice, its stages are not in order of width, & its base is its own copy, not sandboxCommand()'s.
+The document now says what it does, rather than that it removes one permission at a time. Making it
+follow sandboxCommand() & run any tool is a work order of its own. Purple_Team NCR-0009.
+
 WORK STOPS BEFORE THE KERNEL RUNS OUT OF USER NAMESPACES. v4.0.6.
 Every sandbox is a user namespace, & the kernel refuses a new one once the web server account
 holds user.max_user_namespaces of them. A conversion started then fails inside its sandbox, where
@@ -665,6 +674,17 @@ manifest does not hold was dropped, & the approval in it. A tree that carries pi
 accept holds such records, as the kit's Starter does, & HRCloud3 lost 27 records' sections that way.
 Such a record is left as it is now, & so is a README that declares such a name, & --refresh &
 --readme each say which & why. A record is refreshed where the manifest declares everything it names.
+
+A RENEWAL IS ONE ANSWER PER DEPENDENCY. v5.1.4.
+Each renewal of Purple_Team WO-0003 is written once & put into every record that names the
+dependency, rendered by hrconvert2-approvals.py's own render_dependency() from the facts the section
+already holds, so a refresh in any product keeps it byte for byte & leaves the facts alone. A
+product takes a renewal by its sections, never by replacing its records whole, because HRConvert2's
+Model record is ahead of canon's & a whole record from canon would undo it. A dependency the
+products are retiring is approved to the end of its year & not renewed past it, as PyMeshLab is. A
+condition written before these renewals that says not to approve a dependency again binds the
+renewal after them, so Genisoimage, Syslinux Utils & the p7zip-full package have their final
+approval here, & each is replaced before 01/01/2028. Purple_Team MN-0003.
 
 THE ENGINE NEEDS PHP 8.1. v5.1.0.
 PHP has fsync() from 8.1, & the Encryption, Storage & Authentication Cores hand a key, a record & what
@@ -3023,6 +3043,32 @@ renames it into place, which keeps that time, so a file extracted from an archiv
 was removed by the next sweep of a user who keeps files for an hour. A placed file is given the time
 it was placed, as an upload is. Reading the time a file's place changed instead was ruled out,
 because no test can set that time to the past & a deletion nobody can test is not one to ship.
+
+DISABLING AN ACCOUNT ENDS ITS SIGN INS. v5.1.1.
+-h said --account --disable ends every sign in the account had, & it only paused them. Disabled
+stopped each request, & enabling the account again revived every key held before. HRCloud3 found it.
+Disable & enable now move the account's Generation on, as a new password does, so a key held before
+either is ended for good, & an account an older Engine disabled revives nothing when it is enabled.
+
+THE LIMIT ON ATTEMPTS COUNTS AN ATTEMPT BEFORE IT JUDGES IT. v5.1.5.
+claimAttempt() counts an attempt under its record's lock before it is judged, & refuses it once the
+limit is reached. withdrawAttempt() takes back that one claim where the attempt did not fail. The
+ten functions that judge a password or a code claim first. attemptIsAllowed() &
+recordFailedAttempt() are kept: registerAccount() still reads the first, so too-many is said before
+anything else, & unlockAccountKeys() counts a recovery key that unlocks nothing with the second. An
+attempt whose record cannot be opened or written is refused, answered too-many & warned of, by the
+Owner's decision. Taken from HRConvert2 v4.4.7. Purple_Team SOP-002: the account of what it fixes is
+the Owner's, kept privately until he sets a date.
+
+A TRADE ASKED AGAIN, & A PASS FOR AN UPLOAD. v5.1.5.
+Both are HRConvert2 v4.4.7's, taken as its reconciliation file says, with one change in canon.
+exchangeSignInKey() takes the trade's number as an optional second argument. One left out is a trade
+with none, answered as before, so HRCloud3's suites & any caller written for one argument keep
+working, where HRConvert2 made it required. A page gains nothing until its interface makes & keeps a
+number & asks for a pass, as HRC2-SignIn.js does. An application that seals an upload at the user
+level, as HRCloud3 does, has no keys for one signed in by its pass, because signedInUserKeys() opens
+them with the key. HRConvert2's reconciliation file gives the shape of a fix. Until it is built,
+such an application asks for no pass.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -3109,8 +3155,16 @@ Engine from the cache. That core read the Engine's version from the file on disk
 has no opcode cache, reported nothing wrong. --touch gives every file the time it is unpacked.
 
 EDGE IS NOT A RELEASE.
--u=edge installs the master branch as it stands. It carries whatever version master holds,
+-u=edge installs the default branch as it stands. It carries whatever version that branch holds,
 which may match no release at all.
+
+EDGE FOLLOWS THE DEFAULT BRANCH. v5.1.2.
+-u=edge fetched archive/refs/heads/master, a name that came with the Engine from HRConvert2, so it
+could not update HRProtect, whose only branch is main. It fetches archive/HEAD now, which GitHub
+serves from the default branch whatever its name, so no setting is needed & a renamed branch never
+breaks an update. An update branch in the contract was the alternative. It is more explicit, but it
+is one more value every application must get right. The updater takes the one folder a tarball holds
+whatever its name, so nothing else changed. NCR-0004 & WO-0002.
 
 AUTOMATIC UPDATES ARE OFF UNTIL AN ADMINISTRATOR TURNS THEM ON. v4.2.3.
 An update replaces the code a server runs with what a release holds, so it is the administrator's
@@ -3627,8 +3681,8 @@ The same rule refuses the tree of v0.0.8 over an installation of v0.0.9, which h
 & an earlier release cannot name what a later one added. -fp exits 1 & changes nothing. Application is
 moved out of the data location, & -fp from the tree of v0.0.8 then installs. Nothing is deleted, & v0.0.8
 reads the events, the quarantine & the record of a check that v0.0.9 left. v0.0.8 over v0.0.7 needed
-none of this, because the two hold the same code files. tests/upgrade_to_v009.sh, kept with HRProtect's
-tests, holds the refusal & the way back, from v0.0.7 & from v0.0.8.
+none of this, because the two hold the same code files. The upgrade test of v0.0.9 held the refusal & the
+way back, from v0.0.7 & from v0.0.8. v1.0.0 replaced it, & --The Engine's v5.1.5 & The Quality System-- says why.
 
 A PIPELINE IS ACCEPTED AT THE LIBRARY'S STAMP.
 A pipeline carries no lineage mark, because it is adopted whole from the library or not at all. The
@@ -3690,4 +3744,84 @@ every block that names a pipeline to the tree. An application that carries three
 library was told that the warnings of every other pipeline were stale, & that twenty six names the
 documents cite did not exist. HRProtect changed both tools so that neither is so, for any application,
 & wrote a suite for the second. ENGINE_RECONCILIATION_HRPROTECT.txt records them as Changes 13, 14 & 15.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+--The Engine's v5.1.5 & The Quality System--
+
+v1.0.0 CHANGES NO COMMAND.
+It brings HRProtect to the Engine's v5.1.5 & to the quality system HonestRepair works by, which is kept
+in the Purple_Team repository. Nothing a scan, the quarantine, the events or coverage does changed. The
+number is the Owner's. It marks the release from which each one is built, tested & inspected by that
+system's procedures.
+
+THE ENGINE IS TAKEN WHOLE, BY A SCRIPT THAT PROVES ITS OWN RULE FIRST.
+The files HRProtect keeps as the Engine's differ from canon's by the lineage mark alone: on the stamp, on
+the version a file declares & on each pin it holds. sync_engine.py writes those marks. Before it writes a
+file it applies the same rule to the release of the Engine the tree already carries, & holds what that
+gives to the tree, byte for byte. Where the two differ it leaves the file alone & names it. A rule that
+gives back the tree it started from can be trusted with the next release. The rule as it was first
+written marked every line of a stamp's shape, comments among them, & that proof is what caught it.
+
+A PIN THAT LOST ITS MARK FAILS THE CHECK.
+check_adoption.py compared a file with canon's after taking every mark off both. A pin without its r
+compared equal, & the Engine would have refused the file at the next command. The check puts every mark
+onto canon's text now & holds the file to that, so one mark missing is a finding.
+
+A SETTING THE APPLICATION HAS NO USE FOR IS STILL REQUIRED.
+--Sign In Upload Pass Window-- is the Engine's, of its v5.1.5, & HRProtect signs nobody in. The kernel
+refuses a config.php that lacks a setting its template holds, whoever would have read it. So config.php
+carries it, in the template's words, $ConfigVersion moves, & an installation that keeps its config.php
+repairs it once. Leaving it out would have asked the Engine to know which settings an application reads.
+
+THE WAY BACK FROM v1.0.0 IS -fp.
+The Engine installs no tree that lacks code the installation holds, & it reads Resources & UI for that.
+Documentation is not compared. v1.0.0 added its tests to Documentation & no code to Resources, so the
+tree of v0.0.9 installs over v1.0.0 as any release does, & keeps v1.0.0 as the installation before it.
+
+THE TESTS ARE KEPT WHERE THE CODE THEY MEASURE IS KEPT.
+Through v0.0.9 HRProtect's suites, its runners & the scripts that adopt a release of the Engine were kept
+in an archive beside the release, so that a release held nothing an installation does not run. The
+workspace the releases were built in was lost once, & what was in no repository went with it. The suites
+of v0.0.9 survived as a copy kept elsewhere. They are in the tree now, at the commit of the code they
+test. The quality system asks the same: evidence from a tool that is not in the product's repository,
+declared & registered, does not count toward a release.
+
+EACH IS NAMED FOR HRPROTECT.
+The Engine holds a test_events-cli.php, a test_schedule-cli.php & a test_quarantine-cli.php, each a suite
+of the Engine's own code. HRProtect's suites of protectCore.php sit beside them as test_hrprotect_*, &
+its runners & tools as hrprotect-*. Neither can be taken for the other, & a later release of the Engine
+can add a suite of any name.
+
+EVERY TOOL IS SHOWN TO FAIL.
+The mutation runner proves the six unit suites, by changing protectCore.php by rule. It cannot prove a
+runner that installs the application, a checker that reads documents, or a check that reads config.php.
+hrprotect-plant.py plants a declared fault in a copy of the tree, runs the tool that should catch it by
+its own command, & holds it to failing with a line the declaration names. Two entries are controls,
+each a change no check reads, which its tool must still pass. A list of its own holds the planter to each
+thing it can say of an entry. Without those, a planter that called every fault caught would look the same
+as one that works.
+
+THE SUITES ARE RUN TEN TIMES BY ONE COMMAND.
+The quality system has the Engine exercised at least ten times for each version of a product.
+hrprotect-suites.sh runs every suite that can be run from HRProtect's root, the Engine's & HRProtect's,
+each by the command its own header gives, & counts what each says of itself. It adds no check of its own.
+A round that was run by hand is a round whose commands nobody can read back.
+
+A MUTANT IS GIVEN A LIMIT OF MEMORY AS WELL AS OF TIME.
+A change made by rule can make a loop that never ends & keeps what it reads. The two minutes a suite is
+given ended such a run, unless the machine ran out of memory first, which a machine of eight gigabytes
+did. Under the mutation runner each suite is run with 512M, & each passes with an eighth of that, so PHP
+ends such a run itself.
+
+AN UPGRADE TEST IS WRITTEN FOR TWO RELEASES.
+hrprotect-upgrade.sh begins at v0.0.9 & ends at v1.0.0. The test it replaced began at v0.0.7 or v0.0.8 &
+ended at v0.0.9, & held what was true between those: two paths retired, eight settings added, & a way
+back that -fp refused. None of that is true of the release it would now end at. A test that names its
+two releases says exactly what it holds. What the old one held is on record in README_HRPROTECT.txt.
+
+A CHECK HOLDS NO VERSION THAT WAS TYPED INTO IT.
+One check of the events suite compared $ConfigVersion with v0.0.9, as text. It passed until the stamp
+moved & failed the moment it did, for no fault of the tree's. It reads the version out of protectCore.php
+now, so a release that moves the stamp has nothing to type.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------

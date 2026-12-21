@@ -17,7 +17,7 @@ You are also told what it did **not** do. A file that could not be read is never
 It sends nothing anywhere.
 
 > [!IMPORTANT]
-> **This is v0.0.9, an early build, on the HRProprietary Engine v5.1.0.** It is a command line program that root runs. It has no web interface & does not watch a server while it runs. From v0.0.7 systemd can run a scan on a schedule, & from v0.0.8 a check of which parts are watching. Its tests run where systemd is not running, so the units of both have been written & read by them & never started. Read [`Documentation/ABOUT_SCANNING.txt`](Documentation/ABOUT_SCANNING.txt) before you rely on it.
+> **This is v1.0.0, on the HRProprietary Engine v5.1.5.** It is a command line program that root runs. It has no web interface & does not watch a server while it runs. From v0.0.7 systemd can run a scan on a schedule, & from v0.0.8 a check of which parts are watching. Its tests run where systemd is not running, so the units of both have been written & read by them & never started. Read [`Documentation/ABOUT_SCANNING.txt`](Documentation/ABOUT_SCANNING.txt) before you rely on it.
 
 ## See it work
 
@@ -63,7 +63,7 @@ Then ask it what is watching:
 ```
 $ sudo php protectCore.php --app-coverage
 
-What is watching, as HRProtect 0.0.9 stands on this server.
+What is watching, as HRProtect 1.0.0 stands on this server.
 
   This machine
     ScanCore        scanner   ready     5.0.1     It is the default scanner.
@@ -216,6 +216,10 @@ sudo mv /DATA/HRProtect/Application /DATA/HRProtect-Application-v0.0.9    # Out 
 cd /path/to/HRProtect-v0.0.8 && sudo php protectCore.php -fp           # Installs v0.0.8, with the config.php it carries.
 ```
 
+v1.0.0 takes the HRProprietary Engine v5.1.5. The Engine's half of config.php gains one setting, `--Sign In Upload Pass Window--`, so an installation that keeps its own config.php runs `--config --repair` & then `-fp`, as before. HRProtect signs nobody in, so the setting changes nothing here, & the Engine requires it all the same. v1.0.0 retires nothing, so `-fp` takes nothing away, & no command of HRProtect's changed. With the Engine's v5.1.5 `-u=edge` installs the default branch of the repository, whatever its name. Until then it asked for a branch named `master`, which HRProtect's repository does not have, so an installation set to `edge` could not update.
+
+Going back from v1.0.0 is `-fp` run from the tree of v0.0.9. Nothing refuses it, because v1.0.0 holds no code in `Resources` that v0.0.9 lacks. It installs v0.0.9 with the config.php it carries, & keeps the installation it replaced in `Last-Installed-Version`. v0.0.9 reads the events, the quarantine & the last check that v1.0.0 left.
+
 ## Built on the HRProprietary Engine
 
 <p align="center">
@@ -224,7 +228,7 @@ cd /path/to/HRProtect-v0.0.8 && sudo php protectCore.php -fp           # Install
 
 HRProtect is built on the [HRProprietary Engine](https://github.com/zelon88/HRProprietary), which it carries a copy of. The Engine brings the kernel, the sandbox, the installer, the command line, the pipelines that run each scanner & the quarantine, & the Core that keeps the event record. HRProtect brings the scan itself, what is done with what it finds, what is recorded & the coverage.
 
-From v0.0.9 that copy is the Engine as its maintainer distributes it, v5.1.0, & nothing an installation runs differs from it. The Engine took what HRProtect had added to it until then: twelve changes, the Event Core, the Quarantine pipeline & the tests of each.
+From v0.0.9 that copy is the Engine as its maintainer distributes it, & nothing an installation runs differs from it. v0.0.9 carried the Engine's v5.1.0, & v1.0.0 carries its v5.1.5. The Engine took what HRProtect had added to it until then: twelve changes, the Event Core, the Quarantine pipeline & the tests of each.
 
 `-fp` is the Engine's installer. It also publishes a loader under the web server's document root & writes an Apache & a PHP configuration, as it does for every application built on the Engine. HRProtect answers a browser with one sentence. [`Documentation/ENGINE_RECONCILIATION_HRPROTECT.txt`](Documentation/ENGINE_RECONCILIATION_HRPROTECT.txt) says more about that, & about everything this application changed in the Engine & why.
 

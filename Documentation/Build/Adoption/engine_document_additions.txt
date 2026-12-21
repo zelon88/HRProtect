@@ -1,0 +1,1069 @@
+#### FILE Documentation/ABOUT_COMMAND_LINE_ARGUMENTS.txt
+#### AFTER systemd service & a timer for each. Nothing enables a timer. ABOUT_ENGINE_CONTRACT.txt says how.
+
+HRProtect takes three flags, -y, --detach & --probe, each typed last. It declares --app-scan, --app-scan-status,
+--app-scan-stop, --app-scan-scheduled, --app-quarantine, --app-restore, --app-purge, --app-events, --app-event,
+--app-coverage & --app-coverage-scheduled. Each has a section of its own below.
+#### END
+
+#### FILE Documentation/ABOUT_COMMAND_LINE_ARGUMENTS.txt
+#### BELOW --About   --app----
+#### RULE
+--About   --app-scan----
+
+HRProtect's own. Scans a file or a folder, & does with each file that is not clean what
+config.php says to do.
+
+  sudo php protectCore.php --app-scan PATH [SCANNER] [--detach]
+  sudo php protectCore.php --app-scan=PATH [SCANNER] [--detach]
+
+PATH is a file or a folder. It is written from the filesystem root, or from where the command
+is typed. SCANNER is the name of one scanner, or all for every scanner that is installed. With
+none it is --Default Virus Scanner--.
+
+--detach runs the scan in the background, from HRProtect v0.0.2. The command returns once the
+scan has written down that it began, & names the scan & its log. --detach is typed last.
+
+PATH is sanitized by the kernel's sanitizePath(), which accepts a path whole or refuses it
+whole. A path holding a control character, a path PHP would open as a stream, such as phar://,
+& a path longer than PHP opens are refused. Nothing is scanned, & the command exits 2.
+A file whose own name holds a control character is scanned by naming the folder it is in.
+A folder that is really named phar: is scanned by writing ./ before it.
+
+The command exits 0 where everything was read & nothing was found, 1 where something infected
+or suspicious was found, 2 where it could not run as it was given, & 3 where nothing was found
+& not everything was read in full & judged by every scanner asked for.
+With --detach it exits 0 where the scan began & 2 where it did not. What the scan itself ended
+with is in its report, & --app-scan-status shows it.
+
+One scan runs at a time. A second is refused while the first runs, in the background or not.
+
+This argument requires root. ABOUT_SCANNING.txt says how a scan works.
+#### RULE
+
+#### RULE
+--About   --app-scan-status----
+
+HRProtect's own, from v0.0.2. Says whether a scan is running & how far it is, or how the last
+scan ended.
+
+  sudo php protectCore.php --app-scan-status
+
+It takes no value. It shows what was scanned & with which scanners, when the scan began & last
+wrote, how many files it has read & what it found, where its log & its report are, & the
+process of a scan that is running. From v0.0.4 it also shows how many files were judged by fewer
+scanners than were asked for, which is more than none where the scan set a scanner aside.
+
+A scan that was killed is said to have ended without finishing. Nothing is changed by asking.
+
+The command exits 0 where it could answer, & 2 where the Scans folder is not root's alone.
+
+This argument requires root, because what a scan has found names files on the server.
+#### RULE
+
+#### RULE
+--About   --app-scan-stop----
+
+HRProtect's own, from v0.0.2. Asks the scan that is running to stop.
+
+  sudo php protectCore.php --app-scan-stop [ID]
+
+ID is the identifier of a scan, which --app-scan-status shows. It is optional. Where one is
+given & a different scan is running, nothing is stopped & the command exits 2.
+
+The scan stops itself between two files or two runs of a scanner. It writes its report, leaves
+what it quarantined where it is, counts what it had not finished as not read in full & exits 3.
+Nothing is signalled, & a scanner that is running is not interrupted.
+
+The command waits for 30 seconds at most. It exits 0 once no scan is running, which it does at
+once where none was. It exits 1 where the scan is still inside a scanner, which it names by
+its process.
+
+-k stops the Engine's listener & the workers its managers track. A scan is neither, so this
+argument stops a scan & -k does not.
+
+This argument requires root.
+#### RULE
+
+#### RULE
+--About   --app-scan-scheduled----
+
+HRProtect's own, from its v0.0.7. Scans every path --Scheduled Scan Paths-- in config.php names,
+one after another, with the scanner --Default Virus Scanner-- names.
+
+  sudo php protectCore.php --app-scan-scheduled
+
+It takes no value, & one that is typed is refused. systemd runs it, from the timer
+--setup --install-service writes for it, & root types it to see what that timer will do.
+
+Each path is scanned as --app-scan scans it, with an identifier, a report & events of its own.
+A path that cannot be scanned is passed over with a warning. A scan that is stopped, by
+--app-scan-stop or by a signal to end, ends the run.
+
+The command exits as --app-scan does, said of the whole run. It exits 0 where every path was
+scanned & nothing was found, 1 where something infected or suspicious was found, 2 where nothing
+was scanned, & 3 where nothing was found & a path was not scanned or was not read in full.
+With no path set it scans nothing & exits 2.
+
+The timer is hrprotect-scan.timer. Nothing enables it but an administrator.
+
+  sudo php protectCore.php --setup --install-service
+  sudo systemctl enable --now hrprotect-scan.timer
+
+This argument requires root. ABOUT_SCANNING.txt says how a scan runs on a schedule.
+#### RULE
+
+#### RULE
+--About   --app-quarantine----
+
+HRProtect's own. Lists what is quarantined, or shows everything known about one quarantined file.
+
+  sudo php protectCore.php --app-quarantine
+  sudo php protectCore.php --app-quarantine ID
+
+ID is the identifier a scan printed when it quarantined the file. The list shows it again.
+
+The command exits 0 where it could answer & 2 where it could not.
+
+This argument requires root. ABOUT_QUARANTINE.txt says how the quarantine works.
+#### RULE
+
+#### RULE
+--About   --app-restore----
+
+HRProtect's own. Puts one quarantined file back, with the owner, the group & the mode it had.
+
+  sudo php protectCore.php --app-restore ID
+  sudo php protectCore.php --app-restore ID FOLDER
+
+With no FOLDER the file goes back into the folder it came from. With one it goes into FOLDER,
+under the name it had. FOLDER must exist, & is sanitized as the path of a scan is. A FOLDER
+that is refused is never taken to mean the folder the file came from.
+A name that already exists is never written over.
+
+The command exits 0 where the file is back, 1 where it is not, & 2 where it could not run as
+it was given. Putting a file back is logged as a warning.
+
+This argument requires root. ABOUT_QUARANTINE.txt says what can make a file go back differently.
+#### RULE
+
+#### RULE
+--About   --app-purge----
+
+HRProtect's own. Removes one quarantined file & its record for good.
+
+  sudo php protectCore.php --app-purge ID
+  sudo php protectCore.php --app-purge ID -y
+
+  A FILE THAT IS PURGED CANNOT BE PUT BACK.
+
+It names the file & asks first. -y answers in advance, for a script. It is typed after ID.
+
+The command exits 0 where the file is gone, 1 where it is not, & 2 where it could not run as
+it was given. Removing a file is logged as a warning.
+
+This argument requires root.
+#### RULE
+
+#### RULE
+--About   --app-events----
+
+HRProtect's own, from its v0.0.3. Lists what the event record holds, oldest first.
+
+  sudo php protectCore.php --app-events
+  sudo php protectCore.php --app-events DAYS
+  sudo php protectCore.php --app-events DAYS SEVERITY
+  sudo php protectCore.php --app-events SEVERITY
+
+DAYS is a whole number from 1 to 3660, & 1 where none is typed. A day is 24 hours. SEVERITY is
+info, low, medium, high or critical, & names the least severe event shown. It is info where
+none is typed. A severity typed where the days go is the severity.
+Each value is handed to sanitize(), & a value sanitize() changed is refused rather than used
+as something else. It takes the dash from -3, which would then be 3.
+
+Each line is the identifier of an event, its severity, its kind & its summary. An identifier
+begins with the day & the time the event was kept, in UTC. The newest 500 are shown, & a line
+says so where more matched. A day that could not be read & lines that are not events are said.
+
+The command exits 0 where everything asked for was read. It exits 2 where it was not, where
+what was typed was refused, & where the Event Core is switched off, not installed or refused.
+
+This argument requires root. ABOUT_EVENTS.txt describes the record.
+#### RULE
+
+#### RULE
+--About   --app-event----
+
+HRProtect's own, from its v0.0.3. Shows everything one event holds.
+
+  sudo php protectCore.php --app-event ID
+
+ID is the identifier --app-events prints. It is handed to sanitize(), & one sanitize() changed,
+or one that is not the identifier of an event, is refused.
+The event is printed as JSON spread over lines, so it can be handed to another program. Every
+character outside ASCII is written as an escape, so nothing in it acts on a terminal.
+
+The command exits 0 where the event was shown & 2 where it was not.
+
+This argument requires root.
+#### RULE
+
+#### RULE
+--About   --app-coverage----
+
+HRProtect's own, from its v0.0.5. Says which parts of HRProtect are watching & which are not.
+
+  sudo php protectCore.php --app-coverage [--probe]
+
+It takes no value, & one that is typed is refused. A part is a pipeline the contract accepts, the
+Event Core, from v0.0.7 the scan on a schedule, or from v0.0.8 the check of coverage on a schedule.
+Each is shown with its kind, where it stands, its version & a note, under which of the four
+things HRProtect protects or serves it works for.
+A part is ready, off, detached, refused or unable. Nothing is run to learn which.
+
+--probe also tries each part. Every scanner that could be run is handed a file of HRProtect's
+own, under the lock that keeps two scans apart, & every other pipeline has its code loaded.
+One that cannot judge the file, or cannot be loaded, is unable. --probe is typed last.
+
+The command exits 0 where every part that is switched on is ready & one scanner at least is,
+1 where a part is detached, refused or unable, no scanner is ready or the scan folder could not
+be used, & 2 where the parts were not listed. With --probe it exits 3 where nothing was found
+wanting & no scanner was handed a file, because the scan folder was in use.
+
+This argument requires root. ABOUT_COVERAGE.txt says how each part is learned.
+#### RULE
+
+#### RULE
+--About   --app-coverage-scheduled----
+
+HRProtect's own, from its v0.0.8. Looks at every part as --app-coverage does, & says which has
+stopped watching since the last check looked.
+
+  sudo php protectCore.php --app-coverage-scheduled
+
+It takes no value & no flag, & --probe is refused with it. It hands no scanner a file, so it takes
+no lock & never keeps a scan from starting.
+systemd runs it from the timer --setup --install-service writes for it, & root types it to see
+what that timer will do. --Scheduled Coverage Calendar-- in config.php says when, & is hourly as shipped.
+The timer is hrprotect-coverage.timer. Nothing enables it but an administrator.
+
+  sudo php protectCore.php --setup --install-service
+  sudo systemctl enable --now hrprotect-coverage.timer
+
+What it sees is compared with what the last check wrote down. A part that was ready & is not is a
+warning & an event, coverage.lost. One that was not ready & is now is a warning & an event,
+coverage.gained. A check with no earlier one to compare with says so, as coverage.baseline.
+
+The command exits 0 where coverage is whole, 1 where it is not, & 2 where the parts were not
+listed or something was typed after it. It never exits 3. Its unit calls only 0 a success, so
+coverage that is not whole leaves the unit failed.
+
+This argument requires root. ABOUT_COVERAGE.txt says what a check does & what it does not.
+#### RULE
+#### END
+
+#### FILE Documentation/ABOUT_ENGINE_CONTRACT.txt
+#### AFTER TRUE & the application sets $LogWorkerIdentifier before the logging environment is verified.
+HRProtect starts a scan in the background this way, & names the worker for the scan.
+#### END
+
+#### FILE Documentation/ABOUT_ENGINE_CONTRACT.txt
+#### AFTER A scan takes the host reach, because a scan that could not see a folder would call it clean.
+HRProtect puts --app-scan-scheduled on a schedule this way, with the host reach. From its v0.0.8 it puts
+--app-coverage-scheduled on one as well, with the confined reach, because that command looks at HRProtect's own parts
+& at nothing else on the server.
+#### END
+
+#### FILE Documentation/ABOUT_MANAGERS.txt
+#### AFTER application's to watch & to stop.
+HRProtect's scan in the background is one. --app-scan-status says how far it is & --app-scan-stop stops it.
+#### END
+
+#### FILE Documentation/ABOUT_MANAGED_LOCATIONS.txt
+#### AFTER                                      name in it before refusing it.
+
+HRProtect names two, from its v0.0.9, when it took the Engine's Event Core & the library's ScanCore pipeline.
+
+  Resources/Cores/eventCore.php      The Event Core was HRProtect's own here until then. The file is named & its folder
+                                     is not, because Resources/Cores is where a core of an application's own goes.
+  Resources/ScanCore                 ScanCore was here until then. It is in the ScanCore pipeline's folder now.
+
+So a release of HRProtect unpacked over an earlier one installs, & the installation holds neither.
+#### END
+
+#### FILE Documentation/ABOUT_LOGGING.txt
+#### AFTER in the data location, & pruneRootLogs() removes it with the rest of root's once it is thirty days old.
+
+HRPROTECT DISPATCHES ONE, FROM ITS v0.0.2. A scan in the background is a PHP worker, which the
+Engine's startApplicationWorker() starts. HRProtect's contract sets $EnginePerWorkerLogFiles TRUE, &
+protectCore.php sets $LogWorkerIdentifier to the identifier of the scan before verifyLogs() runs, for
+that worker & for no other command.
+  HRProtect_Worker-<identifier>_0_<date>.txt   One scan in the background.
+Every other command of HRProtect's logs to its Cli file, as it did.
+#### END
+
+#### FILE Documentation/ABOUT_EVENTS.txt
+#### AT END
+#### RULE
+--About The Events HRProtect Keeps--
+
+HRPROTECT KEEPS THESE, THROUGH noteEvent() & THROUGH NOTHING ELSE.
+
+Each is of category 1, & from its v0.0.3, unless it says otherwise.
+
+  Kind                    Source        Severity
+  scan.started            scan          info.
+  scan.finished           scan          info where the scan exits 0, low where it exits 1 & medium where it exits 3.
+  scan.failed             scan          medium. Not kept where the scan was refused because another was running.
+  file.infected           scan          high. critical where the file should have been quarantined & could not be.
+  file.suspicious         scan          medium. high where the file should have been quarantined & could not be.
+  scanner.setaside        scan          From v0.0.4. medium where another scanner is left to the scan, & high where none is.
+  quarantine.restored     quarantine    medium. A file somebody chose to put back is something to look at.
+  quarantine.purged       quarantine    low.
+  schedule.finished       schedule      From v0.0.7. info where the run exits 0, low where it exits 1 & medium where it exits 2 or 3.
+  coverage.lost           coverage      From v0.0.8. high where the part is now detached, refused or unable, & medium where it is off
+                                        or is no longer listed. Of the category the part works for.
+  coverage.gained         coverage      From v0.0.8. info. Of the category the part works for.
+  coverage.baseline       coverage      From v0.0.8. info where coverage is whole, & medium where it is not. Of category 4.
+
+A file config.php says to report & leave where it is has the severity of its verdict. It was left on purpose.
+A file that could not be judged is not an event. It is counted in the report of its scan, which says which files they were.
+A scan in the background that could not be started is a scan.failed, as one in the foreground is.
+A scanner a scan set aside because it is not working is a scanner.setaside. ABOUT_SCANNING.txt says when a scan does that.
+A run of --app-scan-scheduled is a schedule.finished, once, as it ends, whether a timer ran it or somebody typed it.
+Each path it scanned kept the events of a scan as well, so a run of two paths that found nothing is five events.
+A run that scanned nothing is still one, of medium severity, because a schedule that scans nothing is something to look at.
+A part of HRProtect that was ready at one check of coverage on a schedule & is not at the next is a coverage.lost, once, by the check that found it.
+One that was not ready & is now is a coverage.gained. A part that moves between two states neither of which is ready is no event.
+A check with no earlier one to compare with is a coverage.baseline. Only --app-coverage-scheduled keeps these three. --app-coverage keeps none.
+A part works for one of the four things, & its event is of that category: 1 for a scanner, the quarantine & the scan on a schedule,
+& 4 for the Event Core & the check on a schedule. A part HRProtect has not placed has its events kept under 4. ABOUT_COVERAGE.txt describes the check.
+
+What each holds.
+
+  scan.started            Subject  Path, PathEncoded & ScanId.
+                          Detail   Scanners, the scanners it runs, & Detached, whether it runs in the background.
+  scan.finished           Subject  Path, PathEncoded & ScanId.
+                          Detail   Status, the exit status. Tally, what the scan counted. StopReason, why it stopped early, or empty text.
+                                   Report, where its report was written, or empty text.
+  scan.failed             Subject  Path & PathEncoded.
+                          Detail   Notice, the reason, & Detached.
+  file.infected           Subject  Path, PathEncoded, ScanId & QuarantineId, which is empty text where the file was not quarantined.
+  file.suspicious         Detail   Outcome, which is quarantined, left or reported. Scanners, the verdict of each scanner that did not call it clean.
+                                   Lines, the first eight lines those scanners printed about it, & LineCount, how many there were.
+                                   Notice, why it was not quarantined, or empty text.
+  scanner.setaside        Subject  Scanner, the name of the scanner, & ScanId.
+                          Detail   Unfinished, how many files in a row it had left unfinished. ProbeVerdict, what it said of the file
+                                   of HRProtect's own, or empty text where it said nothing. ScannersLeft, the scanners the scan went on with.
+  quarantine.restored     Subject  Path & PathEncoded, where the file was put back, & QuarantineId.
+                          Detail   Notice, what the administrator was told about how it went back, or empty text.
+  quarantine.purged       Subject  QuarantineId, & Path & PathEncoded, where the file came from, where its record could be read.
+                          Detail   Nothing.
+  schedule.finished       Subject  Nothing. The events of each scan name what was scanned.
+                          Detail   ExitStatus, the status the run ended with. PathsAsked, how many entries --Scheduled Scan Paths-- holds,
+                                   & PathsScanned, how many of them were scanned. PathsWithFindings, how many held something that was not clean,
+                                   & PathsNotReadInFull, how many were not read in full. Stopped, whether a scan of it was stopped, which ends the run.
+  coverage.lost           Subject  Part, the name of the part, as --app-coverage prints it.
+  coverage.gained         Detail   From, the state the part stood in at the last check, & To, the state it stands in now. To is unlisted
+                                   for a part that is no longer a part at all. Note, why it stands where it does now, as its row says,
+                                   or empty text. LastCheckedAt, when the last check looked, as a whole number of seconds since 1970.
+  coverage.baseline       Subject  Nothing.
+                          Detail   Whole, whether coverage is whole. Parts, every part, each as its Part & its State.
+                                   Notice, why no record of an earlier check was read.
+
+An event holds eight lines of what the scanners printed so that its Detail always fits one line of the record. The report of the scan holds every line.
+
+HRPROTECT OFFERS TWO COMMANDS THAT READ THE RECORD, FROM ITS v0.0.3.
+
+  sudo php protectCore.php --app-events                  The events of the last day.
+  sudo php protectCore.php --app-events 7                The events of the last seven days.
+  sudo php protectCore.php --app-events 7 high           Those of them that are high or critical.
+  sudo php protectCore.php --app-events high             The high & critical events of the last day.
+  sudo php protectCore.php --app-event ID                One event, whole, as JSON.
+
+Days are a whole number from 1 to 3660. A severity is info, low, medium, high or critical, & names the least severe event shown.
+A day is 24 hours, so the last day is the 24 hours before the command.
+The newest 500 are shown, oldest first, & a line says so where more matched.
+An identifier begins with the day & the time its event was kept, in UTC, so no other time is printed.
+No two events are given one identifier. Where a record nonetheless holds two lines with one, --app-event shows the later of them.
+What was typed is handed to sanitize() first, & a value sanitize() changed is refused rather than used as something else.
+
+Exit status 0 means everything asked for was read. Exit status 2 means it was not, or that what was typed was refused.
+Where one day could not be read, the events of the others are still shown, a line names the day, & the status is 2.
+
+Both commands are root's alone, as every command of HRProtect's is. Each asks loadEventCore() first, & reads nothing where it does not answer ready.
+Where the record is switched off, the Event Core is not installed or it is refused, each says so & exits 2.
+
+A SCAN NEVER STOPS BECAUSE AN EVENT COULD NOT BE WRITTEN.
+
+In every state of the Event Core but ready a scan runs, finds, quarantines & reports exactly as it would have.
+The exit status of a scan says what the scan found. It does not change because the record could not be kept.
+A scan never enters the Events folder, as it never enters the quarantine. An event holds names somebody else chose,
+& a scanner that knew one of those names would otherwise have the scan quarantine the record itself.
+
+protectCore.php holds what is HRProtect's of the record.
+
+  eventPathFields()              Names a file as Path & PathEncoded.
+  noteScanFailure()              Keeps the event of a scan that could not start.
+  runEventsCommand()             Runs --app-events.
+  runEventCommand()              Runs --app-event.
+
+The record does not hold its own stopping. An Event Core that is switched off or cannot write keeps no event of that.
+From v0.0.8 the event of its return, coverage.gained, says what state it had been in, where a check of coverage on a schedule is enabled.
+
+THE EVENT CORE WAS HRPROTECT'S OWN UNTIL ITS v0.0.9.
+
+It was Resources/Cores/eventCore.php, pinned & loaded by protectCore.php, with a guard of its own, HRProtect-50005, & --Record Events--
+was in HRProtect's half of config.php. From v0.0.9 the core, its four functions in engine.php & the setting are the Engine's.
+The record is kept where it was, in Events in the data location, & a line is written as it was, so every event an earlier
+release kept is read by this one. -fp takes the old file out of an installation that still holds it.
+#### RULE
+#### END
+
+#### FILE Documentation/DEVELOPMENT_NOTES.txt
+#### AT END
+#### RULE
+--Scanning--
+
+ROOT READS EVERY FILE & A SCANNER IS HANDED A COPY.
+A scanner runs in the sandbox, where it is root only inside a namespace of its own. It was measured
+there. It cannot open a file another account keeps to itself, though root outside the sandbox can.
+Shown such a file where it lives a scanner skips it, & a skipped file would have been called clean.
+sandboxCommand() shows a command the folder its input is in, so a scanner handed /home would have
+been shown the filesystem root. A scanner prints the name of what it scans, & the name of a file is
+its owner's to write. So root copies each file into a folder of the scan's own, under a name the
+application chose, & a scanner is handed that. Every file is read twice & written once for it.
+
+A VERDICT IS READ FOR THE PATH THAT WAS HANDED OVER, & NEVER FROM WHAT A SCANNER PRINTS.
+A scanner handed a folder says the folder is infected, & prints which file it meant. Reading that
+line trusts a name a file's owner wrote & a layout a scanner's maker may change. A set that is not
+clean is halved & judged again, by the scanners that did not call it clean, until one file is
+handed over alone. Finding one file in five hundred costs about eighteen runs. A clean batch costs
+one run of each scanner.
+
+A FOLDER IS WALKED BY ENTERING IT, & NOTHING IS REACHED BY ITS WHOLE PATH.
+Root walks folders other accounts own, & an account that owns a folder can swap anything in it for
+a link between two things root does. Each folder is entered with enterFolderWithoutFollowing(), &
+everything in it is reached by its own name. PHP opens a file by its whole path, so the open handle
+is compared with what lstat showed before a byte is read. See --Kernel--.
+
+THE EXIT STATUS OF A SCAN IS WRITTEN FOR A SCRIPT.
+0 is everything read & nothing found, 1 a threat found, 2 a command that could not run, & 3 nothing
+found with something unread. A scan that could not read everything never exits 0, because a script
+takes 0 for clean. A threat outranks an unread file. From v0.0.4 a scan that set a scanner aside
+never exits 0 either, because a script takes 0 to mean every scanner it asked for looked.
+
+A SCANNER THAT FINISHES NOTHING IS ASKED ONE QUESTION, & IS SET ASIDE ON ITS ANSWER ALONE.
+From v0.0.4. A scanner with no signature database answers every set & every file & finishes none.
+Halving then ran it on every set, every half & every file, which was fifty-nine runs for thirty
+files. A file left unfinished says something of the file, so a scan counts single files in a row,
+& after three hands the scanner a file of its own making. Only what the scanner makes of that file
+sets it aside. Nothing an account wrote can, or whoever owns a tree could switch a scanner off by
+what they put in it. A scanner that judges the file is asked again after twice as many, so a tree
+nothing can finish costs few runs. What is called clean afterwards is counted apart & never as
+clean. A scan that is being stopped asks nothing & believes no answer, because Ctrl+C ends a
+scanner as well as the scan. A scanner that finishes every file & knows nothing is not found this
+way. See ABOUT_SCANNING.txt.
+
+A FILESYSTEM THE KERNEL FILLS IS REFUSED BY ITS KIND & NOT BY ITS NAME.
+Reading a file in proc or sysfs asks the kernel a question, & some never finish answering. The kind
+is read from the kernel's list of mounts, so it is known wherever it is mounted. The shared memory
+folder below /dev is a tmpfs, & is still scanned.
+
+A CEILING ON A SCANNER IS OFF AS SHIPPED.
+verifySystemdRun() asks the web server account's user manager for a scope, whoever runs it, & a
+scan is run by root. The host this was built on has no systemd, so a ceiling on a command root runs
+has not been proven. --Enable Per Conversion Limits-- is FALSE in the contract's defaults until
+it is.
+
+WHAT AN OPERATOR TYPES IS SANITIZED WHERE IT ARRIVES, & AGAIN WHERE IT IS USED.
+The first build read a path raw, because sanitize() would have changed it, & said so in a comment.
+That was an exception to rule 21. The maintainer keeps no exception, so the kernel gained
+sanitizePath() & the exception went. applicationArgumentHandler() sanitizes the command & each
+value, & runs no command with a value that was refused. Each command then sanitizes its own value
+for what it is, a path, a name or an identifier, so none depends on having been called from there.
+
+A COMMAND sanitize() WOULD HAVE TO CHANGE IS NOT A COMMAND.
+sanitize() makes app-scan of --app-scan.php, & a cleaned value looks innocent. The command is
+compared with what was typed, & one that differs by more than its two leading dashes is refused.
+
+A FLAG IS TYPED LAST. v0.0.2.
+The kernel hands a command the two values that follow it. --app-scan PATH --detach SCANNER put the
+flag where the scanner goes, & the scanner was in neither value. The scan would have run with the
+default scanner & said nothing. A value typed after a flag is now refused, for every command.
+Reading the values past a flag was the other course. It repeats in the application what the
+kernel does with an equal sign, & two readers of one command line come to disagree.
+
+A SCAN IN THE BACKGROUND IS ROOT'S FROM END TO END. v0.0.2.
+The Engine has managers that track workers, grant a budget & stop a worker by name. A scan does
+not use them. They run as the web server's account. That account cannot signal root's process, so
+its worker-manager could not stop a scan. Root reads no state that account can write, so a scan
+could not learn from it whether it may run. A budget that account can refuse is that account
+deciding whether root's scanner runs. ABOUT_MANAGED_LOCATIONS.txt says the same of the Engine's
+own commands, in --About What Root Does Not Touch--. So --detach writes a job where only root can
+read, has the Engine start a worker for it, & root's own commands watch & stop it. Whether a scan
+should also ask for a token of the budget, as advice it may ignore, is the maintainer's to decide.
+
+A JOB IS TAKEN BY REMOVING IT.
+The worker reads its job & then removes it, & only one removal of a name succeeds. A second
+worker for one job takes nothing. The command that wrote a job removes it where no worker has
+taken it within the wait, so a worker that wakes late scans nothing, & what the command told the
+operator stays true. The kernel's removeFileWithoutFollowing() counts a file that is already gone
+as removed, so it cannot say who took a job. A job is removed by its name instead, in a folder
+claimPrivateFolder() has found to be root's alone.
+
+THE WORKER IS HANDED A NAME & NOTHING ELSE.
+A command line is read by every account. A path on one names files on the server, so the path is
+in the job, which is 0600 in a folder only root can open, & the command line holds an identifier.
+
+WHAT A SCAN WRITES DOWN IS FOR WHOEVER ASKS, & THE LOCK IS STILL THE TRUTH.
+scan.state says how far a scan is. Whether a second scan may begin is decided by the lock on
+scan.lock, as it always was, which the kernel releases however a scan ends.
+A scan is known by its process, by when the kernel says that process started, & by the boot. The
+first two are how the Engine knows a worker. Both begin again when the server does, & a scan a
+restart killed leaves a state that says running. So the boot is written down as well.
+A scan that cannot write its state as it begins does not begin. It could be neither seen nor
+stopped, & a disk too full for the state is too full to read a file into.
+
+A SCAN IS ASKED TO STOP, & STOPS ITSELF.
+Nothing ends a scan from outside. --app-scan-stop writes a request, & a signal to end is noted. The
+scan obeys either between two files or two runs of a scanner. So a stopped scan removes what it
+read, writes its report, & calls nothing clean that no scanner judged. Before v0.0.2 a signal
+ended a scan where it stood, with copies of files nobody had judged left in the scan folder.
+PHP handles a signal between two of its own instructions. One sent while a scanner runs is noted
+when that scanner returns, so a second signal ends nothing sooner, & KILL is what ends a scan at once.
+A signal the process was started ignoring is left alone. PHP reports only the handlers it was given
+itself, so the kernel's own list is read, or a scan under nohup would stop when its terminal closed.
+
+THE TWO WAITS ARE NOT SETTINGS.
+A command waits 30 seconds for a worker to say that its scan began, & 30 for a scan to say that it
+stopped. Each is a global of the application's, which the unit tests shorten. Neither is in
+config.php, because nothing an administrator would set them to changes what a scan finds.
+
+A SCANNER IS HANDED ITS FILES & NOTHING OF ROOT'S. v0.0.2.
+A scanner is shown one folder. It was also handed what the scan held open, which was root's
+logfile, the lock of the scan &, at a terminal, the terminal the scan was started from. The kernel
+now closes the first two in every command, which is Change 9 of ENGINE_RECONCILIATION_HRPROTECT.txt.
+The two scanner pipelines give their command /dev/null to read from. What a scanner still holds is
+the application's entry point, open for reading, which PHP opens itself & every account may read.
+The end to end tests list what a running scanner holds open. They fail where it holds anything in
+the data location, or reads from anything but /dev/null.
+
+CTRL+C ENDS THE SCANNER THAT IS RUNNING, & THE SCAN ACCOUNTS FOR IT.
+A terminal sends Ctrl+C to every process it started, the scanner included. Holding the signal back
+in the scan does not shield the scanner. Measured on PHP 8.3, a command PHP starts has nothing
+held back. So a scanner in flight is ended, & what it was handed is counted as not read in full.
+A scanner ended before it could answer returned no verdict, which without a signal is error 50001.
+With one it is the signal's doing, & the scan stops for the signal. TERM sent to the scan alone
+ends no scanner.
+
+A CHECK THAT FAILS NOW & THEN KILLS A MUTANT IT NEVER LOOKED AT.
+One test of a stopped scan raced a second process, & failed on one run of many. The mutation run
+counts a suite that fails as a mutant killed, so it would have passed mutants nothing tested. The
+test now waits for what it needs. The mutation run runs a suite that fails a second time, counts a
+mutant killed only where it fails twice, & reports a suite that failed once as unsteady, which
+fails the run.
+#### RULE
+
+#### RULE
+--Quarantine--
+
+A FILE IS QUARANTINED BY GIVING IT A SECOND NAME & REMOVING ITS FIRST.
+link follows no link, writes over no name & creates no file, so the file that arrives is the file
+that was examined. A copy is made only where a second name cannot be given. That is a file with
+more names than one, whose other names are left exactly as they are, & a file on another filesystem.
+
+THE RECORD IS WRITTEN BEFORE THE NAME IS REMOVED.
+A file with no record cannot be put back, so the name a file had is removed last. A record that
+cannot be written leaves the file where it was, as it was.
+
+A QUARANTINED FILE IS ROOT'S & 0600, & WHAT IT WAS IS KEPT IN ITS RECORD.
+-fp gives everything in a location of the root-only role to root, on every run. What a file was
+could not be kept on the file, so its owner, its group & its mode are in the record, & are given
+back when the file is put back.
+
+A FILE THAT CHANGED IN THE QUARANTINE IS STILL PUT BACK.
+The quarantine is the only place the file is kept. A hash that no longer matches is said to the
+administrator, & is no reason to keep the file from them.
+
+THE PIPELINE IS HANDED ITS FOLDER & READS NO SETTING.
+Which file is quarantined, where the quarantine is & who may ask are the application's to say. A
+pipeline that reads none of it can be carried by another application as it is.
+#### RULE
+
+#### RULE
+--Events--
+
+AN EVENT IS KEPT BY A CORE THE APPLICATION RUNS WITHOUT.
+The record is something a scan does not need. A Core that is switched off, missing or of another
+version costs the record & nothing else, & a command warns once that it keeps none.
+The Core was HRProtect's own from v0.0.3. The Engine took it as it was, & from v0.0.9 HRProtect runs the Engine's.
+
+THE RECORD IS ONE LINE OF JSON FOR EACH EVENT, IN A FILE FOR EACH DAY, & NOTHING REWRITES IT.
+A line is added under a lock held for that line. Nothing in HRProtect changes a line or removes
+one, so a reader takes no lock & keeps no writer waiting.
+
+WHAT IS WRITTEN IS WHAT WOULD BE READ BACK.
+recordEvent() asks eventRecordIsValid() before it writes, & readEventDay() asks it of every line.
+Text is read back only where printableText() would leave it as it is. So a line something else
+wrote into the file is counted & passed over, & nothing read from the record moves a cursor on
+the terminal of whoever reads it.
+
+A PATH IS KEPT TWICE.
+Text made printable is no longer the name of the file. Path is for a person. PathEncoded is the
+very bytes in base64, kept whole or not at all.
+
+SUBJECT & DETAIL ARE ALWAYS JSON OBJECTS.
+PHP writes an empty list as [] & a list keyed by name as {}. A program that reads the record
+should not have to expect both, so eventLineOf() writes an object for each, an empty one included.
+
+A LINE CUT SHORT IS TAKEN BACK OUT.
+A full disk lets part of a line through. recordEvent() cuts the file back to where it was. Where
+it cannot, the next event begins on a line of its own & the piece is counted as no event.
+
+NOTHING WAITS ON AN EVENT.
+A scan does nothing differently because an event could not be kept, & its exit status says what
+it found. One warning is logged for a command, however many events could not be kept.
+
+THE CORE DECIDES NOTHING ABOUT WHAT IS AN EVENT.
+It keeps any event whose facts are well formed. Which things are events, & how severe each is,
+is the application's to say, so a sensor added later changes no line of the Core.
+
+AN EVENT OF A FINDING HOLDS EIGHT LINES OF WHAT THE SCANNERS PRINTED.
+A file built to make a scanner print a great deal would otherwise push its own Detail past what
+one line of the record holds, & the Detail is where the outcome is. The report holds every line.
+#### RULE
+
+#### RULE
+--Coverage--
+
+A PART THAT IS NOT WATCHING IS NAMED, & SO IS THE REASON.
+Every part of HRProtect can be taken out, & HRProtect goes on without it. That is the design, &
+it means an installation can do less than its administrator believes. --app-coverage, from
+v0.0.5, lists every pipeline the contract accepts & the Event Core, & says where each stands.
+
+OFF IS NOT A FAULT. DETACHED, REFUSED & UNABLE ARE.
+A part somebody switched off is not expected. A part that is expected & is not installed, is
+another version or cannot do its work is one nobody was told about. Coverage is whole with a
+part off, & not with one of the other three.
+
+A PIPELINE THE CONTRACT ACCEPTS IS EXPECTED, WHATEVER CONFIG.PHP SAYS.
+The Engine looks for every accepted pipeline each time it starts, & warns of one it does not
+find. So a pipeline that is not installed is detached even where nothing asks for it, & the way
+to do without one is to take it out of the contract. Nothing looks for the Event Core while the
+record is switched off, so it is off, installed or not.
+
+NOTHING IS RUN TO LOOK. --probe TRIES.
+A scan asks what is watching each time it begins, so looking must cost nothing & change nothing.
+It reads what the Engine verified, looks for each tool where a scan would find it & reads a
+version without executing the file. What only running can tell is left to --probe.
+
+--probe DOES WHAT A SCAN WOULD DO, AS FAR AS THAT CHANGES NOTHING.
+A scanner is handed the file a scan hands a scanner it doubts, by the same function, so the two
+cannot disagree about what working means. A quarantine is loaded & nothing is sent to it.
+A file every scanner is known to find would say more. It would also set off whatever else
+watches the server, so HRProtect makes none.
+
+THE SCANNERS ARE ASKED UNDER THE LOCK OF A SCAN.
+A scanner is handed a file from the scan folder & writes into it. A scan that began meanwhile
+would empty that folder under the scanner, & --probe would then empty it under the scan.
+So --probe takes the lock, & a scan asked for in those seconds is refused & told what may hold it.
+
+A QUESTION THAT WAS NOT ANSWERED IS NOT ANSWERED YES.
+--probe that finds the lock held asks no scanner anything. It exits 3 & not 0, as a scan exits 3
+where it found nothing & did not read everything. A value typed after --app-coverage is refused
+for the same reason, because it is usually --probe without its dashes.
+
+A SCAN SAYS WHAT WAS WATCHING WHEN IT LOOKED.
+A scan that found nothing with a scanner detached is not one that found nothing with every part
+there. The report holds every part as the scan began, & a note says where coverage was not
+whole. The scan does nothing else differently, because what to do about a missing part is the
+administrator's to decide.
+
+THE PARTS ARE LISTED UNDER WHAT EACH WORKS FOR.
+Every part works for this machine, this server, this network or the blue team, & the command
+lists it there. As of v0.0.5 nothing works for the second or the third. A sensor added later is
+placed in $PartCategories & needs no line of the command changed.
+#### RULE
+
+#### RULE
+--A Scan On A Schedule--
+
+A SCAN THAT NOBODY TYPES IS STILL A SCAN.
+From v0.0.7 systemd runs --app-scan-scheduled, which hands each path of --Scheduled Scan Paths-- to
+performScan() in turn. Nothing about a scan was changed for it. Each path takes the lock, has an
+identifier, a report & events of its own, & is stopped as any scan is.
+
+THE UNIT NAMES NO PATH.
+The timer runs one argument, & the command reads its paths from config.php as it runs. So what an
+administrator typed is never written into a file root's service manager obeys, a path that is
+added needs no unit written again, & the calendar is all a unit holds of config.php.
+
+THE PATHS ARE TEXT, WITH A COMMA BETWEEN THEM.
+An array is the natural thing in PHP. The Engine's merge of an old configuration into a new one
+carries text & does not carry an array, so paths kept as an array would be lost by the Engine's
+own update. A path that holds a comma cannot be named, & the folder that holds it can.
+
+A PATH THAT WAS NOT SCANNED IS NEVER CALLED CLEAN.
+An entry that is not an absolute path is counted as asked for & not scanned. So is a path that
+does not exist, & one the lock refused. A run that left one out exits 3, & one that scanned
+nothing exits 2.
+
+A SCAN THAT IS STOPPED ENDS THE RUN.
+Stopping the unit sends TERM to the scan that is running, which stops itself. If the run went on
+to the next path, stopping a schedule would stop one path of it. --app-scan-stop ends the run for
+the same reason. A scan that stopped itself, at --Maximum Scan Findings-- or for a scanner that is
+not working, does not, because the next path is another scan.
+$ScanWasToldToStop says a scan obeyed one of the two. $ScanSignalReceived is read as well, because
+a signal that came after the scan last asked is noted & would be forgotten as the next scan began.
+
+EXIT STATUS 1 IS A SUCCESS TO THE UNIT.
+A scan that found something did its work. A unit that failed each time a file was found would
+teach an administrator to pass over it. Status 2 & status 3 leave the unit failed.
+
+THE ROW IS THE TIMER'S.
+--app-coverage says whether the schedule is in place, which is a path set & a timer systemd says
+is installed, enabled & running. How the last run went is in the note of the row, & is an event &
+a warning of its own.
+
+AN ENABLED TIMER WITH NO PATH IS UNABLE, & NOT OFF.
+-fp run from a whole new tree installs the config.php that tree carries. An upgrade therefore
+empties the paths & leaves the timer enabled, & nobody switched that schedule off. It is said as
+a part that is expected & is not watching, & each run of it is a warning, an event & a failed unit.
+
+IT DOES NOT WAIT FOR ANOTHER SCAN.
+A scan the lock refused is not scanned later. Waiting would be a queue, & a scan has none.
+
+WHAT HAS NOT BEEN RUN.
+The tests run where systemd is not running. No test has had systemd start the service or fire the timer.
+#### RULE
+
+#### RULE
+--A Check Of Coverage On A Schedule--
+
+A PART THAT STOPS WATCHING IS FOUND WITHOUT ANYBODY ASKING.
+Until v0.0.8 a part that stopped was found by whoever next ran --app-coverage, or by the scan
+that met it. --app-coverage-scheduled asks from a timer, writes down what it saw & says what changed.
+
+IT LOOKS, & NEVER PROBES.
+A scanner is handed its file under the lock that keeps two scans apart. Two timers on one
+calendar are started within the same few minutes, so a check that took that lock would sooner
+or later refuse the scan the other timer had just started. A schedule that scanned nothing
+because HRProtect was trying itself is worse than a scanner that is not tried every hour.
+The Engine writes no order between two units of an application, so the check takes no lock instead.
+
+AN EVENT IS A PART THAT WAS READY & IS NOT, OR WAS NOT & IS.
+A part stands in one of five states, & only ready is watching. So what is recorded is a part
+that left ready, coverage.lost, & one that reached it, coverage.gained. A part that was off & is
+now detached was not watching before & is not now. Its row says so, & coverage that is not whole
+is said by every check, but it is no event, because nothing anybody was relying on stopped.
+It is gained & not regained, because a part switched on for the first time has regained nothing.
+
+A PART THAT IS NO LONGER LISTED HAS STOPPED WATCHING AS WELL.
+A pipeline an administrator means to do without is taken out of the contract, & is then no
+part. Whoever wants a scanner gone quietly can do the same. So a part that was ready at the
+last check & is in no row now is a coverage.lost, & the state it went to is unlisted.
+
+HIGH WHERE NOBODY CHOSE IT, MEDIUM WHERE SOMEBODY DID.
+Detached, refused & unable are a part that is expected & is not watching. Off & unlisted are a
+change somebody with root made, to config.php or to the contract, as putting a file back from
+the quarantine is something an administrator chose. Both are worth a look, & the first today.
+
+THE EVENT IS OF THE THING THE PART WORKS FOR.
+A scanner that stopped leaves this machine watched less, so its event is of category 1. The
+Event Core & the check itself work for the blue team, so theirs are of category 4. The first
+check, coverage.baseline, is about the watch as a whole & is of category 4.
+
+THE FIRST CHECK SAYS THAT IT IS THE FIRST.
+A check with nothing to compare with could say nothing. It says so instead, as a warning & an
+event that holds every part & its state, because the same thing is what a record somebody took
+away looks like. Whoever switched a scanner off & removed coverage.state would otherwise leave
+nothing behind, & now leaves a second baseline that names the scanner as off.
+
+THE EVENTS ARE KEPT BEFORE THE RECORD IS WRITTEN.
+A check that ended between the two would otherwise have written down what it saw & kept no
+event of it, & the next check would find nothing changed. Kept in this order the change is found
+again instead, & is in the event record twice at worst. The same holds for a check that could
+not write the record, & for two checks at one moment. No lock was added for the last, because a
+check that found a lock held would have to say nothing, & twice is better than not at all.
+
+AN EVENT THAT CANNOT BE KEPT IS NOT WAITED FOR.
+Nothing in HRProtect does anything differently because an event could not be written, & a check
+is no exception. What it saw is written down all the same. The warning in the log is then all
+there is, which is why a part that is watching again is a warning & not an ordinary entry.
+
+THE TIMER IS THE SWITCH.
+The scan on a schedule is switched on by the paths it is given. The check has nothing to be
+given but a calendar, & a setting whose only job is to say that a timer should be enabled would
+have every new installation report a part unable until somebody enabled it. So a check nobody
+enabled is off, its row says what enables it, & coverage is whole without it.
+It follows that the check cannot say its own timer was disabled. The next --app-coverage says off.
+
+COVERAGE THAT IS NOT WHOLE FAILS THE UNIT.
+The unit of the scan calls a finding a success, because a scan that found something did its
+work. A check has no such status. Coverage that is not whole is what it exists to tell somebody,
+& a failed unit is what a server already shows its administrator.
+
+THE UNIT IS CONFINED.
+The check reads HRProtect's own installation & asks systemd about two timers. It needs no home
+folder & no shared /tmp, so it asks for the reach the Environment Manager's unit has. The scan
+has the host reach because it must see everything. It is the first unit of the confined reach
+HRProtect asks for, & no test has had systemd start it.
+
+A TIMER THAT RUNS IS NOT A CHECK THAT LOOKED.
+The row of the check is ready where its timer is enabled & running, as the row of the scan is.
+A unit that fails each time it is started leaves that timer running & nothing written down, &
+a confined unit that cannot see the installation is such a unit. So a row that is ready says
+when a check last looked, & where none has written down what it saw it says so to root, with
+the reason. The state is still the timer's, because a timer enabled a minute ago has not
+failed, & the Engine's applicationTimerState() does not say when a timer last fired.
+
+WHAT IS WRITTEN DOWN IS WHAT WILL BE BELIEVED.
+coverage.state holds each part & its state, & nothing of why. One function says what a part & a
+state may be, & the writer & the reader both ask it. So no record is written that the next check
+would refuse, which would make every check a first check.
+#### RULE
+
+#### RULE
+--The Canon Engine--
+
+THE ENGINE IS CANON'S, WHOLE, FROM v0.0.9.
+Until v0.0.9 HRProtect carried the Engine of its starter kit with twelve changes of its own. The
+maintainer took the twelve into canon at v4.3.1, with the Event Core, the two scanner pipelines, the
+Quarantine pipeline & the tests. v0.0.9 takes canon's v5.1.0 & gives each back. HRProtect holds no file
+of the Engine's it wrote itself any longer, & what it changes in one is marked ur until canon takes it.
+
+A FILE THAT MOVED IS RETIRED IN THE CONTRACT.
+The Event Core moved from Resources/Cores into Resources/Engine/Cores, & ScanCore from Resources/ScanCore
+into its pipeline. An installation of v0.0.7 or v0.0.8 holds both old paths, & -fp installs no tree that
+lacks code the installation holds, so it would refuse v0.0.9 & name the Event Core. $EngineRetiredPaths
+names the two, so -fp installs v0.0.9 from a tree of its own, & takes the two away where v0.0.9 was
+unpacked over the installation. The file of the Event Core is named & not its folder, because
+ABOUT_COMPONENTS.txt keeps a Core of an application's own in Resources/Cores, & a release that retired
+the folder would take a later Core away with it.
+
+THE WAY BACK FROM v0.0.9 IS BY HAND.
+The same rule refuses the tree of v0.0.8 over an installation of v0.0.9, which holds code v0.0.8 lacks,
+& an earlier release cannot name what a later one added. -fp exits 1 & changes nothing. Application is
+moved out of the data location, & -fp from the tree of v0.0.8 then installs. Nothing is deleted, & v0.0.8
+reads the events, the quarantine & the record of a check that v0.0.9 left. v0.0.8 over v0.0.7 needed
+none of this, because the two hold the same code files. The upgrade test of v0.0.9 held the refusal & the
+way back, from v0.0.7 & from v0.0.8. v1.0.0 replaced it, & --The Engine's v5.1.5 & The Quality System-- says why.
+
+A PIPELINE IS ACCEPTED AT THE LIBRARY'S STAMP.
+A pipeline carries no lineage mark, because it is adopted whole from the library or not at all. The
+contract accepts ClamAV at v4.3.1, ScanCore at v5.0.1 & Quarantine at v4.3.1, as the library stamps them.
+Each guard gives HRProtect's name with the Engine's number, which the library's README allows, so a
+pipeline loaded directly says whose installation refused it.
+
+EVERY COMMAND OF A SCANNER HAS AN HOUR.
+The Engine stops a command at --Maximum Per Conversion Runtime--, whatever --Enable Per Conversion
+Limits-- says, & a type with no figure falls back to ten minutes. At the speed ScanCore was measured at
+here, ten minutes is one file of about twelve gigabytes, which a server may well hold. So the contract
+sets 3600 for Scan, the type of both scanner profiles.
+An hour is longer than any file a server is likely to hold needs, & short enough that a scanner which
+hangs gives the lock back the same day. 0 would be no limit at all, which is what HRProtect had until
+v0.0.9, & a scanner that never finished then held the lock that keeps two scans apart for ever.
+
+A SCANNER THAT WAS STOPPED GAVE NO VERDICT.
+A command stopped at its limit exits 124, which no scanner pipeline reads as clean. So a set is halved
+as a set that is not clean is, & the one file a scanner cannot finish is reported as not read in full.
+Nothing new was written for it. The breaker of v0.0.4 & the halving of v0.0.1 already did the right thing
+with a scanner that says nothing, & the end to end tests now hold them to it with a scanner that never ends.
+
+GIT IS DECLARED, & IS NEVER INSTALLED.
+The record of the ScanCore pipeline names Git, because ScanCore clones its update repository with it where
+an administrator has it update itself. HRProtect never asks ScanCore to update, so Git is used nowhere.
+It is declared as a system tool. One that is there is reported, one that is not is no fault, &
+--setup --install-depends installs nothing for it. An entry of the apt type would have had every
+installation count a missing dependency & install a tool no part of HRProtect starts.
+
+A PART THE ENGINE WILL NOT RUN IS NOT WATCHING.
+Coverage says what a scan would do. At its v5.1.0 the Engine gained a second reason not to run a
+pipeline, an approval that is not current where --Require Current Dependency Approvals-- is TRUE.
+A row that asked only after a pipeline's tools called a scanner ready that no scan could run, & coverage
+whole with it. The row asks the Engine's own question now, pipelineMayBeOffered(), so whatever reason the
+Engine has for not running a pipeline is said as unable. No sixth state was added, because unable already
+means installed, pinned, switched on & not able to do its work.
+
+NOT INSTALLED & NOT OFFERED ARE TWO THINGS.
+An administrator who is told a scanner is not installed installs it, & it was installed. So a scan & -v say
+not offered of a scanner an approval keeps back, with the setting, the path of the record & each dependency
+it does not approve, which is everything needed to act on it. A scanner without its tools is still called
+not installed, in the words it always was, & where both are true the tool is said first.
+
+AN APPROVAL THAT HAS LAPSED IS THE ENGINE'S TO SAY.
+With the setting FALSE a pipeline on a lapsed approval still runs, & the Engine warns once for each
+command that loads it. HRProtect adds nothing to that. Its rows say what is watching, & such a scanner is.
+HRProtect gives no approval & changes none. The answers in the records are the maintainer's.
+
+THE TESTS OF THE ENGINE'S CODE ARE THE ENGINE'S.
+HRProtect wrote suites for the Event Core, the kernel, the Quarantine pipeline & the timer functions,
+& the Engine took each with the library & the two runners. HRProtect runs them from its own root, &
+keeps six suites of protectCore.php, which load the library of the tree they test. Its mutation run
+changes protectCore.php & nothing else. The Engine carries no tool that changes its own code by rule,
+so its suites are proven by the faults its maintainer plants by hand.
+
+THE CHECKERS ARE RUN FROM THE ROOT OF AN APPLICATION THAT CARRIES PART OF THE LIBRARY.
+The kit ran its documentation checker from the Example's assembly alone, & its message checker held
+every block that names a pipeline to the tree. An application that carries three pipelines of the
+library was told that the warnings of every other pipeline were stale, & that twenty six names the
+documents cite did not exist. HRProtect changed both tools so that neither is so, for any application,
+& wrote a suite for the second. ENGINE_RECONCILIATION_HRPROTECT.txt records them as Changes 13, 14 & 15.
+#### RULE
+
+#### RULE
+--The Engine's v5.1.5 & The Quality System--
+
+v1.0.0 CHANGES NO COMMAND.
+It brings HRProtect to the Engine's v5.1.5 & to the quality system HonestRepair works by, which is kept
+in the Purple_Team repository. Nothing a scan, the quarantine, the events or coverage does changed. The
+number is the Owner's. It marks the release from which each one is built, tested & inspected by that
+system's procedures.
+
+THE ENGINE IS TAKEN WHOLE, BY A SCRIPT THAT PROVES ITS OWN RULE FIRST.
+The files HRProtect keeps as the Engine's differ from canon's by the lineage mark alone: on the stamp, on
+the version a file declares & on each pin it holds. sync_engine.py writes those marks. Before it writes a
+file it applies the same rule to the release of the Engine the tree already carries, & holds what that
+gives to the tree, byte for byte. Where the two differ it leaves the file alone & names it. A rule that
+gives back the tree it started from can be trusted with the next release. The rule as it was first
+written marked every line of a stamp's shape, comments among them, & that proof is what caught it.
+
+A PIN THAT LOST ITS MARK FAILS THE CHECK.
+check_adoption.py compared a file with canon's after taking every mark off both. A pin without its r
+compared equal, & the Engine would have refused the file at the next command. The check puts every mark
+onto canon's text now & holds the file to that, so one mark missing is a finding.
+
+A SETTING THE APPLICATION HAS NO USE FOR IS STILL REQUIRED.
+--Sign In Upload Pass Window-- is the Engine's, of its v5.1.5, & HRProtect signs nobody in. The kernel
+refuses a config.php that lacks a setting its template holds, whoever would have read it. So config.php
+carries it, in the template's words, $ConfigVersion moves, & an installation that keeps its config.php
+repairs it once. Leaving it out would have asked the Engine to know which settings an application reads.
+
+THE WAY BACK FROM v1.0.0 IS -fp.
+The Engine installs no tree that lacks code the installation holds, & it reads Resources & UI for that.
+Documentation is not compared. v1.0.0 added its tests to Documentation & no code to Resources, so the
+tree of v0.0.9 installs over v1.0.0 as any release does, & keeps v1.0.0 as the installation before it.
+
+THE TESTS ARE KEPT WHERE THE CODE THEY MEASURE IS KEPT.
+Through v0.0.9 HRProtect's suites, its runners & the scripts that adopt a release of the Engine were kept
+in an archive beside the release, so that a release held nothing an installation does not run. The
+workspace the releases were built in was lost once, & what was in no repository went with it. The suites
+of v0.0.9 survived as a copy kept elsewhere. They are in the tree now, at the commit of the code they
+test. The quality system asks the same: evidence from a tool that is not in the product's repository,
+declared & registered, does not count toward a release.
+
+EACH IS NAMED FOR HRPROTECT.
+The Engine holds a test_events-cli.php, a test_schedule-cli.php & a test_quarantine-cli.php, each a suite
+of the Engine's own code. HRProtect's suites of protectCore.php sit beside them as test_hrprotect_*, &
+its runners & tools as hrprotect-*. Neither can be taken for the other, & a later release of the Engine
+can add a suite of any name.
+
+EVERY TOOL IS SHOWN TO FAIL.
+The mutation runner proves the six unit suites, by changing protectCore.php by rule. It cannot prove a
+runner that installs the application, a checker that reads documents, or a check that reads config.php.
+hrprotect-plant.py plants a declared fault in a copy of the tree, runs the tool that should catch it by
+its own command, & holds it to failing with a line the declaration names. Two entries are controls,
+each a change no check reads, which its tool must still pass. A list of its own holds the planter to each
+thing it can say of an entry. Without those, a planter that called every fault caught would look the same
+as one that works.
+
+THE SUITES ARE RUN TEN TIMES BY ONE COMMAND.
+The quality system has the Engine exercised at least ten times for each version of a product.
+hrprotect-suites.sh runs every suite that can be run from HRProtect's root, the Engine's & HRProtect's,
+each by the command its own header gives, & counts what each says of itself. It adds no check of its own.
+A round that was run by hand is a round whose commands nobody can read back.
+
+A MUTANT IS GIVEN A LIMIT OF MEMORY AS WELL AS OF TIME.
+A change made by rule can make a loop that never ends & keeps what it reads. The two minutes a suite is
+given ended such a run, unless the machine ran out of memory first, which a machine of eight gigabytes
+did. Under the mutation runner each suite is run with 512M, & each passes with an eighth of that, so PHP
+ends such a run itself.
+
+AN UPGRADE TEST IS WRITTEN FOR TWO RELEASES.
+hrprotect-upgrade.sh begins at v0.0.9 & ends at v1.0.0. The test it replaced began at v0.0.7 or v0.0.8 &
+ended at v0.0.9, & held what was true between those: two paths retired, eight settings added, & a way
+back that -fp refused. None of that is true of the release it would now end at. A test that names its
+two releases says exactly what it holds. What the old one held is on record in README_HRPROTECT.txt.
+
+A CHECK HOLDS NO VERSION THAT WAS TYPED INTO IT.
+One check of the events suite compared $ConfigVersion with v0.0.9, as text. It passed until the stamp
+moved & failed the moment it did, for no fault of the tree's. It reads the version out of protectCore.php
+now, so a release that moves the stamp has nothing to type.
+#### RULE
+#### END
+
+#### FILE Documentation/ABOUT_QUALITY_CONTROL.txt
+#### IN --About The Documentation Checker--
+THE TWO LISTS NAME WHAT AN APPLICATION MAY LEAVE OUT, IN THE COPY STAMPED v5.0.0ur.
+The check was run from the Example's assembly alone, where every name the documents cite is defined, so nothing said when a
+document began to cite a name the lists lack. Twenty six had gathered by v5.1.0, ten functions & sixteen settings, & the check
+found 38 faults from the root of the Starter, & as many from the root of an application that carries part of the library.
+The lists name each now. A function of the pipeline library is among them, because an application carries the pipelines it
+adopts & not the library. Run from the Starter's assembly as well as the Example's, the check says when the next such name
+arrives. HRProtect made the change at its v0.0.9, & ENGINE_RECONCILIATION_HRPROTECT.txt records it as Change 13.
+#### END
+
+#### FILE Documentation/ABOUT_QUALITY_CONTROL.txt
+#### IN --About The Message Checker--
+A BLOCK THAT NAMES ONLY FILES THE TREE DOES NOT HOLD IS ANOTHER TREE'S, WHEREVER THOSE FILES ARE, IN THE COPY STAMPED v5.0.0ur.
+Until this only a file at the root of an application could be another's, & a block naming a file beneath Resources was held as
+ever. An application carries the pipelines it adopts & not the library, so one that carried part of it was told that every
+warning of the rest was stale, & the only way to quiet that was to carry pipelines it does not accept. A block is counted apart
+now wherever the files it names are, as long as the tree holds none of them. A block two files raise is held where one of them is.
+
+  APART         A path the tree does not hold, with how many lines were counted apart for it. It is no finding. From the Example's
+                assembly, which carries the whole library, the only paths apart are the Starter's, so a path beneath Resources
+                printed there is a mistake in the catalogue.
+  MISNAMED      A block that says a file of the Kernel's or the Engine's raises it, where the tree holds no such file. Every
+                application carries both whole, so only a mistake in the catalogue names one. Name the file that raises it.
+
+The sentence that says who raises a block is read in every form the catalogue writes it in, raises or raise, & these, this, them,
+the first, the others or the rest, & on to the next line where it does not end in a full stop. Only  raises these, from  on one
+line was read before, so a block whose sentence was worded otherwise was held to whoever raised the lines above it.
+Documentation/Build/Tests/test_messages-cli.php holds the checker to all of this, with small applications it writes in memory.
+HRProtect made the change at its v0.0.9, & ENGINE_RECONCILIATION_HRPROTECT.txt records it as Changes 14 & 15.
+#### END
+
+#### FILE Documentation/ABOUT_DEPENDENCIES.txt
+#### IN --Where This Stands Today--
+HRPROTECT'S HALF OF THE MANIFEST DECLARES FOUR, FROM ITS v0.0.9.
+  Git           system, optional. The record of the ScanCore pipeline names it, because ScanCore clones its update repository
+                with it where an administrator has ScanCore update itself. HRProtect never asks it to, so Git is used nowhere,
+                is never installed, & is no fault where the host has none.
+  ScanCore      bundled, required, 2.0 or later. It is inside its pipeline, at Resources/Pipelines/ScanCore/ScanCore.
+  PHP Zlib      php-extension, optional. ScanCore reads a compressed member of a container with it, & reports one as
+                incomplete without it.
+  ClamAV        apt, optional, the package clamav alone. HRProtect runs clamscan, & no daemon.
+The records of the two scanner pipelines were refreshed from this half by hrconvert2-approvals.py, & every answer in them was
+kept. The approval of ClamAV was given for the packages clamav & clamav-daemon. By the rule above an approval holds for the
+facts it was given, so that one was due a fresh audit for clamav alone. The maintainer gave it on 12/19/2026, & it holds.
+FROM HRPROTECT v1.0.0 THE ANSWERS ARE THE MAINTAINER'S RENEWALS, OF THE ENGINE'S v5.1.4, & RUN THROUGH 01/01/2028.
+The two records carry each renewed section word for word, & their facts were written again from this half. Six facts beside
+those answers are HRProtect's & differ from the library's: the package & the purpose of ClamAV, the install type & the purpose
+of Git, & whether ScanCore is required & its purpose. ClamAV & ScanCore are approved, & Git is not audited yet. The maintainer
+audited the approvals of ClamAV & of ScanCore again on 12/19/2026, for the four of those facts that are theirs, & each holds
+as it was given. No record was changed for it. Git's two facts wait for Git's audit.
+#### END
+
+#### FILE Documentation/Build/Tests/README.txt
+#### AT END
+test_messages-cli.php IS HRPROTECT'S, FROM ITS v0.0.9, & WAITS IN ITS RECONCILIATION FILE AS CHANGE 15.
+
+  sudo bash Documentation/Build/Tests/contained.sh php Documentation/Build/Tests/test_messages-cli.php
+
+It holds hrconvert2-messages-cli.php, the message checker, which had no suite. It writes small applications beneath its scratch
+folder, each with a catalogue & the code that raises what the catalogue documents, & runs the checker against each as a program.
+It holds what the checker still finds, STALE & UNDOCUMENTED, what it counts apart, another application's root file & a pipeline
+the tree does not carry, each form of the sentence that says who raises a block, & MISNAMED. Its last part runs the checker
+against the tree it is run from.
+
+  test_messages-cli.php              43 checks, every one passed, from HRProtect's root, the Example's assembly & the Starter's.
+                                     Eighteen planted faults in the checker, each failed it.
+
+HRPROTECT'S OWN SUITES & TOOLS ARE IN THIS FOLDER TOO, FROM ITS v1.0.0, & README_HRPROTECT.txt DECLARES EACH.
+
+Each is named for HRProtect, as test_hrprotect_scan-cli.php & hrprotect-e2e.sh are, so that none can take the name of a file
+of the Engine's. They test protectCore.php, & no file of the Engine's. The scripts that bring HRProtect to a release of the
+Engine are in Documentation/Build/Adoption, & the same file declares them.
+#### END

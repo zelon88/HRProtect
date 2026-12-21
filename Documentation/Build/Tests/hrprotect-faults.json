@@ -1,0 +1,173 @@
+[
+  {
+    "id": "F100-01",
+    "tool": "test_hrprotect_events-cli.php",
+    "file": "Resources/config.php",
+    "find": "$ConfigVersion = 'v1.0.0';",
+    "put": "$ConfigVersion = 'v0.0.9';",
+    "expect": "FAIL  the template & config.php are both of the version protectCore.php requires",
+    "what": "config.php is left at the version before, where protectCore.php requires the new one."
+  },
+  {
+    "id": "C100-01",
+    "tool": "test_hrprotect_events-cli.php",
+    "control": true,
+    "file": "Resources/config.php",
+    "find": "// /   The seconds within which an upload must begin once its page is given a pass for it. A",
+    "put": "// /   The seconds within which an upload has to begin once its page is given a pass for it. A",
+    "what": "A word of a comment in config.php is changed, which no check of the suite reads."
+  },
+  {
+    "id": "F100-02",
+    "tool": "hrprotect-suites.sh",
+    "file": "Resources/config.php",
+    "find": "$ConfigVersion = 'v1.0.0';",
+    "put": "$ConfigVersion = 'v0.0.9';",
+    "expect": "NOT ALL PASSED. 1 of 24 suite runs did not exit 0.",
+    "what": "The same fault as F100-01, which one suite of the twenty four catches, so the runner must say that not all passed."
+  },
+  {
+    "id": "C100-02",
+    "tool": "hrprotect-suites.sh",
+    "control": true,
+    "file": "Resources/config.php",
+    "find": "// /   The seconds within which an upload must begin once its page is given a pass for it. A",
+    "put": "// /   The seconds within which an upload has to begin once its page is given a pass for it. A",
+    "what": "The same control as C100-01, which no suite reads, so the runner must say that all passed."
+  },
+  {
+    "id": "F100-03",
+    "tool": "test_messages-cli.php",
+    "file": "Documentation/Build/hrconvert2-messages-cli.php",
+    "find": "  if (count($attributedFiles) === 0) return FALSE;",
+    "put": "  if (count($attributedFiles) === 0) return TRUE;",
+    "expect": "FAIL  2.2 so is one in a block that names no file at all, which is held as it always was",
+    "what": "The message checker counts a block that names no file as another tree's, so nothing holds it."
+  },
+  {
+    "id": "F100-04",
+    "tool": "hrconvert2-doccheck.py",
+    "file": "Documentation/Build/hrconvert2-doccheck.py",
+    "find": "    'makeWorkFolder': 'a function",
+    "put": "    'makeWorkFolderX': 'a function",
+    "expect": "makeWorkFolder() is not defined anywhere.",
+    "what": "One of the twenty six names the doc checker was given at v0.0.9 is taken out of its list."
+  },
+  {
+    "id": "F100-05",
+    "tool": "hrconvert2-messages-cli.php",
+    "file": "Documentation/ERROR_DESCRIPTIONS.txt",
+    "find": "    WARNING!!! The scan <SCAN_ID> was stopped by an administrator before it had read everything.",
+    "put": "    WARNING!!! The scan <SCAN_ID> was halted by an administrator before it had read everything.",
+    "expect": "raises a warning the catalogue has no line for: The scan",
+    "what": "The catalogue's line for a warning of HRProtect's no longer says what protectCore.php logs."
+  },
+  {
+    "id": "F100-06",
+    "tool": "check_adoption.py",
+    "file": "Resources/Engine/engine.php",
+    "find": "    'coreManager.php' => 'v4.1.3r',",
+    "put": "    'coreManager.php' => 'v4.1.3',",
+    "expect": "  MARKS      Resources/Engine/engine.php differs from the Engine's, & a pin it holds carries no lineage mark: 'coreManager.php' => 'v4.1.3',",
+    "what": "A pin the Engine holds of one of its own files loses its lineage mark, in a file HRProtect changed."
+  },
+  {
+    "id": "F100-07",
+    "tool": "check_adoption.py",
+    "file": "Resources/Engine/Cores/environmentCore.php",
+    "find": "/archive/HEAD.tar.gz'",
+    "put": "/archive/refs/heads/master.tar.gz'",
+    "expect": "  MARKS      Resources/Engine/Cores/environmentCore.php differs from the Engine's, & its stamp or the version it declares does not carry ur",
+    "what": "A line of the Environment Core is put back to what the Engine's v5.1.0 fetched for -u=edge."
+  },
+  {
+    "id": "F100-08",
+    "tool": "check_adoption.py",
+    "file": "Documentation/ABOUT_LOGGING.txt",
+    "find": "Logging requires a writable directory. Everything else it needs, it does without.\n",
+    "put": "",
+    "expect": "  DOCUMENTS  Documentation/ABOUT_LOGGING.txt lacks a line of the Engine's, or holds it out of order: \"Logging requires a writable directory. Everything else it needs, it does without.\"",
+    "what": "A line of the Engine's is taken out of a document HRProtect adds to."
+  },
+  {
+    "id": "F100-09",
+    "tool": "check_adoption.py",
+    "file": "Documentation/ENGINE_RECONCILIATION_HRPROTECT.txt",
+    "find": "  Documentation/Build/Tests/hrprotect-faults.json                The faults it plants, each declared.\n",
+    "put": "",
+    "expect": "  RECORD     Documentation/Build/Tests/hrprotect-faults.json differs from the Engine's, or is added to it, & ENGINE_RECONCILIATION_HRPROTECT.txt does not list it.",
+    "what": "A file HRProtect adds to the tree is left out of the reconciliation record's list."
+  },
+  {
+    "id": "F100-10",
+    "tool": "hrprotect-upgrade.sh",
+    "file": "protectCore.php",
+    "find": "  $RequiredConfigVersion = 'v1.0.0';",
+    "put": "  $RequiredConfigVersion = 'v0.0.9';",
+    "expect": "FAIL  it counts what is missing, & names both versions",
+    "what": "protectCore.php still requires the config.php of v0.0.9, though the release carries a later one."
+  },
+  {
+    "id": "F100-11",
+    "tool": "hrprotect-upgrade.sh",
+    "file": "Resources/Engine/Cores/environmentCore.php",
+    "find": "/archive/HEAD.tar.gz'",
+    "put": "/archive/refs/heads/master.tar.gz'",
+    "expect": "FAIL  the Environment Core of v1.0.0 fetches the default branch for -u=edge, whatever its name",
+    "what": "The Environment Core fetches a branch named master for -u=edge, as the Engine's v5.1.0 did."
+  },
+  {
+    "id": "F100-12",
+    "tool": "hrprotect-upgrade.sh",
+    "file": "Resources/Engine/config-template.php",
+    "find": "$SignInUploadPassWindow = 5;",
+    "put": "$SignInUploadPassWindow = 6;",
+    "expect": "FAIL  it shows the setting it adds, at the Engine's default",
+    "what": "The Engine's template gives the setting v1.0.0 adds a default other than the one the release documents."
+  },
+  {
+    "id": "F100-13",
+    "tool": "hrprotect-stop-as-systemd.sh",
+    "file": "protectCore.php",
+    "find": "warningEntry('The scan '.$ScanIdentifier.' was sent the signal '.$signalName.' & stopped before it had read everything.');",
+    "put": "errorEntry('The scan '.$ScanIdentifier.' was sent the signal '.$signalName.' & stopped before it had read everything.', 59999, FALSE);",
+    "expect": "FAIL  nothing in the log is an error, but the 502 of a pipeline that was asking its scanner for its version as the signal came",
+    "what": "A scan that a signal stopped logs an error of HRProtect's own, where it logs a warning."
+  },
+  {
+    "id": "F100-14",
+    "tool": "hrprotect-e2e.sh",
+    "file": "protectCore.php",
+    "find": "  $RequiredEngineVersion = 'v5.1.5ur';",
+    "put": "  $RequiredEngineVersion = 'v5.1.0r';",
+    "expect": "The command -fp was refused because the Engine is unavailable.",
+    "what": "The pin of the Engine is left at the release of the Engine before."
+  },
+  {
+    "id": "F100-15",
+    "tool": "hrprotect-e2e.sh",
+    "file": "Documentation/ABOUT_COVERAGE.txt",
+    "find": "What is printed, as HRProtect is shipped, on a server that has ClamAV:\n\n  What is watching, as HRProtect 1.0.0 stands on this server.",
+    "put": "What is printed, as HRProtect is shipped, on a server that has ClamAV:\n\n  What is watching, as HRProtect 0.0.9 stands on this server.",
+    "expect": "FAIL  what it prints is what ABOUT_COVERAGE.txt shows, to the letter",
+    "what": "The document that shows what --app-coverage prints is left at the version before."
+  },
+  {
+    "id": "F100-16",
+    "tool": "hrprotect-e2e.sh",
+    "file": "Resources/config.php",
+    "find": "$SignInUploadPassWindow = 5;\n",
+    "put": "",
+    "expect": "Missing Variables: SignInUploadPassWindow",
+    "what": "The config.php the release carries lacks the setting the Engine's v5.1.5 requires."
+  },
+  {
+    "id": "F100-17",
+    "tool": "hrprotect-e2e.sh",
+    "file": "Resources/Engine/engine.php",
+    "find": "  if ($RunningAsRoot === TRUE) $kernelSettingsFlag = ' --ro-bind /proc/sys /proc/sys';",
+    "put": "  if ($RunningAsRoot === TRUE) $kernelSettingsFlag = '';",
+    "expect": "  FAIL  a scan whose scanner tries three settings of the kernel's, in the sandbox root built for ScanCore: status 1, expected 0",
+    "what": "The sandbox root builds is given no flag for /proc/sys."
+  }
+]

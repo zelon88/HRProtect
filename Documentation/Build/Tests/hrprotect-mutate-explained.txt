@@ -1,0 +1,322 @@
+# HRProtect v0.0.3. The mutants that survive Documentation/Build/Tests/hrprotect-mutate.py, each with the reason it alters nothing a suite could see.
+#
+# A mutant is one small wrong change to the code. Documentation/Build/Tests/hrprotect-mutate.py makes each one & runs the unit suites against it.
+# One that every suite passes on has survived. A survivor is either a check that is missing, or a change that alters nothing.
+# The first kind gets a check. The second kind is written here, beneath the reason it alters nothing.
+#
+# A block is a reason, on lines that begin with #, & then the mutants it explains, one to a line:
+#
+#   FILE | FUNCTION | CHANGE | THE LINE AS IT RAN
+#
+# A blank line ends a block. Documentation/Build/Tests/hrprotect-mutate.py prints a survivor that is not here in that very form, so that it can be
+# copied in beneath its reason once it has been read & has one. A line here that explains a mutant which did not
+# survive, or which the code no longer makes, fails the run too, so this file cannot fall behind the code.
+# A line of code that changes takes its explanations with it, & each must be read again.
+#
+# Five kinds of reason are here, & each reason begins by saying which it is.
+#   A value nothing reads.
+#   A value that changes nothing, because the value it was & the value it became do the same thing.
+#   A change that alters when something is done & not what is done.
+#   One of two guards, where the other refuses the same things.
+#   A line no suite can reach, because it needs a call of the system's to fail that does not fail.
+
+# A value nothing reads. It is what a variable is given where it is declared, at the top of its function, as the conventions have it.
+# Every path through the function that reads one of these gives it another value first.
+protectCore.php | noteScanFailure | FALSE -> TRUE | $FailureWasNoted = TRUE;
+protectCore.php | runEventsCommand | FALSE -> TRUE | $coreIsReady = $daysAreSanitized = $severityIsSanitized = $valuesAreUsable = $eventsWereRead = TRUE;
+protectCore.php | runEventCommand | FALSE -> TRUE | $coreIsReady = $identifierIsSanitized = $eventWasFound = TRUE;
+
+# One of two guards. It is whether printableText() cuts one part of a Summary at 1000 bytes. recordEvent() cuts the whole Summary
+# at 1000 bytes, strictly, & the first 1000 bytes of it are the same whether a part was cut first or not.
+protectCore.php | noteScanFailure | TRUE -> FALSE | $FailureWasNoted = noteEvent(array('Source' => 'scan', 'Kind' => 'scan.failed', 'Category' => 1, 'Severity' => 'medium', 'Summary' => 'A scan of '.printableText((string)$targetPath, FALSE).' could not start'.($scanWasDetached === TRUE ? ' in the background' : '').'. '.printableText((string)$failureNotice, TRUE), 'Subject' => eventPathFields($targetPath), 'Detail' => array('Notice' => (string)$failureNotice, 'Detached' => ($scanWasDetached === TRUE))));
+protectCore.php | noteScanFailure | TRUE -> FALSE | $FailureWasNoted = noteEvent(array('Source' => 'scan', 'Kind' => 'scan.failed', 'Category' => 1, 'Severity' => 'medium', 'Summary' => 'A scan of '.printableText((string)$targetPath, TRUE).' could not start'.($scanWasDetached === TRUE ? ' in the background' : '').'. '.printableText((string)$failureNotice, FALSE), 'Subject' => eventPathFields($targetPath), 'Detail' => array('Notice' => (string)$failureNotice, 'Detached' => ($scanWasDetached === TRUE))));
+protectCore.php | performScan | TRUE -> FALSE | $startWasNoted = noteEvent(array('Source' => 'scan', 'Kind' => 'scan.started', 'Category' => 1, 'Severity' => 'info', 'Summary' => 'A scan of '.printableText($targetPath, FALSE).' began with '.implode(' & ', $scannerNames).'.', 'Subject' => array_merge(eventPathFields($targetPath), array('ScanId' => (string)$ScanIdentifier)), 'Detail' => array('Scanners' => array_values((array)$scannerNames), 'Detached' => (bool)$ScanIsDetached)));
+protectCore.php | performScan | TRUE -> FALSE | $endWasNoted = noteEvent(array('Source' => 'scan', 'Kind' => 'scan.finished', 'Category' => 1, 'Severity' => ($CommandStatus === 3 ? 'medium' : ($CommandStatus === 1 ? 'low' : 'info')), 'Summary' => 'A scan of '.printableText($targetPath, FALSE).' ended with status '.$CommandStatus.'. It read '.$ScanTally['Read'].' file(s) & found '.$ScanTally['Infected'].' infected, '.$ScanTally['Suspicious'].' suspicious & '.$ScanTally['Incomplete'].' it could not read in full.'.$fewerSentence, 'Subject' => array_merge(eventPathFields($targetPath), array('ScanId' => (string)$ScanIdentifier)), 'Detail' => array('Status' => (int)$CommandStatus, 'Tally' => $ScanTally, 'StopReason' => (string)$ScanStopReason, 'Report' => (string)$reportPath))); }
+protectCore.php | runRestoreCommand | TRUE -> FALSE | $eventWasNoted = noteEvent(array('Source' => 'quarantine', 'Kind' => 'quarantine.restored', 'Category' => 1, 'Severity' => 'medium', 'Summary' => 'The quarantined file '.$quarantineId.' was put back at '.printableText($restoredPath, FALSE).'.', 'Subject' => array_merge(eventPathFields($restoredPath), array('QuarantineId' => (string)$quarantineId)), 'Detail' => array('Notice' => (string)$restoreNotice)));
+
+# One of two guards. It is whether sanitize() takes forward slashes out as well. What was typed is refused where sanitize()
+# changed it, & what it did not change is then held to a pattern no forward slash passes.
+protectCore.php | runEventsCommand | TRUE -> FALSE | list ($cleanDays, $daysAreSanitized) = sanitize($typedDays, FALSE);
+protectCore.php | runEventsCommand | TRUE -> FALSE | list ($cleanSeverity, $severityIsSanitized) = sanitize($typedSeverity, FALSE);
+protectCore.php | runEventCommand | TRUE -> FALSE | list ($cleanIdentifier, $identifierIsSanitized) = sanitize($typedIdentifier, FALSE);
+
+# One of two guards. It is whether what was typed is refused where sanitize() changed it. What is asked of it next is stricter:
+# days are one to four digits, a severity is one of five words, & an identifier is one the Event Core gives.
+# Nothing sanitize() changes passes any of the three, so the same things are refused & the same thing is said.
+protectCore.php | runEventsCommand | &&  ->  or | $valuesAreUsable = ($daysAreSanitized && $severityIsSanitized && (string)$cleanDays === $typedDays or (string)$cleanSeverity === $typedSeverity);
+protectCore.php | runEventsCommand | &&  ->  or | $valuesAreUsable = ($daysAreSanitized && $severityIsSanitized or (string)$cleanDays === $typedDays && (string)$cleanSeverity === $typedSeverity);
+protectCore.php | runEventsCommand | &&  ->  or | $valuesAreUsable = ($daysAreSanitized or $severityIsSanitized && (string)$cleanDays === $typedDays && (string)$cleanSeverity === $typedSeverity);
+protectCore.php | runEventCommand | or  ->  && | else if (!$identifierIsSanitized && (string)$cleanIdentifier !== $typedIdentifier or !eventIdentifierIsValid($typedIdentifier)) print($Lol.printableText($typedIdentifier, TRUE).' is not the identifier of an event.'.$Lol.$Lol);
+
+# One of two guards. It is whether printableText() cuts an identifier, a severity or a kind at 1000 bytes where an event is listed.
+# Each was read back as part of an event, & of an event the identifier is 28 characters, the severity one of five words
+# & the kind at most 131 characters.
+protectCore.php | runEventsCommand | FALSE -> TRUE | foreach ($shownEvents as $shownEvent) print('  '.printableText((string)$shownEvent['Id'], TRUE).'  '.str_pad(printableText((string)$shownEvent['Severity'], FALSE), 10).str_pad(printableText((string)$shownEvent['Kind'], FALSE), 22).printableText((string)$shownEvent['Summary'], FALSE).$Lol);
+protectCore.php | runEventsCommand | FALSE -> TRUE | foreach ($shownEvents as $shownEvent) print('  '.printableText((string)$shownEvent['Id'], FALSE).'  '.str_pad(printableText((string)$shownEvent['Severity'], TRUE), 10).str_pad(printableText((string)$shownEvent['Kind'], FALSE), 22).printableText((string)$shownEvent['Summary'], FALSE).$Lol);
+protectCore.php | runEventsCommand | FALSE -> TRUE | foreach ($shownEvents as $shownEvent) print('  '.printableText((string)$shownEvent['Id'], FALSE).'  '.str_pad(printableText((string)$shownEvent['Severity'], FALSE), 10).str_pad(printableText((string)$shownEvent['Kind'], TRUE), 22).printableText((string)$shownEvent['Summary'], FALSE).$Lol);
+
+# The first value of a variable that is given another before it is read. From v0.0.4.
+# In noteScannerHealth() three are given what probeScanner() & scanShouldStop() return, & the fourth & $unfinishedCount are read by nothing but the purge
+# until they are given a value. In judgeStagedSet() $SetWasJudged is made TRUE at its end & every other is given a value before it is read.
+# In scanExitStatus() $ExitStatus is given a value by each of the four branches, & $tallyIsWhole by the line beneath it.
+protectCore.php | noteScannerHealth | FALSE -> TRUE | $probeWasMade = $scannerCanJudge = $scanIsStopping = $eventWasNoted = TRUE;
+protectCore.php | noteScannerHealth | 0 -> 1 | $unfinishedCount = 1;
+protectCore.php | judgeStagedSet | FALSE -> TRUE | $SetWasJudged = $scanCompleted = $threatWasFound = $halfWasJudged = $findingWasRecorded = $pathWasRecorded = $progressWasNoted = $healthWasNoted = $scannerMayRun = TRUE;
+protectCore.php | scanExitStatus | 3 -> 4 | $ExitStatus = 4;
+protectCore.php | scanExitStatus | FALSE -> TRUE | $tallyIsWhole = TRUE;
+
+# A mode PHP cannot give a file. From v0.0.4. It is the mode of the file a scanner is handed. The kernel's writeFileWithoutFollowing() makes it
+# with fopen(), which asks for 0666 & no more, so the bit this adds, that anybody may execute it, is never set, & the file is 0600 either way.
+# Documentation/Build/Tests/hrprotect-mutate-guards.json makes it 0644 by hand, which a check notices.
+protectCore.php | probeScanner | 0600 -> 0601 | list ($ProbeWasMade, $writeNotice) = writeFileWithoutFollowing($probePath, 'This file was made by HRProtect to learn whether a scanner is working. It holds nothing else.'.PHP_EOL, 0601);
+
+# Text held to text. From v0.0.4. It is whether a verdict is held to the three words exactly or loosely. $ProbeVerdict is text on every path,
+# made so on the line above, & none of the three words is a number, so PHP holds text to each of them the same way either way.
+protectCore.php | probeScanner | TRUE -> FALSE | if (in_array($ProbeVerdict, array('clean', 'suspicious', 'infected'), FALSE)) $ScannerCanJudge = TRUE; }
+
+# The first value of a variable that is given another before it is read. From v0.0.5.
+# In keptPipelineStanding() $PipelineIsKept is given a value by the line that says whether the Engine kept the pipeline, & $pipelineCanRun by what
+# pipelineShortfall() says of the pipeline, which is what it is named from v0.0.9. In pipelineCoverageRow() $nameIsAllowed is given a value three lines on, & $pipelineIsKept is read only after
+# keptPipelineStanding() has given it one. In eventCoreCoverageRow(), loadCoverageRows() & probeCoverageRows() each is given what a function returns,
+# or is the key of a loop. In printCoverageParts() one is the key of a loop & the other is given a value for each row.
+# In runCoverageCommand() the three are given what gatherCoverage() returns, & nothing reads them where a value was typed & it is not asked.
+# $partsPrinted is read by nothing but the purge. In performScan() it is the line every flag of a scan begins on, which v0.0.5 added two flags to.
+# Each flag on it is given a value before it is read, or is read by nothing but the purge.
+protectCore.php | keptPipelineStanding | FALSE -> TRUE | $PipelineIsKept = $pipelineCanRun = TRUE;
+protectCore.php | pipelineCoverageRow | FALSE -> TRUE | $nameIsAllowed = $pipelineIsKept = TRUE;
+protectCore.php | eventCoreCoverageRow | FALSE -> TRUE | $coreIsReady = TRUE;
+protectCore.php | loadCoverageRows | FALSE -> TRUE | $pipelineIsReady = TRUE;
+protectCore.php | loadCoverageRows | 0 -> 1 | $rowIndex = 1;
+protectCore.php | probeCoverageRows | FALSE -> TRUE | $lockHandle = TRUE;
+protectCore.php | probeCoverageRows | 0 -> 1 | $rowIndex = 1;
+protectCore.php | printCoverageParts | 0 -> 1 | $categoryNumber = $rowCategory = 1;
+protectCore.php | runCoverageCommand | FALSE -> TRUE | $coverageWasGathered = $coverageIsWhole = $scannersWereAsked = TRUE;
+protectCore.php | runCoverageCommand | 0 -> 1 | $partsPrinted = 1;
+protectCore.php | performScan | FALSE -> TRUE | $scanMayStart = $anotherScanRuns = $walkCompleted = $recordIsReset = $reportWasWritten = $summaryWasPrinted = $treeWasRemoved = $stateWasSaved = $fileWasRemoved = $signalsAreSet = $failureWasNoted = $startWasNoted = $endWasNoted = $coverageWasGathered = $coverageIsWhole = TRUE;
+
+# After v0.0.6. The rest of protectCore.php, every line of which Documentation/Build/Tests/hrprotect-mutate.py changes from then on. Its blocks follow, a kind of reason at a time.
+
+# protectCore.php. The first value of a variable that is given another before it is read. After v0.0.6.
+# verifyGlobals() sets what it answers on its last line.
+# applicationVersionReport() says whether the default scanner can be used two lines on, & whether a folder failed at the top of the loop that reads it.
+# runRestoreCommand() is answered each of the five by the function it asks, before it reads it, & two of them it never reads.
+# filesystemKindOf() works the two numbers out on its next two lines, & finds the dash at the top of the loop that reads where it is.
+# resetScanRecord() & recordUnreadPath() each set what they answer on their last line.
+# resolveScanners() says whether scanners were resolved on its last line, & never reads whether the name was sanitized.
+# scanShouldStop() is told by the kernel whether the stop file was read, on the line before it reads that.
+# stageFileForScan() opens the file, asks how much room is left, reads the size, sets the mask & counts the copy, each before it reads it.
+# The handle of the copy is given only where its folder was made, & is asked only whether it is an open file, which neither TRUE nor FALSE is.
+# judgeStagedSet() works out the half of a set on the line before it reads it. judgeScanBatch() sets what it answers in both of its branches.
+# walkScanTarget() says whether the walk reached its end on its last line, & is answered the other five by the function it asks, before it reads any.
+# It sets the device of the tree where it finds the path is a folder, which is the only case that reads it, & the kind of a name from what lstat() said.
+# applicationArgumentHandler() is handed the count & two of the answers by the kernel, & the other four by the function it asks, before it reads any.
+# scanIdentifierIsValid() sets what it answers on its next line. readScanState() is told by the kernel whether the state was read, before it reads that.
+# scanWorkerIdentifier() is told by sanitize() whether the command was sanitized, before it reads that, & never reads whether the identifier was.
+# printScanSummary() sets what it answers on its last line. performScan() is handed the lock by prepareScanFolders() before it reads it.
+# startDetachedScan() & runScanStopCommand() each begin the count of their waits again where the loop that counts them begins.
+# runScanStatusCommand() is told whether the scan folder is private before it reads that. Whether a state was read, & whether a scan is running,
+# it reads only where the folder is private, which is where it has been told both.
+protectCore.php | scanIdentifierIsValid | FALSE -> TRUE | $IdentifierIsValid = TRUE;
+protectCore.php | scanWorkerIdentifier | FALSE -> TRUE | $commandIsSanitized = $valueIsSanitized = TRUE;
+protectCore.php | readScanState | FALSE -> TRUE | $fileWasRead = TRUE;
+protectCore.php | printScanSummary | FALSE -> TRUE | $SummaryWasPrinted = TRUE;
+protectCore.php | performScan | FALSE -> TRUE | $lockHandle = TRUE;
+protectCore.php | startDetachedScan | 0 -> 1 | $waitedQuarters = 1;
+protectCore.php | runScanStatusCommand | FALSE -> TRUE | $folderIsPrivate = $stateWasRead = $scanIsRunning = TRUE;
+protectCore.php | runScanStopCommand | 0 -> 1 | $waitedQuarters = 1;
+protectCore.php | verifyGlobals | FALSE -> TRUE | $GlobalsAreVerified = TRUE;
+protectCore.php | applicationVersionReport | FALSE -> TRUE | $scannerIsUsable = $folderFailed = TRUE;
+protectCore.php | runRestoreCommand | FALSE -> TRUE | $pipelineIsReady = $fileWasRestored = $idIsSanitized = $folderIsSanitized = $eventWasNoted = TRUE;
+protectCore.php | filesystemKindOf | 0 -> 1 | $deviceMajor = $deviceMinor = $dashAt = 1;
+protectCore.php | resetScanRecord | FALSE -> TRUE | $RecordIsReset = TRUE;
+protectCore.php | recordUnreadPath | FALSE -> TRUE | $PathWasRecorded = TRUE;
+protectCore.php | resolveScanners | FALSE -> TRUE | $ScannersAreResolved = $nameIsSanitized = TRUE;
+protectCore.php | scanShouldStop | FALSE -> TRUE | $fileWasRead = TRUE;
+protectCore.php | stageFileForScan | FALSE -> TRUE | $sourceHandle = $targetHandle = $copiedBytes = $freeBytes = TRUE;
+protectCore.php | stageFileForScan | 0 -> 1 | $previousMask = $fileSize = 1;
+protectCore.php | judgeStagedSet | 0 -> 1 | $halfSize = 1;
+protectCore.php | judgeScanBatch | FALSE -> TRUE | $BatchWasJudged = TRUE;
+protectCore.php | walkScanTarget | FALSE -> TRUE | $WalkCompleted = $folderWasEntered = $fileWasStaged = $batchWasJudged = $pathWasRecorded = $progressWasNoted = TRUE;
+protectCore.php | walkScanTarget | 1 -> 2 | $rootDevice = -2;
+protectCore.php | walkScanTarget | 0 -> 1 | $entryType = 1;
+protectCore.php | applicationArgumentHandler | 0 -> 1 | $cliArgumentCount = 1;
+protectCore.php | applicationArgumentHandler | FALSE -> TRUE | $cliConfirmed = $cliVectorParsed = $commandIsSanitized = $commandWasTyped = $targetIsSanitized = $secondIsSanitized = TRUE;
+
+# protectCore.php. A value that changes nothing: a loose comparison of two texts that are never both numbers. After v0.0.6.
+# PHP holds two texts to be equal loosely & not strictly only where both are numbers written two ways.
+# applicationVersionReport() looks for a setting among the words quarantine & report.
+# filesystemKindOf() looks for a dash among the parts of a line of text.
+# examineScanTarget() looks for the kind of a filesystem, which is a word, among the words that name the filesystems the kernel fills.
+# recordScanFinding() looks for an action among the words quarantine & report. walkScanTarget() looks for a device & a number joined by a colon.
+# applicationArgumentHandler() looks for what was typed among its four flags, & for a command among the names of its commands.
+protectCore.php | applicationVersionReport | TRUE -> FALSE | if (!in_array(strtolower(trim((string)$actionValue)), (array)$FileActions, FALSE)) $protectionRows[] = array('Label' => $actionLabel, 'Text' => 'NOT VALID in config.php, so each is reported & left where it is', 'Failed' => TRUE);
+protectCore.php | filesystemKindOf | TRUE -> FALSE | $dashAt = (int)array_search('-', $lineParts, FALSE);
+protectCore.php | examineScanTarget | TRUE -> FALSE | else if (in_array($filesystemKind, $KernelFilesystems, FALSE)) $TargetNotice = printableText($targetPath, TRUE).' is on a '.$filesystemKind.' filesystem, which the kernel fills rather than a disk, so it is never scanned.';
+protectCore.php | recordScanFinding | TRUE -> FALSE | if (!in_array($fileAction, $FileActions, FALSE)) {
+protectCore.php | walkScanTarget | TRUE -> FALSE | if (in_array($hereStatus['dev'].':'.$hereStatus['ino'], $ownFolders, FALSE)) {
+protectCore.php | applicationArgumentHandler | TRUE -> FALSE | if (in_array(strtolower(trim($commandTarget)), $commandFlags, FALSE)) $commandTarget = '';
+protectCore.php | applicationArgumentHandler | TRUE -> FALSE | if (in_array(strtolower(trim($commandSecondTarget)), $commandFlags, FALSE)) $commandSecondTarget = '';
+protectCore.php | applicationArgumentHandler | TRUE -> FALSE | $argumentIsFlag = ($flagIsSanitized && in_array($typedArgument, $commandFlags, FALSE) && ltrim($typedArgument, '-') === (string)$flagName);
+protectCore.php | applicationArgumentHandler | TRUE -> FALSE | else if (!in_array($commandName, $knownCommands, FALSE) && $commandName !== 'app-scan-worker') {
+
+# protectCore.php. A value nothing reads: whether clearstatcache() forgets the paths PHP has resolved as well as what lstat() last learned. After v0.0.6.
+# fopen(), hash_file() & realpath() go where a name last led, & lstat(), scandir() & unlink() go where it leads now. Documentation/Build/Tests/test_kernel-cli.php measures that.
+# So the argument matters only to what opens or resolves a path after the call, before anything else has forgotten every path.
+# applicationVersionReport(): lstat() & scandir() come after it, & nothing that opens a file.
+# claimPrivateFolder(): only lstat() comes after it. What is opened in the folder later is opened by a function of the kernel's, which forgets the same
+# path itself, or by stageFileForScan(), before which walkScanTarget() forgets every path.
+# examineScanTarget(): lstat() & a read of /proc/self/mountinfo come after it, & nothing but this process resolves that name.
+# scanShouldStop(): the kernel's readFileWithoutFollowing() comes after it, which forgets the same path itself.
+# walkScanTarget(), three of its four calls: the first, the second & the fourth. After the first only lstat() comes until the second. The second & the
+# fourth each come on the line after enterFolderWithoutFollowing(), which has forgotten every path for each name it entered, & for the filesystem root,
+# which it enters without a name, only lstat() has come since the first. Nothing is opened after the fourth until the third has run again.
+# The third, before each name of a folder is looked at, is the only one that forgets between one file & the next. It is held by a check, in section 25j
+# of Documentation/Build/Tests/test_hrprotect_scan-cli.php, & is not among these, though it is the same line of text: that check fails where it is changed.
+# prepareScanFolders(): lstat() comes after it, & then the kernel's removeFileWithoutFollowing(), which forgets the same path itself.
+# startDetachedScan(): only unlink() comes after it, & nothing opens the job by its name again.
+protectCore.php | prepareScanFolders | TRUE -> FALSE | clearstatcache(FALSE, (string)$staleJob);
+protectCore.php | startDetachedScan | TRUE -> FALSE | clearstatcache(FALSE, $jobPath);
+protectCore.php | applicationVersionReport | TRUE -> FALSE | clearstatcache(FALSE, (string)$folderPath);
+protectCore.php | examineScanTarget | TRUE -> FALSE | clearstatcache(FALSE);
+protectCore.php | scanShouldStop | TRUE -> FALSE | clearstatcache(FALSE, (string)$ScanStopFile);
+protectCore.php | walkScanTarget | TRUE -> FALSE | clearstatcache(FALSE);
+
+# protectCore.php. One of two guards: a bit added to the mask that says what kind of thing a name is. After v0.0.6.
+# The bit is the one that lets any account search a folder. In applicationVersionReport() the third test of the same line refuses a folder
+# that has it, & one that has not is tested as it was.
+protectCore.php | applicationVersionReport | 0170000 -> 0170001 | else if (((int)$folderStatus['mode'] & 0170001) !== 0040000 or (int)$folderStatus['uid'] !== 0 or ((int)$folderStatus['mode'] & 0077) !== 0) {
+
+# protectCore.php. A value that changes nothing, in filesystemKindOf(). After v0.0.6.
+# Linux hands stat() a device number of 32 bits, twelve of them the major number & twenty the minor. So nothing is left of one above its
+# thirty-second bit, whether 32 bits are shifted off it or 33, for as long as Linux has no major number over 4095.
+# A line is passed over unless its dash is at its seventh place or later, so a line that is read has a fourth part whenever it has a third,
+# & one with fewer is passed over either way.
+# Without the break the last line that names a device is the one read, & every line that names one device names one kind of filesystem,
+# because a device is one filesystem however often it is mounted.
+protectCore.php | filesystemKindOf | 32 -> 33 | $deviceMajor = (((int)$deviceNumber >> 8) & 0xfff) | (((int)$deviceNumber >> 33) & ~0xfff);
+protectCore.php | filesystemKindOf | 2 -> 3 | if (!isset($lineParts[3]) or $lineParts[2] !== $deviceLabel or $dashAt < 6 or !isset($lineParts[$dashAt + 1])) continue;
+protectCore.php | filesystemKindOf | break; -> ; | ; }
+
+# protectCore.php. A value that changes nothing: a bit asked for in the mode of a new folder that the mask takes away again. After v0.0.6.
+# stageFileForScan() makes its folder under a mask of 0077, which it sets itself on the line before.
+protectCore.php | stageFileForScan | 0700 -> 0701 | if (@mkdir($stageFolder, 0701)) $targetHandle = @fopen($stagedPath, 'x');
+
+# protectCore.php. A value that changes nothing: TRUE for FALSE where the only thing asked of it is whether it is a list. After v0.0.6.
+# walkScanTarget() keeps what stat() said of the folder it is in, or FALSE where the folder was not entered, & asks whether that is a list.
+protectCore.php | walkScanTarget | FALSE -> TRUE | $hereStatus = $folderWasEntered ? @stat('.') : TRUE;
+protectCore.php | walkScanTarget | FALSE -> TRUE | $againStatus = $folderWasEntered ? @stat('.') : TRUE;
+
+# protectCore.php. judgeStagedSet(). After v0.0.6.
+# A value that changes nothing: infected is the worst a file can be called whatever number stands for it, so long as it is the highest.
+# When not what, for the two breaks. With the first gone, a scanner that returned no verdict is counted on the next line as one that finished a file,
+# & the break after that line ends the loop, because the scan has its reason to stop by then. The count is read only when a scanner is run again,
+# which a scan that has stopped does not do. With the second gone, the lines that follow gather what the scanner said of the set, & the loop ends at
+# its next turn, where the scan is found to have a reason to stop. What was gathered is not read: a scan that has stopped counts the whole set as unread.
+protectCore.php | judgeStagedSet | 3 -> 4 | $verdictRanks = array('clean' => 0, 'incomplete' => 1, 'suspicious' => 2, 'infected' => 4);
+protectCore.php | judgeStagedSet | break; -> ; | ; }
+protectCore.php | judgeStagedSet | break; -> ; | if ($ScanStopReason !== '') ;
+
+# protectCore.php. applicationArgumentHandler(). After v0.0.6.
+# One of two guards: what was typed is a flag only where it is one of four words, & none of the four holds a slash, so sanitize() leaves each of them
+# the same whether it is asked strictly or not.
+protectCore.php | applicationArgumentHandler | TRUE -> FALSE | list ($flagName, $flagIsSanitized) = sanitize($typedArgument, FALSE);
+
+# protectCore.php. A value that changes nothing: a loose comparison of whole numbers. After v0.0.6.
+# watchForScanSignals() looks for the number of a signal among the numbers it put there itself, & two whole numbers are equal loosely exactly where
+# they are equal strictly. Where what it keeps is no list it begins the list again first, which a check in section 12c of Documentation/Build/Tests/test_hrprotect_detach-cli.php holds.
+protectCore.php | watchForScanSignals | TRUE -> FALSE | if (in_array($signalNumber, $ScanSignalsWatched, FALSE) or (($ignoredSignals >> ($signalNumber - 1)) & 1) === 1) continue;
+
+# protectCore.php. A value that changes nothing: a bit asked for in the mode of a new file that the kernel takes away again. After v0.0.6.
+# The kernel's writeFileWithoutFollowing() & openFileWithoutFollowing() make a file with fopen(), which asks the system for 0666, under a mask that
+# takes away every bit the mode does not hold. The bit that lets other accounts run a file is not among the bits of 0666, so no mask can leave it.
+# So are made the state of a scan by saveScanState(), the lock by prepareScanFolders(), a report by writeScanReport(), a job by startDetachedScan()
+# & a request to stop by runScanStopCommand().
+protectCore.php | saveScanState | 0600 -> 0601 | else list ($StateWasSaved, $SaveNotice) = writeFileWithoutFollowing($ScanStateFile, $stateText.PHP_EOL, 0601);
+protectCore.php | prepareScanFolders | 0600 -> 0601 | if ($PrepareNotice === '') list ($LockHandle, $lockWasCreated, $lockNotice) = openFileWithoutFollowing($ScanWorkLoc.$DirSep.'scan.lock', 0601);
+protectCore.php | writeScanReport | 0600 -> 0601 | if ($reportText !== '') list ($ReportWasWritten, $writeNotice) = writeFileWithoutFollowing($ReportPath, $reportText.PHP_EOL, 0601);
+protectCore.php | startDetachedScan | 0600 -> 0601 | list ($jobWasWritten, $writeNotice) = writeFileWithoutFollowing($jobPath, $jobText.PHP_EOL, 0601);
+protectCore.php | runScanStopCommand | 0600 -> 0601 | list ($stopWasWritten, $writeNotice) = writeFileWithoutFollowing($ScanStopFile, $runningIdentifier.PHP_EOL, 0601);
+
+# protectCore.php. scanWorkerIdentifier() & watchForScanSignals(). After v0.0.6.
+# One of two guards: a command names a worker only where what was typed is --app-scan-worker to the letter, & where sanitize() leaves of it that
+# word less its two dashes. The word holds no slash, & a slash is all that sanitize() takes away when it is asked strictly & leaves when it is not.
+# So it leaves that word the same both ways, & no other word names a worker either way.
+# A value nothing reads: which signals a process ignores is read from the last four digits of a mask, which hold the first sixteen signals. A fifth
+# digit holds the four after those, & only the first, the second & the fifteenth are asked about.
+protectCore.php | scanWorkerIdentifier | TRUE -> FALSE | list ($workerCommand, $commandIsSanitized) = sanitize($typedCommand, FALSE);
+protectCore.php | watchForScanSignals | 4 -> 5 | if (preg_match('/^SigIgn:\s*([0-9a-f]+)\s*$/mi', $statusText, $statusMatch) === 1) $ignoredSignals = (int)hexdec(substr($statusMatch[1], -5));
+
+# A value nothing reads. From v0.0.7. It is whether a timer is taken to be installed & to be running where the Engine has no
+# applicationTimerState() to ask. Such an Engine was not asked, & the row is unable for that before either is read.
+# Whether it is taken to be enabled is read before that, & the change to it is killed.
+protectCore.php | scheduleCoverageRow | FALSE -> TRUE | $timerState = array('Installed' => FALSE, 'Enabled' => FALSE, 'Active' => TRUE, 'Next' => '');
+protectCore.php | scheduleCoverageRow | FALSE -> TRUE | $timerState = array('Installed' => TRUE, 'Enabled' => FALSE, 'Active' => FALSE, 'Next' => '');
+
+# A value that changes nothing. From v0.0.7. It is whether a value is looked for in a list exactly or loosely. Two texts are loosely
+# equal only where they are the same text or both are numbers, & two whole numbers only where they are the same number.
+# A status that reaches $successStatuses is a whole number, because the line above refused what is not one.
+# The name of a timer begins with a letter by the pattern before it, & neither environment nor listener is a number.
+# What systemctl is-enabled printed is looked for among enabled & enabled-runtime, neither of which is a number.
+# A path of the schedule begins with a slash, because sanitizePath() refused what does not, so none is a number.
+protectCore.php | scheduledScanPaths | TRUE -> FALSE | else if (!in_array($cleanPath, $ScanPaths, FALSE)) $ScanPaths[] = $cleanPath; } }
+
+# A value that changes nothing. From v0.0.7. It is the mode the file a run on a schedule writes down is asked for.
+# writeFileWithoutFollowing() makes the file with fopen(), which gives no new file a bit that lets it be run,
+# so the file 0601 makes is the file 0600 makes.
+protectCore.php | saveScheduleRecord | 0600 -> 0601 | else list ($RecordWasSaved, $SaveNotice) = writeFileWithoutFollowing($ScheduleStateFile, $recordText.PHP_EOL, 0601); }
+
+# One of two guards. From v0.0.7. An entry is left out where sanitizePath() refused it or answered with no path.
+# sanitizePath() answers with no path wherever it refuses one, & with a path wherever it does not, for an entry that is not empty,
+# & an entry that is empty never reaches it. So both are so or neither is, & asking for either is asking for both.
+protectCore.php | scheduledScanPaths | or  ->  && | if (!$pathIsSanitized && $cleanPath === '') $PathNotices[] = 'An entry of --Scheduled Scan Paths-- was left out, because it is not an absolute path a scan could be given: '.printableText($trimmedEntry, TRUE);
+
+# A value nothing reads. From v0.0.8. It is what a variable is given where it is declared, & each is given another value before anything reads it.
+# $PartIsRecordable is given its value on the line beneath the one that declares it. $partCategory is given the category of a part by redeclare()
+# before each of the two lines that read it. $eventWasNoted is given what noteEvent() returns, & nothing reads it, because nothing is done
+# differently where an event could not be kept. In runScheduledCoverageCommand() the four are given what gatherCoverage(), readCoverageRecord()
+# & saveCoverageRecord() return before each is read, & nothing reads them where the command was refused. $partsPrinted is given what
+# printCoverageParts() returns, which nothing reads.
+protectCore.php | coveragePartIsRecordable | FALSE -> TRUE | $PartIsRecordable = TRUE;
+protectCore.php | coverageChanges | 0 -> 1 | $partCategory = 1;
+protectCore.php | noteCoverageChange | FALSE -> TRUE | $eventWasNoted = TRUE;
+protectCore.php | noteCoverageBaseline | FALSE -> TRUE | $eventWasNoted = TRUE;
+protectCore.php | runScheduledCoverageCommand | FALSE -> TRUE | $coverageWasGathered = $coverageIsWhole = $recordWasRead = $recordWasSaved = TRUE;
+protectCore.php | runScheduledCoverageCommand | 0 -> 1 | $partsPrinted = 1;
+
+# A value nothing reads. From v0.0.8. It is whether the timer of the check is taken to be installed, to be enabled & to be running where the
+# Engine has no applicationTimerState() to ask. Such an Engine was not asked, & the row is off for that before any of the three is read.
+protectCore.php | checkCoverageRow | FALSE -> TRUE | $timerState = array('Installed' => FALSE, 'Enabled' => FALSE, 'Active' => TRUE, 'Next' => '');
+protectCore.php | checkCoverageRow | FALSE -> TRUE | $timerState = array('Installed' => FALSE, 'Enabled' => TRUE, 'Active' => FALSE, 'Next' => '');
+protectCore.php | checkCoverageRow | FALSE -> TRUE | $timerState = array('Installed' => TRUE, 'Enabled' => FALSE, 'Active' => FALSE, 'Next' => '');
+
+# A value nothing reads. From v0.0.8. It is whether clearstatcache() forgets the paths PHP has resolved as well as what stat() last learned.
+# Only lstat() comes after it, which goes where a name leads now whatever PHP remembers. Documentation/Build/Tests/test_kernel-cli.php measures that.
+# The kernel's readFileWithoutFollowing() has forgotten the same path before this is reached, & nothing opens the file by its path afterwards.
+protectCore.php | readCoverageRecord | TRUE -> FALSE | clearstatcache(FALSE, (string)$CoverageStateFile);
+
+# A value that changes nothing. From v0.0.8. It is what is kept beneath the name of a part that has been written down, so that a second row
+# with that name is passed over. isset() asks whether a name is there & not what is kept beneath it, & FALSE is there as TRUE is.
+protectCore.php | saveCoverageRecord | TRUE -> FALSE | $namesWritten[$coverageRow['Part']] = FALSE;
+
+# A value that changes nothing. From v0.0.8. It is the mode the file a check of coverage writes down is asked for.
+# writeFileWithoutFollowing() makes the file with fopen(), which gives no new file a bit that lets it be run,
+# so the file 0601 makes is the file 0600 makes.
+protectCore.php | saveCoverageRecord | 0600 -> 0601 | else list ($RecordWasSaved, $SaveNotice) = writeFileWithoutFollowing($CoverageStateFile, $recordText.PHP_EOL, 0601); }
+
+# A value that changes nothing. From v0.0.8. It is the category a change is taken to have where it holds none. 5 is no category,
+# so the line that reads it leaves the variable as it was declared, which is 4. The change to what it is declared as is killed.
+protectCore.php | noteCoverageChange | 4 -> 5 | $changeFacts = array_merge(array('Part' => '', 'Change' => 'lost', 'From' => '', 'To' => '', 'Category' => 5, 'Note' => ''), is_array($coverageChange) ? $coverageChange : array());
+
+# A value that changes nothing. From v0.0.8. It is whether the state a part stands in is looked for in a list exactly or loosely.
+# Two texts are loosely equal only where they are the same text or both are numbers. What is looked for was made text by printableText(),
+# & none of detached, refused & unable is a number.
+protectCore.php | noteCoverageChange | TRUE -> FALSE | $eventSeverity = in_array($stateNow, array('detached', 'refused', 'unable'), FALSE) ? 'high' : 'medium';
+
+# The first value of a variable that is given another before it is read. From v0.0.9.
+# In pipelineShortfall() $pipelineIsOffered & $recordWasRead are each given what the Engine's pipelineMayBeOffered() returns before either is read,
+# & where the Engine has no such function nothing reads either but the purge.
+# In scannerShortfall() $pipelineCanRun is given what pipelineShortfall() returns wherever a pipeline provides the scanner. Where none does, the reason
+# the line that reads it would hand back is the empty one $approvalsReason began as, so the function hands back nothing whichever way it is read.
+protectCore.php | pipelineShortfall | FALSE -> TRUE | $pipelineIsOffered = TRUE;
+protectCore.php | pipelineShortfall | TRUE -> FALSE | $recordWasRead = FALSE;
+protectCore.php | scannerShortfall | FALSE -> TRUE | $pipelineCanRun = TRUE;
