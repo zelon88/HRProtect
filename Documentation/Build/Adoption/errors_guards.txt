@@ -1,0 +1,66 @@
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ERROR MESSAGE
+  ERROR!!! HRProtect-2: This file cannot process your request! Please submit your request to protectCore.php instead!
+
+FILE
+  Resources/versionInfo.php
+  Resources/config.php
+  Resources/Contract/config-template.php
+  Resources/Contract/depends.php
+
+FATAL
+  YES
+
+LOGGED
+  NO
+
+ERROR DESCRIPTION
+  HRProtect's own guard, beside the reference application's above. A file that only protectCore.php may load was reached by itself.
+  Each of these files holds settings or a version & does nothing alone, so it says this & stops.
+  It is usually something looking for a file it can open, & nothing needs to change.
+  Because this error takes place before the logging environment is initialized, this error will not be logged.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ERROR MESSAGE
+  ERROR!!! HRProtect-34000, A pipeline configuration cannot be loaded directly!
+  ERROR!!! HRProtect-34000, A pipeline cannot be loaded directly!
+
+FILE
+  /Resources/Pipelines/<PIPELINE_NAME>/pipelineConfig.php
+  /Resources/Pipelines/<PIPELINE_NAME>/pipeline.php
+
+FATAL
+  YES
+
+LOGGED
+  NO
+
+ERROR DESCRIPTION
+  HRProtect's own guard, beside the reference application's above, in the pipelines it carries, which are ClamAV, ScanCore & Quarantine.
+  Each is the Engine's library's from v0.0.9, & an application that adopts a pipeline may give its guard its own name with the same number.
+  A file belonging to a pipeline was executed directly instead of being loaded by protectCore.php.
+  -fp installs each outside any folder a web server serves, so this is seen only where a file was run by hand.
+  Because this error takes place before any logging environment belonging to the request exists, this error is not logged.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ERROR MESSAGE
+  ERROR!!! HRProtect-35000, An engine configuration cannot be loaded directly!
+
+FILE
+  /Resources/Contract/app-engine-config.php
+
+FATAL
+  YES
+
+LOGGED
+  NO
+
+ERROR DESCRIPTION
+  HRProtect's own guard, beside the reference application's above. HRProtect's contract was requested directly, rather than read by the Engine.
+  It names the application rather than the Engine, because the file is the application's own data.
+  Nothing is wrong. Something asked for a file it should not have.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------

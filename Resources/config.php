@@ -14,7 +14,7 @@
 // / & keeps what it is told to keep in a quarantine only root can open.
 // /
 // / File Information ...
-// / v0.0.9.
+// / v1.0.0.
 // / This file contains the configuration information for HRProtect.
 // / Fill out this file completely & accurately before running the application.
 // / Serious filesystem damage could occur from incorrect directory settings.
@@ -44,7 +44,7 @@ if (!isset($CoreLoaded) or $CoreLoaded !== TRUE) die('ERROR!!! HRProtect-2: This
 // /   The version of HRProtect in which this config file last gained or lost a setting.
 // /   The core refuses to run against a config file that is missing settings it requires.
 // /   Do not change this value by hand. An update & --config --repair keep it current.
-$ConfigVersion = 'v0.0.9';
+$ConfigVersion = 'v1.0.0';
 // / ------------------------------
 
 // / ------------------------------
@@ -418,6 +418,17 @@ $SignInKeyLifetime = 30;
 // /   Valid options are integers 2 and larger.
 // /   Default is 6.
 $SignInExchangeInterval = 6;
+// /  --Sign In Upload Pass Window--
+// /   The seconds within which an upload must begin once its page is given a pass for it. A
+// /   signed in page takes a pass just before each upload, & the pass signs that upload in
+// /   however long it takes, where it began inside this window, so the window covers only the
+// /   pass reaching the page & the upload's first line reaching the server. A pass is spent as
+// /   its upload is judged. Values below 1 are raised to 1, & values above
+// /   --Sign In Key Lifetime-- are lowered to it.
+// /   Requires --Enable Authentication--.
+// /   Valid options are integers 1 and larger.
+// /   Default is 5.
+$SignInUploadPassWindow = 5;
 // /  --Sign In Maximum Lifetime--
 // /   The seconds a sign in may last however busy its page is, after which the user signs
 // /   in again. Set it to 0 to let a sign in last as long as its page is open.
@@ -774,7 +785,7 @@ $EnableAutoUpdates = FALSE;
 // /  --Automatic Update Target Version--
 // /   Which release an update installs when no version is supplied on the command line.
 // /   If set to 'latest', the newest tagged release is installed.
-// /   If set to 'edge', the current state of the master branch is installed.
+// /   If set to 'edge', the current state of the default branch is installed, whatever its name.
 // /   If set to a version such as 'v3.6.8', exactly that tag is installed.
 // /   An update to a tag that does not exist fails rather than installing something else.
 // /   A version supplied on the command line always overrides this setting.

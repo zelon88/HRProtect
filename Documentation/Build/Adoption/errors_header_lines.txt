@@ -1,0 +1,11 @@
+HRProtect adds to this file & takes nothing from it. Everything in it that HRProtect did not add is the catalogue the HRProprietary Engine was distributed with at v5.1.5.
+The Engine HRProtect carries is that Engine, unchanged, so it raises what that catalogue documents for the Kernel & the Engine, & nothing else.
+That catalogue describes the Engine, its library of pipelines & its two examples, so an entry for a pipeline HRProtect does not carry is one HRProtect cannot raise.
+HRProtect carries three pipelines of the library, ClamAV, ScanCore & Quarantine, & each raises what that catalogue documents for it.
+HRProtect's own errors are numbered 50000 through 50999, & stand in this file where their numbers put them. Its warnings are at the end of this file.
+That block was above every block the Engine used until the Engine's v5.0.0. The Engine numbers the Page, Storage & Encryption Cores from 51000, 52000 & 53000, & nothing inside HRProtect's block.
+HRProtect has a guard of its own beside each of the reference application's, as HRProtect-2, HRProtect-34000 & HRProtect-35000.
+HRProtect-50005 was the guard of the Event Core while that core was HRProtect's own, until its v0.0.9. The core is the Engine's now, its guard is Engine-35000, & 50005 is not used again.
+Where HRProtect raises one of the Engine's errors from protectCore.php, that file is added to the entry's FILE list & nothing else in the entry is changed.
+Documentation/ENGINE_RECONCILIATION_HRPROTECT.txt says how this file is brought up to date when the Engine's catalogue changes.
+A scan HRProtect runs in the background logs to a file of its own, named for the scan as HRProtect_Worker-<SCAN_ID>, so what it raises is there & not in the Cli log.

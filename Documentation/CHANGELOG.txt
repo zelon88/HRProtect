@@ -25,6 +25,36 @@ The authoritative list of dependencies is Resources/Engine/depends.php & Resourc
 
 
 --------------------
+COMMIT 12/21/2026
+v1.0.0 - HRProtect is brought to the canon HRProprietary Engine v5.1.5 & to the HonestRepair quality system. No command of HRProtect's changed.
+
+-v1.0.0, on the HRProprietary Engine v5.1.5, canon's commit 5775f81. The Engine is canon's, with the lineage mark r, but for engine.php, which carries ur.
+-Harden the sandbox a scan runs its scanner in.
+-The Engine's v5.1.1 to v5.1.5 are in ENGINE_CHANGELOG.txt. engine.php, the Authentication Core & Manager, the Environment Core & the Setup Core are new copies.
+--u=edge installs the default branch, whatever its name. It fetched a branch named master, which HRProtect's repository lacks, so an installation set to edge could not update.
+---Sign In Upload Pass Window-- is a new setting of the Engine's. HRProtect signs nobody in, so it changes nothing here, but the Engine requires it.
+-$ConfigVersion & $RequiredConfigVersion are v1.0.0. An installation that keeps its own config.php runs --config --repair, which adds that setting, & then -fp.
+-The pins of the Engine, the Setup Core & the Authentication Core in protectCore.php name v5.1.5ur, v5.1.2r & v5.1.5r.
+-The dependency approvals are canon's, renewed in its v5.1.4 through 01/01/2028. Six of 32 are current. Those of v0.0.9 lapse on 01/01/2027.
+-ClamAV's & ScanCore's approvals were audited again for HRProtect's own manifest, & hold as given, by the Owner on 12/19/2026.
+-New Documentation/Build/bisect.sh, the Engine's, which its ABOUT_NETWORK_ISOLATION.txt cites.
+-Going back to v0.0.9 is -fp from its tree. Nothing refuses it, because v1.0.0 holds no code in Resources that v0.0.9 lacks.
+-The tree no longer holds Resources/Cores & Resources/ScanCore. The release of v0.0.9 held neither, & the repository had kept both.
+-HRProtect's tests & tools are in the tree, in Documentation/Build/Tests, as test_hrprotect_*-cli.php & hrprotect-*. They were kept in an archive.
+-The scripts that bring HRProtect to a release of the Engine are in Documentation/Build/Adoption. New sync_engine.py brings the Engine's own files across.
+-New Documentation/Build/Tests/README_HRPROTECT.txt declares each tool: what it measures, its command, what it needs, its count, what fails it & what it cannot see.
+-New hrprotect-upgrade.sh holds the upgrade from v0.0.9, by each way in, & the way back. It replaces the upgrade test of v0.0.9.
+-New hrprotect-suites.sh runs every suite that can be run from HRProtect's root, as many times as it is told. Ten rounds are run for a release.
+-New hrprotect-plant.py plants the faults hrprotect-faults.json declares, & sees each runner & checker fail on its own.
+-check_adoption.py holds a marked file to the Engine's with every mark in place. A pin that had lost its r passed it. A file changed here is held to a mark on each pin.
+-test_hrprotect_events-cli.php reads the config version out of protectCore.php. It had v0.0.9 typed into one check, which failed at the stamp.
+-hrprotect-mutate.py gives each suite 512M of memory. A mutant that grew without bound could take the machine's.
+-The contract's comment on $Verbose said every log entry is printed at a terminal. The kernel repeats warnings & errors alone.
+-From the Purple Team, since v0.0.9: Documentation/SECURITY.md & SECURITY.txt (#6), the links of .github/SECURITY.md (#7) & .github/workflows/release_gate.yml (#8).
+-hrprotect-e2e.sh gains a part for the sandbox a scan builds, & hrprotect-faults.json a fault for it, F100-17.
+-ENGINE_RECONCILIATION_HRPROTECT.txt is brought to the Engine's v5.1.5, & says what was seen in the Engine & left to its maintainer. Change 16 is new.
+
+--------------------
 COMMIT 12/05/2026
 v0.0.9 - HRProtect is brought to the canon HRProprietary Engine v5.1.0, & a scanner the Engine will not run is no longer called ready.
 

@@ -8,7 +8,7 @@
 // / https://www.gnu.org/licenses/gpl-3.0.html
 // /
 // / File Information ...
-// / v0.0.9.
+// / v1.0.0.
 // / This application's Engine settings, loaded after engineConfig.php, so anything it sets wins.
 // / engineConfig.php belongs to the Engine & is replaced wholesale when a newer Engine arrives, while this file belongs to the application & survives that.
 // / So an Engine upgrade is a directory copy.
@@ -89,7 +89,8 @@ $EnginePerWorkerLogFiles = TRUE;
 // /   replaces only the value, in a config.php written from the templates & in what a reset writes.
 // /   Each value is written as config.php writes it, so a string carries its quotes.
 // /   HRProtect names itself & its folders, & says where its updates come from.
-// /   Its commands are run at a terminal, where every log entry is also printed, so the entries that only narrate are off & a scan prints what it found.
+// /   Its commands are run at a terminal, where the kernel repeats each warning & error it logs & a scan prints what it found.
+// /   The entries that only narrate are off, so a log holds what happened & not each step taken.
 // /   It has no workflows, so the three settings that offer them are off.
 // /   It hands work downward & asks no listener for a budget, so resource awareness is off.
 // /   Scan is the one kind of work it runs, so that is the one ceiling it names.

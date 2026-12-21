@@ -689,5 +689,11 @@ HRPROTECT'S HALF OF THE MANIFEST DECLARES FOUR, FROM ITS v0.0.9.
   ClamAV        apt, optional, the package clamav alone. HRProtect runs clamscan, & no daemon.
 The records of the two scanner pipelines were refreshed from this half by hrconvert2-approvals.py, & every answer in them was
 kept. The approval of ClamAV was given for the packages clamav & clamav-daemon. By the rule above an approval holds for the
-facts it was given, so that one is due a fresh audit for clamav alone, which is the maintainer's to give.
+facts it was given, so that one was due a fresh audit for clamav alone. The maintainer gave it on 12/19/2026, & it holds.
+FROM HRPROTECT v1.0.0 THE ANSWERS ARE THE MAINTAINER'S RENEWALS, OF THE ENGINE'S v5.1.4, & RUN THROUGH 01/01/2028.
+The two records carry each renewed section word for word, & their facts were written again from this half. Six facts beside
+those answers are HRProtect's & differ from the library's: the package & the purpose of ClamAV, the install type & the purpose
+of Git, & whether ScanCore is required & its purpose. ClamAV & ScanCore are approved, & Git is not audited yet. The maintainer
+audited the approvals of ClamAV & of ScanCore again on 12/19/2026, for the four of those facts that are theirs, & each holds
+as it was given. No record was changed for it. Git's two facts wait for Git's audit.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------

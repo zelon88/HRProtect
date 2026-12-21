@@ -1,0 +1,411 @@
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ERROR MESSAGE
+  ERROR!!! <TIMESTAMP>, <APPLICATION_NAME>-50000, <SESSION_IDENTIFIER>: A scan could not start! <ADDITIONAL_DATA>
+
+FILE
+  protectCore.php
+
+FATAL
+  NO
+
+LOGGED
+  YES
+
+ERROR DESCRIPTION
+  From v0.0.1. --app-scan was given a path & a scanner it could use, & the scan could not begin.
+  The reason follows the message. Nothing was scanned, & the command exits with status 2.
+  A scan keeps three folders in the data location, which are Quarantine, Reports & Scans. Each must belong to root, be closed
+  to every other account & sit in a folder nothing but root can change. A scan makes one that is missing, & never changes one
+  that is there. Run  sudo php protectCore.php -fp , which makes each of them & gives it the root-only role.
+  A reason that names the lock means scan.lock in the Scans folder could not be opened, which is usually a full disk.
+  A reason that names the scan folder means what an earlier scan left in Scans could not be removed, or the folder could not
+  be made again, which is usually a full disk or a filesystem mounted read only.
+  From v0.0.2, a reason that says what a scan writes down about itself could not be written means scan.state in the Scans folder
+  could not be written. A scan that could be neither seen nor stopped does not begin. It is usually a full disk.
+  From v0.0.2, the worker of a scan in the background raises this in its own log, where what it was started to scan is no longer
+  there or the scanner it was to use is no longer installed. The reason is the one --app-scan gives at a terminal.
+  Another scan already running is not this error. It is a warning, & is listed with the warnings about scanning below.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ERROR MESSAGE
+  ERROR!!! <TIMESTAMP>, <APPLICATION_NAME>-50001, <SESSION_IDENTIFIER>: The <SCANNER> scanner returned no verdict for what it was handed, so the scan was stopped!
+
+FILE
+  protectCore.php
+
+FATAL
+  NO
+
+LOGGED
+  YES
+
+ERROR DESCRIPTION
+  From v0.0.1. A scanner pipeline answers with a verdict on the path it was handed, which is infected, suspicious, incomplete
+  or clean. This one returned none, which means its pipeline could not be loaded or could not start at all.
+  The entry above this one in the log says which. Error 502 means ClamAV is missing or too old, & error 18000 that ScanCore is not installed.
+  The entries for errors 502 & 18000 say what the reference application does next. HRProtect stops the scan with this error instead.
+  The scan stops there, because a file no scanner judged is not known to be clean. Every file it had read & not yet judged is
+  counted as not read in full, & the command exits with status 3, or with 1 where something had already been found.
+  Run  php protectCore.php -v  & read the Installed pipelines & Dependencies sections, then  --setup --check-depends .
+  From v0.0.2 a scanner that was running when the scan was sent a signal to end is not this error. Ctrl+C at a terminal reaches
+  the scanner as well as the scan, & a scanner it ended has nothing to say. The scan stops for the signal, with the warning that says so.
+  The pipeline may still have logged what it saw, which can be error 502 where Ctrl+C ended its check of the scanner.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ERROR MESSAGE
+  ERROR!!! <TIMESTAMP>, <APPLICATION_NAME>-50002, <SESSION_IDENTIFIER>: A file that is <VERDICT> could not be quarantined & is still at <FILE_PATH>! <ADDITIONAL_DATA>
+
+FILE
+  protectCore.php
+
+FATAL
+  NO
+
+LOGGED
+  YES
+
+ERROR DESCRIPTION
+  From v0.0.1. config.php says a file with this verdict is quarantined, & the Quarantine pipeline could not move it.
+  The file is still where it was. The reason follows the message, & the report says the same under the file.
+  A file that changed after it was judged is left, because the file that is there now is not the one a scanner read. Scan it again.
+  A folder that could not be held has a link on the way to it, or was moved while it was being scanned. Scan it again by its real path.
+  A quarantine that can be opened by an account other than root, or that another account could replace, is refused. Run  -fp  as root.
+  A record that could not be written is usually a full disk. Nothing is ever taken from where it was until its record is safely written.
+  The scan goes on to the next file. <VERDICT> is infected or suspicious, & <FILE_PATH> has every control character replaced.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ERROR MESSAGE
+  ERROR!!! <TIMESTAMP>, <APPLICATION_NAME>-50003, <SESSION_IDENTIFIER>: The report of a scan could not be written to <FILE_PATH>! <ADDITIONAL_DATA>
+
+FILE
+  protectCore.php
+
+FATAL
+  NO
+
+LOGGED
+  YES
+
+ERROR DESCRIPTION
+  From v0.0.1. --Write Scan Reports-- is TRUE, & the report of a scan that had finished could not be written into the Reports folder.
+  The scan itself is unaffected. What it found was printed, logged & acted on, & only the report file is missing.
+  The reason follows the message. It is usually a full disk, or a Reports folder that is not one nothing but root can replace.
+  Run  sudo php protectCore.php -fp , which makes the folder & gives it the root-only role.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ERROR MESSAGE
+  ERROR!!! <TIMESTAMP>, <APPLICATION_NAME>-50004, <SESSION_IDENTIFIER>: A scan could not be started in the background! <ADDITIONAL_DATA>
+
+FILE
+  protectCore.php
+
+FATAL
+  NO
+
+LOGGED
+  YES
+
+ERROR DESCRIPTION
+  From v0.0.2. --app-scan was given --detach, a path & a scanner it could use, & no worker took the scan.
+  The reason follows the message. Nothing was scanned & nothing will be, & the command exits with status 2.
+  A scan in the background is a job written into the Scans folder & a worker the Engine's startApplicationWorker() starts for it.
+  A reason that names setsid or php means one of them could not be found. Run  php protectCore.php --setup --check-depends .
+  A reason that names proc_open means PHP has that function disabled, in disable_functions of the php.ini the command line uses.
+  A reason that says setsid exited with a status means the worker may not have started. Its job is removed, so nothing is scanned late.
+  A reason that says the worker did not take its job means a worker was started & had not read its job after 30 seconds.
+  The job was withdrawn, so that worker scans nothing if it wakes later. A server that slow, or that busy, runs the scan in the foreground.
+  Any other reason is why the job could not be written into the Scans folder, which is usually a full disk.
+  The same scan runs in the foreground with  sudo php protectCore.php --app-scan PATH , which needs neither setsid nor a worker.
+  A worker that took its job & did not begin the scan is not this error. It is a warning, & is listed with the warnings about scanning below.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ERROR MESSAGE
+  ERROR!!! <TIMESTAMP>, <APPLICATION_NAME>-50006, <SESSION_IDENTIFIER>: The <SCANNER> scanner is not working & no other was running, so the scan <SCAN_ID> was stopped! <ADDITIONAL_DATA>
+
+FILE
+  protectCore.php
+
+FATAL
+  NO
+
+LOGGED
+  YES
+
+ERROR DESCRIPTION
+  From v0.0.4. A scan asked one scanner only, or had already set every other aside, & that scanner is not working.
+  A scanner that leaves three single files in a row unfinished is handed a file of HRProtect's own, which holds one sentence.
+  A scanner that is working calls that file clean. This one left it unfinished or said nothing of it, so the files were not the reason.
+  The scan stops there, because nothing is left that could call a file clean. What it had read & not yet judged is counted as not read
+  in full, the report says which scanner was set aside & why, & the command exits with status 3, or 1 where something had been found.
+  What follows the message says how many files the scanner left unfinished before it was asked. That is 3, or twice as many for each
+  time the scanner had judged that file earlier in the scan.
+  For ClamAV the usual reason is that it has no signature database. Run  sudo freshclam  & scan again.
+  The entry above this one in the log is often the scanner's own pipeline saying what is wrong with hrprotect-scanner-check.txt,
+  which is that file. It is made in the Scans folder for the question & removed again, & is nothing that was being scanned.
+  Where another scanner was still running the scan goes on without this one, & that is a warning, listed with the warnings about scanning.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ERROR NUMBER RESERVATION
+  50000 through 50004 are raised for scanning, by protectCore.php.
+  50005 was the guard of the Event Core while it was HRProtect's own, until v0.0.9. Nothing raises it, & it is not used again.
+  50006 is raised for scanning, by protectCore.php.
+  50007 through 50019 are reserved for protectCore.php & are currently unused.
+  50020 through 50999 are reserved for HRProtect & are currently unused.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+WARNINGS ABOUT SCANNING
+  A warning carries no error number & never halts anything. Each says what happened & what was done about it.
+  Each is from v0.0.1 unless it says otherwise. The name of a file is written with every control character replaced by a question mark,
+  because whoever made a file chose its name & a line break in one would forge a line of the log.
+  <SCAN_ID> is the name of a scan, which is the date, the time & twelve random hexadecimal digits, as 20261116-064500-0123456789ab.
+  What the ClamAV & ScanCore pipelines raise is the library's from v0.0.9, & WARNINGS ABOUT SCANNING WITH CLAMAV & SCANCORE, above, has each.
+  A scanner the Engine stopped at its time limit exits 124, from v0.0.9, & is one of those: it gave no verdict, so what it read is not called clean.
+  The core raises these, from protectCore.php.
+    WARNING!!! A scan found <FILE_PATH> <VERDICT> & quarantined it as <QUARANTINE_ID>.
+    WARNING!!! A scan found <FILE_PATH> <VERDICT> & could not quarantine it.
+    WARNING!!! A scan found <FILE_PATH> <VERDICT> & left it where it is, as config.php says.
+      A scanner called the file infected or suspicious when it was handed that file alone. What was done with it is what
+      --Infected File Action-- or --Suspicious File Action-- says. Nothing was wrong with the application. A file that could
+      not be quarantined also raises error 50002, which says why. --app-quarantine lists what is quarantined.
+    WARNING!!! The action configured for a file that is <VERDICT> is neither <ACTIONS>, so the file was reported & left where it is. Correct it in config.php.
+      <ACTIONS> names every action a file may be given, as  quarantine nor report .
+      --Infected File Action-- or --Suspicious File Action-- holds something else. A file is never moved on the strength of a
+      setting that cannot be read, so the action that changes nothing is taken. -v names the setting as NOT VALID.
+    WARNING!!! The <SCANNER> scanner is not installed on this server, so a scan with every scanner runs without it.
+      --app-scan was told to use all, & one scanner this installation carries a pipeline for has no tool to run. The others still ran.
+      Run  --setup --check-depends  to see what it needs. A scanner named on its own that cannot run refuses the scan instead.
+    WARNING!!! The <SCANNER> scanner is not offered on this server, because <REASON>, so a scan with every scanner runs without it.
+      From v0.0.9. --app-scan was told to use all, & one scanner is installed & is not offered by the Engine. The others still ran.
+      From its v5.1.0 the Engine runs a pipeline only with a current approval of every dependency its record names, where
+      --Require Current Dependency Approvals-- is TRUE in config.php. <REASON> names the setting, the DEPENDENCY_APPROVALS.txt of the
+      pipeline & each dependency it holds no current approval of, or says that the record cannot be read.
+      --setup --check-depends  lists every approval & its state, & Documentation/ABOUT_DEPENDENCIES.txt says how one is given.
+      Until v0.0.9 such a scanner was called not installed, & --app-coverage called it ready. Its row there is unable now, & says the same reason.
+    WARNING!!! A scan of <FILE_PATH> was refused, because another scan is running.
+    WARNING!!! A scan of <FILE_PATH> was refused, because another scan is running, or  --app-coverage --probe  is.
+      One scan runs at a time, because every scan reads files into the same folder. Wait for the other to end, or end it.
+      The lock is released when a scan ends, however it ends, so nothing is left to clear after one that was killed.
+      From v0.0.2  --app-scan-status  names the scan that is running &  --app-scan-stop  ends it.
+      The first is logged by --detach, which reads what a scan wrote down about itself & found one running before it started a worker.
+      The second is logged by a scan that found the lock taken, & by a worker in its own log. Until v0.0.5 it read as the first.
+      From v0.0.5  --app-coverage --probe  holds the same lock while it hands each scanner a file, which takes as long as the scanners
+      take to start. Where --app-scan-status names no scan, that is what held the lock, & the scan can be started again in a moment.
+    WARNING!!! The scan <SCAN_ID> was asked to stop.
+      From v0.0.2. An administrator ran --app-scan-stop while that scan was running. It records what an administrator chose to do.
+      The scan stops itself, between two files or two runs of a scanner, & the next warning is the scan saying that it has.
+    WARNING!!! The scan <SCAN_ID> was stopped by an administrator before it had read everything.
+      From v0.0.2. The scan obeyed --app-scan-stop. It is in the log of the scan, which for a scan in the background is a log of its own.
+      What it had read & not yet had judged is counted as not read in full, & never as clean. What it quarantined stays quarantined.
+      Its report says why it stopped, & it exits with status 3, or with 1 where something had already been found.
+    WARNING!!! The scan <SCAN_ID> was sent the signal <SIGNAL> & stopped before it had read everything.
+      From v0.0.2. The scan was sent TERM, INT or HUP & ended itself. TERM is what kill & a service manager send, INT is Ctrl+C at a
+      terminal & HUP is a terminal that went away. It ends as a scan --app-scan-stop stopped does, with its report written & nothing
+      left staged. A signal sent while a scanner runs is obeyed when that scanner returns. KILL cannot be handled & ends a scan where it stands.
+      Ctrl+C reaches the scanner as well as the scan. A scanner it ended gave no verdict, so what it was handed is counted as not
+      read in full, & a warning or an error the scanner's pipeline logged just above this one is the signal's doing.
+    WARNING!!! The scan <SCAN_ID> cannot answer a signal to end, because PHP cannot handle one here. A signal ends it where it stands.
+      From v0.0.2. PHP handles a signal through its pcntl extension, & the PHP that ran this scan has none, which is usual in a container.
+      The scan runs as it always did. A signal ends it at once, so it writes no report, what it had read into the Scans folder stays
+      there until the next scan removes it, & --app-scan-status says it ended without finishing. --app-scan-stop needs no signal & still works.
+    WARNING!!! A worker was started for a scan & found no job to take, so nothing was scanned.
+      From v0.0.2. --app-scan-worker was run, & the Scans folder held no job by the name it was given, or held one it could not remove.
+      A job is taken by removing it & only one removal of a name succeeds. So a second worker for one job finds none, & so does a
+      worker whose job was withdrawn because it took too long. Nobody types this command. A scan is started with  --app-scan PATH --detach .
+    WARNING!!! A scan of <FILE_PATH> was handed to a worker as <SCAN_ID>, & the worker did not begin it. The log of the worker says why.
+      From v0.0.2. --app-scan --detach started a worker & the worker took its job, & the scan had not written down that it began after 30 seconds.
+      The command exits with status 2. The worker logged its own reason, in the logfile named Worker-<SCAN_ID> in root's log folder,
+      which is Engine in the data location. The usual reason is that another scan began first, which that log records as a warning.
+    WARNING!!! The scan <SCAN_ID> could not write down how far it is, so --app-scan-status may show less than it has done. <ADDITIONAL_DATA>
+      From v0.0.2. A scan writes scan.state in the Scans folder about every five seconds, & one write failed. The scan goes on,
+      because what it finds is still logged, acted on & reported. It says this once, however often a write fails. It is usually a full disk.
+    WARNING!!! The scan <SCAN_ID> ended with status <STATUS> & could not write that down, so --app-scan-status will say it ended without finishing. <ADDITIONAL_DATA>
+      From v0.0.2. The last write of scan.state failed. The scan did finish, & its report & this log say what it found.
+      --app-scan-status reads scan.state, finds a scan that says it is running & has no process, & says it ended without finishing.
+      The next scan writes the file again. It is usually a full disk.
+    WARNING!!! What a scan read into <FILE_PATH> could not be removed. <ADDITIONAL_DATA>
+      A scan reads each file into the Scans folder of the data location & removes it once it is judged. Something there could
+      not be removed when the scan ended. The next scan removes it before it starts. Only root can open that folder.
+    WARNING!!! The command <COMMAND> was supplied, & HRProtect has no such command.
+      An argument beginning --app is handed to HRProtect, & this one is none of the commands HRProtect has.
+      What is printed with it lists them, & -h says what each does.
+      <COMMAND> is what was typed, which sanitize() cleaned & found unchanged but for the two dashes it begins with.
+    WARNING!!! A command beginning --app was refused, because it holds something a command may not.
+      What was typed after the entry point began --app, & sanitize() had to change it to make a command of it, as it makes
+      app-scan of --app-scan.php. A command is matched as it was typed, so nothing was run. What was typed is not logged.
+    WARNING!!! The command <COMMAND> was refused, because what followed it is not something a path or a name may hold.
+      What followed the command held a control character, named a stream such as phar://, or was longer than PHP opens.
+      The kernel's sanitizePath() accepts what an operator types whole or refuses it whole, & a command is not run with what it refused.
+      Nothing was scanned & nothing was moved. A file whose name holds a control character is scanned by naming the folder it is in.
+    WARNING!!! The command <COMMAND> was refused, because something was typed after a flag & would not have been read.
+      From v0.0.2. -y & --detach are flags, & so is --probe from v0.0.5, & a flag is typed last. The kernel hands a command the two values that follow it, so a value
+      typed after a flag is in neither & would have been lost. A scan would have run with the default scanner & not the one that was typed.
+      Nothing was run, & the command exits with status 2. Type the flag after everything else, as  --app-scan PATH SCANNER --detach .
+    WARNING!!! The command <COMMAND> was refused, because the Engine is not loaded.
+      Every command of HRProtect runs a pipeline, & the Engine holds the pipelines. -v says why the Engine did not load.
+    WARNING!!! The command <COMMAND> was refused to <USERNAME>, because only root may run it.
+      A scan reads files no other account may read, & the quarantine is a folder no other account may open. Run it with sudo.
+    WARNING!!! A web request was refused, because this release has no web interface.
+      A browser reached protectCore.php. It was told that this server offers no web interface, & nothing else was done.
+      Many of these mean the installation is somewhere a web server serves, which -fp corrects by moving it into the data location.
+    WARNING!!! The <SCANNER> scanner is not working & was set aside by the scan <SCAN_ID>, which goes on without it. <ADDITIONAL_DATA>
+      From v0.0.4. The scanner left single files in a row unfinished, was handed a file of HRProtect's own, & could not judge that either.
+      It is not run again in this scan. The other scanners go on, & what they call clean from then on is counted as judged by fewer
+      scanners than were asked for, & never as clean. A scan that found nothing then exits with status 3 & not 0.
+      The files the scanner left unfinished before it was asked are in the report as not read in full.
+      What follows the message says how many those were, which is 3 unless the scanner had judged that file earlier in the scan.
+      Where no other scanner was running the scan stops, with error 50006.
+      Nothing that is scanned can cause this. Only the file of HRProtect's own can set a scanner aside.
+      That file is hrprotect-scanner-check.txt, & the scanner's own pipeline may have logged what it made of it just above this entry.
+    WARNING!!! The <SCANNER> scanner left <COUNT> file(s) in a row unfinished, & the scan <SCAN_ID> could not make the file it would have handed it to learn whether it is working. The scanner is still run.
+      From v0.0.4. The file HRProtect hands a scanner to learn whether it is working is made in the Scans folder, & could not be made.
+      It is usually a full disk. The scanner was asked nothing, so it is not set aside, & it is asked again after twice as many files.
+    WARNING!!! The scan <SCAN_ID> was asked to keep count of a scanner that has no name. Nothing was counted, & no scanner was set aside for it.
+      From v0.0.4. A scan counts what each scanner leaves unfinished by the name of the scanner, & was handed something that is not a name.
+      It is a fault in this application & not in what was scanned. The scan goes on, & the scanner is run as it was before v0.0.4.
+    WARNING!!! What the scan <SCAN_ID> counted could not be read, so it ends with status 3 whatever it found.
+      From v0.0.4. The exit status of a scan is decided from what it counted, & one of those counts was missing or was not a number.
+      It is a fault in this application & not in what was scanned. Status 3 says not everything is known to be clean, which is all that
+      can be said. The findings above it in the log & in the report of the scan are still what the scanners said.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+WARNINGS ABOUT THE QUARANTINE
+  A warning carries no error number & never halts anything. Each says what happened & what was done about it.
+  Every one of these is from v0.0.1, & each records something an administrator chose to do, so that it can be found afterwards.
+  The core raises these, from protectCore.php.
+    WARNING!!! The quarantined file <QUARANTINE_ID> was put back at <FILE_PATH>. <ADDITIONAL_DATA>
+      --app-restore put a quarantined file back. A file a scanner did not call clean is in use again, which is why it is a warning.
+      What follows the path is what the administrator was told. A file that belongs to root & only root can read went back
+      without its owner, because the account has no name on this host or the folder is not root's alone, & the owner, group & mode
+      to give it by hand are named. A file that is not as it was when it was quarantined was written to by something that had it open.
+    WARNING!!! The quarantined file <QUARANTINE_ID>, which was <FILE_PATH>, was removed for good.
+      --app-purge removed a quarantined file & its record, after the administrator answered YES or gave -y. It cannot be put back.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+WARNINGS ABOUT COVERAGE
+  A warning carries no error number & never halts anything. Each says what happened & what was done about it.
+  Every one of these is from v0.0.5. Documentation/ABOUT_COVERAGE.txt says what a part is, where one may stand & what whole means.
+  The core raises these, from protectCore.php.
+    WARNING!!! Coverage is not whole. <ADDITIONAL_DATA>
+      --app-coverage was run, & a part of HRProtect that is expected is not watching. What follows names each such part & where it stands,
+      as  ClamAV is detached, Event Core is unable.  & then whatever else was said, such as that no scanner is ready.
+      detached means the part is not installed. refused means it is installed & is not the version that is pinned, or what it declares was refused.
+      unable means it is installed, pinned & switched on, & cannot do its work. The command exits with status 1.
+      Run  sudo php protectCore.php --app-coverage  to see every part with the reason beside it. Nothing was changed, & nothing stopped.
+      A part an administrator means to do without is taken out of $EngineAcceptedPipelines in the contract, or switched off in config.php.
+    WARNING!!! Coverage was asked for with --probe, & no scanner was handed a file. <ADDITIONAL_DATA>
+      --app-coverage --probe was run while the lock that keeps two scans apart was held, by a scan or by another --app-coverage --probe.
+      Nothing was found wanting by looking, & no scanner was asked anything, so whether each can judge a file is not known.
+      The command exits with status 3. Run it again when the scan has ended. --app-scan-status says whether one is running.
+    WARNING!!! What is watching could not be said. <ADDITIONAL_DATA>
+      --app-coverage could not list the parts of HRProtect, & what follows says why. The command exits with status 2.
+      Either the Pipeline Core is not loaded, in which case no pipeline can be run & no scan can start, or the contract accepts no pipeline.
+      php protectCore.php -v  says which, & the Engine's own warning above this entry says what it found.
+    WARNING!!! The command --app-coverage was refused, because it takes no value & one was typed.
+      Something was typed after --app-coverage that is not a flag. The command takes none, so nothing was looked at & it exits with status 2.
+      It is refused because a value that is not read is usually --probe typed without its dashes, & the parts would then be listed
+      without a scanner having been handed a file, & nothing would say so.
+    WARNING!!! The scan <SCAN_ID> could not say what was watching when it began, so its report does not. <ADDITIONAL_DATA>
+      A scan asks where every part stands as it begins & keeps the answer in its report, under Coverage. This one could not list the parts,
+      & what follows says why. The scan goes on & does nothing differently, & its report holds no parts & the reason.
+      A scan needs the Pipeline Core & a scanner pipeline to have started at all, so this is a fault in HRProtect & is worth reporting.
+    WARNING!!! What a scanner was handed or wrote in <FILE_PATH> could not be removed. <ADDITIONAL_DATA>
+      --app-coverage --probe hands each scanner a file in the Scans folder of the data location, & removes what it made when it is done.
+      Something there could not be removed. The next scan removes it before it starts. Only root can open that folder.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+WARNINGS ABOUT A SCAN ON A SCHEDULE
+  A warning carries no error number & never halts anything. Each says what happened & what was done about it.
+  Every one of these is from v0.0.7. Documentation/ABOUT_SCANNING.txt says how a scan is put on a schedule & what a run does.
+  A timer runs --app-scan-scheduled, so each is also in the journal of its unit:  sudo journalctl -u hrprotect-scan.service
+  The core raises these, from protectCore.php.
+    WARNING!!! The scan on a schedule scanned nothing. <ADDITIONAL_DATA>
+      --app-scan-scheduled ran & no path was scanned. What follows says why. The command exits with status 2, so its unit is failed.
+      No path set means --Scheduled Scan Paths-- in config.php is empty. A timer that is enabled then scans nothing each time it runs.
+      A release installed over another brings its own config.php, so this follows an upgrade. Set the paths again, with  --config .
+      Not text means the setting is something other than quoted text, such as an array. It is written  '/home, /var/www' .
+      Nothing that can be scanned means every entry was left out, & a warning above this one names each.
+      No scanner means --Default Virus Scanner-- names none that is installed.  php protectCore.php -v  says which are.
+    WARNING!!! The scan on a schedule scanned <COUNT> of <COUNT> path(s) & ended with status <STATUS>.<ADDITIONAL_DATA>
+      A run ended with status 2 or 3. Status 3 means nothing was found, & a path was not scanned or was not read in full.
+      Status 2 means no path was scanned, as where another scan held the lock for the whole of the run.
+      The entries above it say which path & why, & the report of each scan says what was not read.
+      What follows says so where a scan of it was stopped, which ends the run. A run that ended with status 0 or 1 is not a warning.
+    WARNING!!! The scan on a schedule was not given every path it was asked for. <ADDITIONAL_DATA>
+      An entry of --Scheduled Scan Paths-- is not an absolute path, or there are more than sixteen. What follows names the entry.
+      It is left out & counted as a path that was asked for & not scanned, so the run ends with status 3 at best & never calls it clean.
+      A path is written from the filesystem root, as /home is. One that holds a comma cannot be named, & the folder that holds it can.
+    WARNING!!! The scan on a schedule passed over <FILE_PATH>. <ADDITIONAL_DATA>
+      A path the setting names could not be scanned, & what follows is what --app-scan would have said of it.
+      It does not exist, is not a file or a folder, or is one a scan does not read. The run went on to the next path.
+    WARNING!!! How the scan on a schedule went could not be written down, so --app-coverage will not say when it last ran. <ADDITIONAL_DATA>
+      A run writes six numbers into schedule.state in the Scans folder as it ends, & could not. What follows says why. It is usually a full disk.
+      Nothing else is affected. The scans ran, & their reports & events were kept.
+    WARNING!!! The command --app-scan-scheduled was refused, because it takes no value & one was typed.
+      Something was typed after --app-scan-scheduled. The command takes none, so nothing was scanned & it exits with status 2.
+      What it scans is --Scheduled Scan Paths-- in config.php. A path is scanned once by naming it to --app-scan.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+WARNINGS ABOUT A CHECK OF COVERAGE ON A SCHEDULE
+  A warning carries no error number & never halts anything. Each says what happened & what was done about it.
+  Every one of these is from v0.0.8. Documentation/ABOUT_COVERAGE.txt says how the check is put on a schedule & what a check does.
+  A timer runs --app-coverage-scheduled, so each is also in the journal of its unit:  sudo journalctl -u hrprotect-coverage.service
+  The core raises these, from protectCore.php.
+    WARNING!!! A part stopped watching. <PART> was <STATE> at the last check of coverage, on <DATE>, & is <STATE>. <ADDITIONAL_DATA>
+      --app-coverage-scheduled found a part that was ready when the last check looked & is not now. It is said once, by the check that found it.
+      The second state is off, detached, refused or unable, & what follows it is what the row of the part says, which names what to run.
+      Where the part is no longer a part of this installation, the contract no longer accepts its pipeline, & nothing follows.
+      It is also an event, coverage.lost, where the event record is kept. It is of high severity where the part is detached, refused or unable,
+      & of medium severity where it is off or no longer listed, because somebody with root chose that.
+      Run  sudo php protectCore.php --app-coverage  to see every part as it stands now.
+    WARNING!!! A part is watching that was not. <PART> was <STATE> at the last check of coverage, on <DATE>, & is ready.
+      --app-coverage-scheduled found a part that was off, detached, refused or unable when the last check looked & is ready now.
+      It is a warning so that the log holds both ends of the time a part was not watching, whether or not the event record is kept.
+      It is also an event, coverage.gained, of severity info. Nothing needs to be done.
+    WARNING!!! A check of coverage on a schedule had no earlier one to compare with, so it said nothing of what changed. <ADDITIONAL_DATA>
+      --app-coverage-scheduled read no record of an earlier check, & what follows says why.
+      That no check has written down what it saw is what the first check an installation runs finds, & is expected once.
+      That what the last check wrote down could not be read, or is not what a check writes, means coverage.state in the Scans folder
+      was changed by something other than HRProtect, or the Scans folder is no longer root's alone. Run  sudo php protectCore.php -fp .
+      Any of the three on an installation that has run checks before means the record of the last one is gone, which is worth looking at,
+      because a part that stopped watching in between is then not said to have. The parts are listed as they stand, & the check writes a new record.
+      It is also an event, coverage.baseline, which holds every part with its state.
+    WARNING!!! The check of coverage on a schedule found coverage not whole. <ADDITIONAL_DATA>
+      --app-coverage-scheduled ran, & a part of HRProtect that is expected is not watching. What follows names each such part & where it stands,
+      & then whatever else was said, such as that no scanner is ready. It is said by every check until coverage is whole again.
+      The command exits with status 1, so its unit is failed, &  systemctl --failed  lists hrprotect-coverage.service.
+      Run  sudo php protectCore.php --app-coverage  to see every part with the reason beside it.
+    WARNING!!! The check of coverage on a schedule could not say what is watching. <ADDITIONAL_DATA>
+      --app-coverage-scheduled could not list the parts of HRProtect, & what follows says why. The command exits with status 2, so its unit is failed.
+      Either the Pipeline Core is not loaded or the contract accepts no pipeline, as for --app-coverage.  php protectCore.php -v  says which.
+      Nothing was compared & nothing was written down, so the next check that can list the parts compares with the last one that could.
+    WARNING!!! What the check of coverage on a schedule saw could not be written down, so the next check says again what this one said had changed. <ADDITIONAL_DATA>
+      A check writes coverage.state into the Scans folder once it has kept its events, & could not. What follows says why. It is usually a full disk,
+      or a Scans folder that is not root's alone, which  -fp  corrects.
+      Nothing was left out. The next check compares with the record before this one, so a change this check found is found again & its event is kept again.
+      Where there is no record at all, each check says that it has no earlier one to compare with, until one can be written.
+    WARNING!!! The command --app-coverage-scheduled was refused, because it takes no value & no flag, & one was typed.
+      Something was typed after --app-coverage-scheduled, or --probe was. The command takes neither, so nothing was looked at & it exits with status 2.
+      It hands no scanner a file, because it would have to take the lock that keeps two scans apart to do so.  --app-coverage --probe  does.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
