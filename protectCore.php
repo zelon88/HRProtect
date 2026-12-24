@@ -12,7 +12,7 @@
 // / & keeps what it is told to keep in a quarantine only root can open.
 // /
 // / File Information ...
-// / v1.0.0.
+// / v1.0.1.
 // / HRProtect Protect Core.
 // / This file contains the core logic of the application.
 // /
@@ -44,7 +44,7 @@ function verifyInstallation() {
   $CoreLoaded = TRUE;
   // / Define what version of HRProtect this core file represents.
   // / Note that this number does not have to match the version numbers of the Engine's components listed below.
-  $HRProtectVersion = 'v1.0.0';
+  $HRProtectVersion = 'v1.0.1';
   $HRProtectVersion = ltrim($HRProtectVersion, 'vV');
   // / Handed to the Engine here, where it is defined, so there is only ever one copy.
   $EngineApplicationVersion = $HRProtectVersion;
@@ -58,16 +58,16 @@ function verifyInstallation() {
   // / Engine & getAcceptedManagers() inside the Engine pins each one exactly.
   // / The Setup Core component version this core requires.
   // / This is an exact match. A component built for another core may not be called safely.
-  $RequiredSetupCoreVersion = 'v5.1.2r';
+  $RequiredSetupCoreVersion = 'v5.1.7r';
   $RequiredSetupCoreVersion = ltrim($RequiredSetupCoreVersion, 'vV');
   // / The Dependency Core component version this core requires.
   // / This is an exact match. A component built for another core may not be called safely.
-  $RequiredDependencyCoreVersion = 'v5.1.0r';
+  $RequiredDependencyCoreVersion = 'v5.1.7r';
   $RequiredDependencyCoreVersion = ltrim($RequiredDependencyCoreVersion, 'vV');
   // / The dependency manifest version this core requires, which is its own half's.
   // / Raise this whenever a dependency is added, removed, or its minimum version moves.
   // / The Engine pins its own half itself.
-  $RequiredDependsVersion = 'v0.0.9';
+  $RequiredDependsVersion = 'v1.0.1';
   $RequiredDependsVersion = ltrim($RequiredDependsVersion, 'vV');
   // / The Pipeline Core component version this core requires.
   // / This is an exact match, because a component built for another core may dispatch a scanner with arguments that have moved.
@@ -77,9 +77,9 @@ function verifyInstallation() {
   // / The Workflow Core, Authentication Core & Email Core component versions this core requires.
   // / Each is an exact match, for the reason every Engine core's is.
   // / This application offers no workflows & no accounts, & each is pinned all the same, because each ships with the Engine & -v reports each.
-  $RequiredWorkflowCoreVersion = 'v4.3.1r';
+  $RequiredWorkflowCoreVersion = 'v5.1.7r';
   $RequiredWorkflowCoreVersion = ltrim($RequiredWorkflowCoreVersion, 'vV');
-  $RequiredAuthenticationCoreVersion = 'v5.1.5r';
+  $RequiredAuthenticationCoreVersion = 'v5.1.7r';
   $RequiredAuthenticationCoreVersion = ltrim($RequiredAuthenticationCoreVersion, 'vV');
   $RequiredEmailCoreVersion = 'v5.0.0r';
   $RequiredEmailCoreVersion = ltrim($RequiredEmailCoreVersion, 'vV');
@@ -88,7 +88,7 @@ function verifyInstallation() {
   // / This is an exact match, for the reason every component's is. It is loaded when the first event is to be kept or read, & not before.
   // / One that is missing or mismatched is treated as absent. Nothing is recorded, & nothing else changes. See Documentation/ABOUT_EVENTS.txt.
   // / Each pin of an Engine component carries the mark its stamp carries, & an exact match compares the whole stamp. It is r where the file
-  // / is canon's, unchanged, & ur where this application changed it, which is engine.php alone, from v1.0.0.
+  // / is canon's, unchanged, & ur where this application changed it. engine.php carried ur at v1.0.0 alone, & is canon's again from v1.0.1.
   // / See Documentation/CODING_CONVENTIONS.txt, A STAMP MAY CARRY A LINEAGE MARK.
   $RequiredEventCoreVersion = 'v4.3.1r';
   $RequiredEventCoreVersion = ltrim($RequiredEventCoreVersion, 'vV');
@@ -96,7 +96,7 @@ function verifyInstallation() {
   // / This is an exact match & it is free, because the Engine is bundled with this release
   // / rather than installed beside it.
   // / --build cannot write this pin, because it runs inside the Engine. Move it by hand.
-  $RequiredEngineVersion = 'v5.1.5ur';
+  $RequiredEngineVersion = 'v5.1.7r';
   $RequiredEngineVersion = ltrim($RequiredEngineVersion, 'vV');
   // / No bootstrap script is pinned, because this application ships none.
   // / The Engine therefore accepts none, & -fp disables one that is put in Documentation/Build.
@@ -3022,7 +3022,7 @@ function applicationArgumentHandler($applicationCommand, $commandTarget, $comman
 // / by hand, with the version each file declares.
 // / The name this application goes by until config.php names it. The kernel labels whatever it reports with it before config.php is read.
 $DefaultApplicationName = 'HRProtect';
-$RequiredKernelVersion = 'v5.1.0r';
+$RequiredKernelVersion = 'v5.1.7r';
 $KernelFile = dirname(__FILE__).DIRECTORY_SEPARATOR.'Resources'.DIRECTORY_SEPARATOR.'Kernel'.DIRECTORY_SEPARATOR.'kernel.php';
 $KernelVersionMatch = array();
 if (!is_readable($KernelFile)) {

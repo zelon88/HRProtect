@@ -8,7 +8,7 @@
 // / https://www.gnu.org/licenses/gpl-3.0.html
 // /
 // / File Information ...
-// / v1.0.0.
+// / v1.0.1.
 // / This application's Engine settings, loaded after engineConfig.php, so anything it sets wins.
 // / engineConfig.php belongs to the Engine & is replaced wholesale when a newer Engine arrives, while this file belongs to the application & survives that.
 // / So an Engine upgrade is a directory copy.
@@ -123,7 +123,10 @@ $EngineSettingDefaults = array(
 // / Accepting a pipeline, or moving one to a new version, is one line here, & no Engine version moves for it.
 // / The order is the order pipelines are enumerated & listed in.
 // / Each is the Engine's library's from v0.0.9, adopted whole, at the version its own folder declares. The three were this application's
-// / own until then, & the library took each as it was. A pipeline's stamp carries no lineage mark, because a pipeline is not the Engine.
+// / own until then, & the library took each as it was. A pipeline that is the library's carries no lineage mark, because a pipeline is not the Engine.
+// / So the version a pipeline declares, & its pin here, never carry one, & the Pipeline Core refuses a pin that does.
+// / A file of a pipeline that this application changed carries ur on its own stamp, in its header, until the library has taken the change.
+// / Quarantine's pipeline.php & ScanCore's do, from v1.0.1. Documentation/ENGINE_RECONCILIATION_HRPROTECT.txt has each change.
 // / The ScanCore pipeline carries the ScanCore program in its own folder, at Resources/Pipelines/ScanCore/ScanCore.
 $EngineAcceptedPipelines = array(
   // / Scanner pipelines. They declare no formats & are chosen by name.

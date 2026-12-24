@@ -12,7 +12,7 @@
 // / & keeps what it is told to keep in a quarantine only root can open.
 // /
 // / File Information ...
-// / v0.0.9.
+// / v1.0.1.
 // / HRProtect Dependency Manifest, the application's half.
 // / This file is data. It defines nothing & does nothing.
 // / The Engine's verifyDependsManifest() reads it. Nothing else may.
@@ -54,7 +54,7 @@
 // / One that is optional & absent is a fact about the host & no problem. Git is declared that way here.
 // /
 // / Each dependency a pipeline runs has an approval record beside that pipeline, DEPENDENCY_APPROVALS.txt, & every fact in a
-// / record is read from this file & the Engine's half. Run  python3 -I Documentation/Build/hrconvert2-approvals.py --refresh
+// / record is read from this file & the Engine's half. Run  python3 -I Documentation/Build/engine-approvals.py --refresh
 // / after changing either. See Documentation/ABOUT_DEPENDENCIES.txt.
 // /
 // / Hardware Requirements ...
@@ -78,7 +78,7 @@ if (!isset($CoreLoaded) or $CoreLoaded !== TRUE) die('ERROR!!! HRProtect-2: This
 
 // / -----------------------------------------------------------------------------------
 // / The component version. protectCore.php reads this without executing the file.
-$DependsVersion = 'v0.0.9';
+$DependsVersion = 'v1.0.1';
 // / -----------------------------------------------------------------------------------
 
 // / -----------------------------------------------------------------------------------
@@ -110,12 +110,9 @@ $DependsManifest = array(
     'MinimumVersion' => '2.0', 'VersionCommand' => 'php '.escapeshellarg($InstLoc.DIRECTORY_SEPARATOR.'Resources'.DIRECTORY_SEPARATOR.'Pipelines'.DIRECTORY_SEPARATOR.'ScanCore'.DIRECTORY_SEPARATOR.'ScanCore'.DIRECTORY_SEPARATOR.'ScanCore.php').' -version', 'VersionPattern' => '/ScanCore v([0-9]+\\.[0-9]+)/',
     'Required' => TRUE, 'Subsystem' => 'Virus Scanning', 'Requires' => array('PHP'),
     'License' => 'GPL-3.0', 'Source' => 'Bundled at Resources/Pipelines/ScanCore/ScanCore', 'Purpose' => 'Scans files with definitions this project writes. Written & distributed by this project.'),
-  // / ScanCore reads compressed container members & png chunks with zlib, & reports them as incomplete without it.
-  // / It is declared from v0.0.9, because ScanCore v2.0.0 names it among what it needs. It scans without it.
-  array('Name' => 'PHP Zlib', 'Binary' => '', 'Type' => 'php-extension', 'Package' => 'zlib',
-    'MinimumVersion' => '', 'VersionCommand' => 'php -r "exit(extension_loaded(\'zlib\') ? 0 : 1);"', 'VersionPattern' => '',
-    'Required' => FALSE, 'Subsystem' => 'Virus Scanning', 'Requires' => array('PHP'),
-    'License' => 'PHP-3.01', 'Source' => 'https://www.php.net/manual/en/book.zlib.php', 'Purpose' => 'Lets ScanCore read compressed container members & png chunks, which it reports as incomplete without it.'),
+  // / PHP Zlib was declared here from v0.0.9 to v1.0.0, because ScanCore reads compressed container members & png chunks with zlib, & reports
+  // / them as incomplete without it. The Engine declares it from its v5.1.7, for its own use, & warns of a name that is in both halves of the
+  // / manifest. So it is the Engine's entry from v1.0.1, & ScanCore reads through the same extension as before.
   // / ClamAV is the host's own scanner, & HRProtect runs it where it is installed.
   // / It is optional, because ScanCore scans without it, & because the package a distribution ships brings a
   // / service that fetches signatures from ClamAV's mirrors, which is an administrator's decision to make.

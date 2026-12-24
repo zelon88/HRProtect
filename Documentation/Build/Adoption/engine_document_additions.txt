@@ -1026,24 +1026,24 @@ HRProtect made the change at its v0.0.9, & ENGINE_RECONCILIATION_HRPROTECT.txt r
 #### END
 
 #### FILE Documentation/ABOUT_DEPENDENCIES.txt
-#### IN --Where This Stands Today--
-HRPROTECT'S HALF OF THE MANIFEST DECLARES FOUR, FROM ITS v0.0.9.
+#### IN --Approving, Owning & Removing A Dependency--
+HRPROTECT'S HALF OF THE MANIFEST DECLARES THREE, FROM ITS v1.0.1.
   Git           system, optional. The record of the ScanCore pipeline names it, because ScanCore clones its update repository
                 with it where an administrator has ScanCore update itself. HRProtect never asks it to, so Git is used nowhere,
                 is never installed, & is no fault where the host has none.
   ScanCore      bundled, required, 2.0 or later. It is inside its pipeline, at Resources/Pipelines/ScanCore/ScanCore.
-  PHP Zlib      php-extension, optional. ScanCore reads a compressed member of a container with it, & reports one as
-                incomplete without it.
   ClamAV        apt, optional, the package clamav alone. HRProtect runs clamscan, & no daemon.
-The records of the two scanner pipelines were refreshed from this half by hrconvert2-approvals.py, & every answer in them was
-kept. The approval of ClamAV was given for the packages clamav & clamav-daemon. By the rule above an approval holds for the
-facts it was given, so that one was due a fresh audit for clamav alone. The maintainer gave it on 12/19/2026, & it holds.
-FROM HRPROTECT v1.0.0 THE ANSWERS ARE THE MAINTAINER'S RENEWALS, OF THE ENGINE'S v5.1.4, & RUN THROUGH 01/01/2028.
-The two records carry each renewed section word for word, & their facts were written again from this half. Six facts beside
-those answers are HRProtect's & differ from the library's: the package & the purpose of ClamAV, the install type & the purpose
-of Git, & whether ScanCore is required & its purpose. ClamAV & ScanCore are approved, & Git is not audited yet. The maintainer
-audited the approvals of ClamAV & of ScanCore again on 12/19/2026, for the four of those facts that are theirs, & each holds
-as it was given. No record was changed for it. Git's two facts wait for Git's audit.
+It declared PHP Zlib as well, from v0.0.9 to v1.0.0. The Engine declares that from its v5.1.7, & warns of a name that is in both
+halves, so the entry is the Engine's now. ScanCore still reads a compressed member of a container with it, & reports one as
+incomplete without it.
+HRPROTECT'S RECORDS ARE FILLED FROM THE REGISTER, FROM ITS v1.0.1.
+engine-approvals.py --refresh writes this manifest's facts into each record, & the Purple Team's approval_check.py --fill writes
+what the register approves for HRProtect, as its SOP-008 asks. Nobody writes an approval into a record by hand.
+The approval of ClamAV was given for the packages clamav & clamav-daemon. By the rule above an approval holds for the facts it
+was given, so that one was due a fresh audit for clamav alone. The maintainer gave it on 12/19/2026, & it holds.
+The answers are the maintainer's renewals, of the Engine's v5.1.4, & run through 01/01/2028. ClamAV & ScanCore are approved for
+HRProtect, & Git is not audited yet. The maintainer audited the approvals of ClamAV & of ScanCore again on 12/19/2026, for
+HRProtect's own facts, & each holds as it was given.
 #### END
 
 #### FILE Documentation/Build/Tests/README.txt
@@ -1052,7 +1052,7 @@ test_messages-cli.php IS HRPROTECT'S, FROM ITS v0.0.9, & WAITS IN ITS RECONCILIA
 
   sudo bash Documentation/Build/Tests/contained.sh php Documentation/Build/Tests/test_messages-cli.php
 
-It holds hrconvert2-messages-cli.php, the message checker, which had no suite. It writes small applications beneath its scratch
+It holds engine-messages-cli.php, the message checker, which had no suite. It writes small applications beneath its scratch
 folder, each with a catalogue & the code that raises what the catalogue documents, & runs the checker against each as a program.
 It holds what the checker still finds, STALE & UNDOCUMENTED, what it counts apart, another application's root file & a pipeline
 the tree does not carry, each form of the sentence that says who raises a block, & MISNAMED. Its last part runs the checker

@@ -1,5 +1,5 @@
 <?php
-// HRProtect v1.0.0 on the HRProprietary Engine v5.1.5. The unit suite of HRProtect's own commands on a schedule.
+// HRProtect v1.0.1 on the HRProprietary Engine v5.1.7. The unit suite of HRProtect's own commands on a schedule.
 // It holds the scan on a schedule: the two timers HRProtect asks the Engine for, the paths a run reads, what a run does & writes down,
 // & where --app-coverage says the schedule stands.
 // Until v0.0.9 it held the Engine's half as well, its sections 1 to 8: what a timer may be named, what a record is held to, the two units
@@ -66,7 +66,7 @@ function hookedExec($command, &$output, &$resultCode) {
   testStop('The code under test ran "'.$command.'", & this suite runs no such command.'); }
 eval('namespace hooked; function exec($command, &$output = NULL, &$resultCode = NULL) { return \hookedExec($command, $output, $resultCode); }');
 
-liftFunctions($tree.'/Resources/Kernel/kernel.php', array('getChildFunction', 'purgeSensitiveMemory', 'redeclare', 'printableText', 'sanitizePath', 'pathIsTrustedByRoot', 'findAccountDatabaseEntry', 'identifyRunningAccount', 'folderIsHeldForRoot', 'writeFileWithoutFollowing', 'readFileWithoutFollowing'), array('rename', 'unlink'));
+liftFunctions($tree.'/Resources/Kernel/kernel.php', array('getChildFunction', 'purgeSensitiveMemory', 'redeclare', 'printableText', 'sanitizePath', 'pathIsTrustedByRoot', 'findAccountDatabaseEntry', 'identifyRunningAccount', 'folderIsHeldForRoot', 'writeFileWithoutFollowing', 'readFileWithoutFollowing', 'temporaryPathBeside'), array('rename', 'unlink'));
 liftFunctions($tree.'/Resources/Engine/engine.php', array('systemdUnitFolder', 'applicationTimerNameIsValid'), array());
 liftFunctionsInto('hooked', $tree.'/Resources/Engine/Cores/setupCore.php', array('applicationCalendarIsReadable', 'examineApplicationTimer', 'readApplicationTimers', 'generateApplicationTimer', 'writeApplicationTimer', 'installApplicationTimers'), array('exec'));
 liftFunctions($tree.'/Resources/Engine/engine.php', array('claimPrivateFolder'), array());

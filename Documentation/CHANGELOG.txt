@@ -25,6 +25,38 @@ The authoritative list of dependencies is Resources/Engine/depends.php & Resourc
 
 
 --------------------
+COMMIT 12/23/2026
+v1.0.1 - HRProtect is brought to the canon HRProprietary Engine v5.1.7. No command of HRProtect's changed.
+
+-v1.0.1, on the HRProprietary Engine v5.1.7. The Engine is canon's, with the lineage mark r. engine.php is canon's again: the Engine has had Change 16 since its v5.1.6.
+-Harden how a quarantined file is put back.
+-The Engine's v5.1.6 & v5.1.7 are in ENGINE_CHANGELOG.txt. The kernel, engine.php, the Engine's manifest & template, eight cores & four managers are new copies. The App Core is new.
+-No setting is added. $ConfigVersion & $RequiredConfigVersion stay v1.0.0, & a config.php of v1.0.0 needs no repair. config.php gains one comment of the Engine's.
+-config.php & HRProtect's half of its template are stamped v1.0.1, for that comment.
+-The pins of the kernel, the Engine & the Setup, Dependency, Workflow & Authentication Cores in protectCore.php name v5.1.7r.
+-PHP Zlib is the Engine's to declare from its v5.1.7, so HRProtect's half of the manifest no longer does. It is v1.0.1, & protectCore.php pins it so.
+-The Engine's shared tools carry names of the Engine's own, as engine-check.py. Each old name runs the new tool for this one release.
+-HRProtect's Changes 13 & 14 are carried on engine-doccheck.py & engine-messages-cli.php, at v5.1.7ur. Its scripts & its fault list name the new tools.
+-engine-doccheck.py knows six more names the Engine's documents cite from its reference application & its library, as its Change 13 does for 26.
+-The approval records are written by engine-approvals.py & filled from the Purple Team's register by its approval_check.py, as SOP-008 asks. 6 of 33 are current.
+-README.md & the two security documents say no third party connection is made unless you ask for one, & that a scan sends nothing anywhere. Purple_Team CLR-0005.
+-README.md names Debian or Ubuntu Linux, & no longer says nothing an installation runs differs from the Engine. REL-HRProtect-v1.0.0's findings 1 & 7.
+-Going back to v1.0.0 is by hand. -fp from its tree is refused, because v1.0.1 holds the Engine's App Core, which v1.0.0 lacks. README.md has the two commands.
+-check_adoption.py lets a file of a pipeline hold a change that is marked ur & recorded, reads the mark of a changed suite, & leaves an approval record to RECORDS.
+-adopt_error_descriptions.py reads engine-doccheck.py. The old name is a wrapper now, which ran the whole check where it was read.
+-test_quarantine-cli.php lifts the kernel function the pipeline calls, & has 177 checks. It is the Engine's, changed here, & carries ur.
+-Five of HRProtect's six unit suites lift what the kernel's file functions call from v5.1.7, & carry v1.0.1. Each has the checks it had.
+-hrprotect-suites.sh runs 31 suites a round, four of them inside contained-install.sh, & names the six it leaves out. It ran 24.
+-hrprotect-e2e.sh has 1030 checks, where it had 996. Its part 26 is new, for Change 18.
+-hrprotect-upgrade.sh is the upgrade from v1.0.0, & the way back by hand, with the two commands README.md gives. 158 expectations.
+-hrprotect-e2e.sh, hrprotect-stop-as-systemd.sh & hrprotect-upgrade.sh stop with the reason where their installation can build no sandbox. Purple_Team NCR-0034.
+-README_HRPROTECT.txt says what a host must have: PHP's mbstring & xml, & an account that may build a user namespace in the runner. NCR-0034.
+-hrprotect-faults.json holds 20 faults & 2 controls. Eleven are F101-01 to F101-11, & hrprotect-plant.py runs test_quarantine-cli.php for one of them.
+-HRProtect's addition to Build/Tests/README.txt names the message checker engine-messages-cli.php.
+-ABOUT_COVERAGE.txt shows v1.0.1. HRProtect's addition to ABOUT_DEPENDENCIES.txt names three dependencies & the register.
+-ENGINE_RECONCILIATION_HRPROTECT.txt is brought to the Engine's v5.1.7. Change 16 is closed, Changes 17 & 18 are new, & it says what was seen in the Engine.
+
+--------------------
 COMMIT 12/21/2026
 v1.0.0 - HRProtect is brought to the canon HRProprietary Engine v5.1.5 & to the HonestRepair quality system. No command of HRProtect's changed.
 

@@ -4,11 +4,12 @@ None of this is part of what an installation runs. Nothing here is loaded by pro
 
 Through v0.0.9 these were kept in an archive outside the tree, in two folders, tests & adoption. From v1.0.0 they are in the tree,
 in this folder & in Documentation/Build/Adoption, so that a tool is kept where the code it measures is kept, at the same commit.
-Each does what it did, & took a name that says whose it is. THE TOOLS declares each. WHAT HAS BEEN RUN AT v1.0.0 follows it, with
-what v1.0.0 changed in the tests & what its runs found. Everything from THE RECORD THROUGH v0.0.9 on is as it was written then, but
-that each file is named as it was named when it came into the tree. Where the record names a file by tests/ & this folder does not
-hold it, WHAT LEFT THIS FOLDER says where it went. The record's hrprotect-upgrade-to-v009.sh is not in the tree either, & WHAT
-v1.0.0 CHANGES IN THE TESTS says what stands for it.
+THE TOOLS declares each as it stands at v1.0.1, & WHAT A HOST MUST HAVE says what a machine must have & allow before any of them
+is run on it. WHAT HAS BEEN RUN AT v1.0.1 follows, with what v1.0.1 changed in the tests & what its runs found. THE RECORD OF
+v1.0.0 is what this file said of that release, as it was written then, & everything from THE RECORD THROUGH v0.0.9 on is as it
+was written then as well, but that each file is named as it was named when it came into the tree. Where the record names a file
+by tests/ & this folder does not hold it, WHAT LEFT THIS FOLDER says where it went. The record's hrprotect-upgrade-to-v009.sh is
+not in the tree either, & WHAT v1.0.0 CHANGES IN THE TESTS says what stands for it.
 
 
 THE TOOLS.
@@ -19,8 +20,9 @@ The Engine declares its own tests & tools, in Documentation/Build/Tests/README.t
 
 Every command is typed in the root of the tree. TREE is that root, named from the filesystem root, with no link in it.
 ENGINE is the HRProprietary repository, or a starter kit of it, unpacked. It is read & never changed.
-EARLIER is the tree of the release before, which is v0.0.9, used for nothing else. It is read & never changed.
-Each needs root, bubblewrap & PHP 8.1 or later with posix, & none needs a network. What one needs beyond that is said beside it.
+EARLIER is the tree of the release before, which is v1.0.0, used for nothing else. It is read & never changed.
+Each needs root, bubblewrap & PHP 8.1 or later with posix, & none needs a network. What one needs beyond that is said beside it,
+& what the machine itself must have & allow is in WHAT A HOST MUST HAVE.
 Python is told to write no bytecode, so that nothing is left in the tree.
 
 A tree taken out of git is written out by  git -c tar.umask=022 archive . Git keeps one bit of a file's mode, so a tree written
@@ -61,31 +63,44 @@ THE SIX UNIT SUITES. Each lifts functions out of protectCore.php as the tree has
 THE RUNNER OF THE SUITES, which is how the Engine is exercised ten times for a release, as Purple_Team's SOP-005 asks.
 
   hrprotect-suites.sh               Measures   Nothing by itself. It runs every suite that can be run from HRProtect's root, each by its own
-                                               command inside contained.sh: eighteen of the Engine's & HRProtect's six.
+                                               command: twenty five of the Engine's & HRProtect's six. Four of the Engine's install the
+                                               application or build a sandbox as root, & are run inside contained-install.sh: test_folders,
+                                               test_listener, test_pdf_pages & test_sandbox_root. Every other is run inside contained.sh.
                                     Run        sudo bash Documentation/Build/Tests/hrprotect-suites.sh RESULTS [ROUNDS]
                                     Needs      What each suite needs. RESULTS, a folder that does not exist yet, named from the filesystem root.
-                                    Checks     None of its own. One round is 24 suite runs & 3622 checks, which it counts from each suite's last
+                                    Checks     None of its own. One round is 31 suite runs & 3958 checks, which it counts from each suite's last
                                                line. It writes one line for each run to RESULTS/summary.txt, & ends with ALL PASSED or NOT ALL PASSED.
-                                    Can fail   F100-02, the fault of F100-01: it says  NOT ALL PASSED. 1 of 24 suite runs did not exit 0.  &
-                                               exits 1. With the control C100-02 it says ALL PASSED & exits 0.
-                                    Cannot see test_starter-cli.php & test_limits-cli.php, which it leaves out & names in its summary. A suite that
-                                               was ended at forty minutes, or that stopped itself, leaves no count.
+                                    Can fail   F101-01, the fault of F100-01: it says  NOT ALL PASSED. 1 of 31 suite runs did not exit 0.  &
+                                               exits 1. F101-10, the runner itself handing test_folders-cli.php to contained.sh, where that suite
+                                               stops with 4 & judges nothing: it says  NOT ALL PASSED. 1 of 31 suite runs did not exit 0.  &
+                                               exits 1, because a suite that stopped has not passed. With the control C100-02 it says ALL PASSED
+                                               & exits 0.
+                                    Cannot see The six suites it leaves out & names in its summary. test_starter-cli.php is run from the Engine's
+                                               Starter. test_limits-cli.php, test_gate_programs-cli.php, test_outputs-cli.php,
+                                               test_pipeline_output-cli.php & test_session_files-cli.php each test a pipeline or a module HRProtect
+                                               does not carry, & stop from this root. Where the tree comes to hold one of those, the runner stops
+                                               before it runs anything & says which suite is no longer one to leave out. A suite that was ended at
+                                               forty minutes, or that stopped itself, leaves no count.
 
-THE RUNNERS. Each runs only inside contained-install.sh, against an installation it makes itself in memory.
+THE RUNNERS. Each runs only inside contained-install.sh, against an installation it makes itself in memory. From v1.0.1 each stops
+with status 4 & the reason, before it makes a check, where that installation can build no sandbox. WHAT A HOST MUST HAVE says when.
 
   hrprotect-e2e.sh                  Measures   Every command, run against an installation made with -fp, as an administrator runs it. From
-                                               v1.0.0, in its part 25, the sandbox a scan runs its scanner in, as root builds it.
+                                               v1.0.0, in its part 25, the sandbox a scan runs its scanner in, as root builds it. From v1.0.1,
+                                               in its part 26, the log ScanCore wrote, as it is read back.
                                     Run        sudo bash Documentation/Build/Tests/contained-install.sh bash Documentation/Build/Tests/hrprotect-e2e.sh TREE [ENGINE]
                                     Needs      ENGINE for three of its checks, which put a file of the Engine's into the installation to see it refused.
                                                ClamAV for the scenarios that use it. unshare for two of its parts, & each says what it skipped.
-                                    Checks     996, in under two minutes.
-                                    Can fail   F100-14, the pin of the Engine left at v5.1.0r: 776 of 996 fail, from -fp on. F100-15, the row
-                                               ABOUT_COVERAGE.txt shows left at 0.0.9: 1 fails. F100-16, a config.php without the setting the
-                                               Engine's v5.1.5 requires: 776 fail. F100-17, the sandbox root builds given no flag for /proc/sys:
+                                    Checks     1030, in about two minutes.
+                                    Can fail   F101-06, the pin of the Engine left at v5.1.5ur: 801 of 1030 fail, from -fp on. F101-07, the row
+                                               ABOUT_COVERAGE.txt shows left at 1.0.0: 1 fails. F100-16, a config.php without a setting the
+                                               Engine requires: 801 fail. F100-17, the sandbox root builds given no flag for /proc/sys:
                                                4 fail, the two scans of part 25 that must be clean, each by its status & by what it prints.
+                                               F101-09, a file whose log could not be read back given no line of its own: 18 fail, in part 26.
                                                A section that plants a fault of its own says so.
                                     Cannot see A web server, which no test here starts, so its web tests are skipped. systemd. A network. Of a
                                                sandbox, more than part 25 tries: three settings beneath /proc/sys, with each scanner, as root.
+                                               Of a log, more than part 26 tries: a link, a pipe & a file with a second name where the log was.
   hrprotect-stop-as-systemd.sh      Measures   A run on a schedule sent TERM as systemd sends it, at nine moments, with each scanner it finds.
                                     Run        sudo bash Documentation/Build/Tests/contained-install.sh bash Documentation/Build/Tests/hrprotect-stop-as-systemd.sh TREE
                                     Needs      ClamAV for the runs that use it. It is run three times for a release, because a signal lands
@@ -95,14 +110,15 @@ THE RUNNERS. Each runs only inside contained-install.sh, against an installation
                                     Can fail   F100-13, the warning of a scan a signal stopped made an error of HRProtect's own: 1 fails, the
                                                check that nothing in the log is an error but the 502 it allows.
                                     Cannot see What systemd then says of the unit. systemd is not running where this runs.
-  hrprotect-upgrade.sh              Measures   The upgrade to v1.0.0 from v0.0.9, by each way in, & the way back.
+  hrprotect-upgrade.sh              Measures   The upgrade to v1.0.1 from v1.0.0, by each way in, & the way back, which is by hand.
                                     Run        sudo bash Documentation/Build/Tests/contained-install.sh bash Documentation/Build/Tests/hrprotect-upgrade.sh EARLIER TREE
-                                    Needs      EARLIER, the tree of v0.0.9, as its release held it or as the repository holds it, used for nothing else.
-                                    Checks     153 expectations.
-                                    Can fail   F100-10, protectCore.php still requiring the config.php of v0.0.9: 5 of 153 fail. F100-11, the
-                                               Environment Core fetching master for -u=edge: 1 fails. F100-12, the Engine's template giving
-                                               the new setting another default: 2 fail.
-                                    Cannot see An upgrade from any release but v0.0.9. A timer that is enabled through an upgrade, because systemd is
+                                    Needs      EARLIER, the tree of v1.0.0, as its release held it or as the repository holds it, used for nothing else.
+                                    Checks     158 expectations.
+                                    Can fail   F101-03, protectCore.php requiring a config.php of v1.0.1 where the release adds no setting:
+                                               6 of 158 fail. F101-04, README.md naming another folder in the first command that goes back:
+                                               1 fails. F101-05, the config.php the release carries setting one value other than v1.0.0 did:
+                                               1 fails.
+                                    Cannot see An upgrade from any release but v1.0.0. A timer that is enabled through an upgrade, because systemd is
                                                not running where this runs. -u, because nothing here reaches a network.
 
 THE MUTATION RUNNER, which proves that the unit suites fail when the code they test is wrong.
@@ -118,6 +134,9 @@ THE MUTATION RUNNER, which proves that the unit suites fail when the code they t
   hrprotect-mutate-guards.json                 The 172 mutants written by hand: what each is, the text it is found by & the text put in its place.
   hrprotect-mutate-explained.txt               Each change that survives & alters nothing a suite could see, beneath the reason.
 
+  None of the three changed at v1.0.1, so each keeps the stamp it had. protectCore.php changed in its stamp, its version, seven pins
+  & one comment, none of them in a function, so the mutants are the ones v1.0.0 made.
+
 THE FAULT PLANTER, which proves that every other tool here fails when the tree is wrong. It is new at v1.0.0.
 
   hrprotect-plant.py                Measures   Whether each tool fails on the faults declared for it. It plants one at a time in a copy of the
@@ -125,19 +144,21 @@ THE FAULT PLANTER, which proves that every other tool here fails when the tree i
                                                the file back. Each tool must pass before its first fault & again after its last.
                                     Run        sudo python3 -I -B Documentation/Build/Tests/hrprotect-plant.py TREE ENGINE EARLIER SCRATCH [--faults=FILE] [--only=ID[,ID]] [--list]
                                     Needs      Python 3, & what each tool it runs needs. SCRATCH, a folder that does not exist yet, which every
-                                               account can read, outside /tmp, /DATA, /var/www/html, /mnt, /run & /sys. About twenty minutes.
+                                               account can read, outside /tmp, /DATA, /var/www/html, /mnt, /run & /sys. Thirty to thirty five minutes.
                                     Checks     One verdict for each entry: CAUGHT, NOT CAUGHT or NOT PLANTED for a fault, & HELD or DID NOT HOLD
                                                for a control. It exits 0 only where every fault was caught, every control held, every tool
                                                passed before & after, & the copy is the tree again, byte for byte & mode for mode.
                                     Can fail   hrprotect-faults-check.json, its own proof: NOT CAUGHT for P100-01 & P100-02, DID NOT HOLD for
-                                               P100-03, NOT PLANTED for P100-04 & CAUGHT for P100-05, then a last line that begins  4 fault(s):
+                                               P100-03, NOT PLANTED for P100-04 & CAUGHT for P100-05, then a line that begins  4 fault(s):
                                                1 caught & 3 not. 1 control(s): 0 held.  & it exits 1. A file of TREE changed while it ran
-                                               once, & it said that the copy was not the tree again & exited 1.
+                                               once, at v1.0.0, & it said that the copy was not the tree again & exited 1.
                                     Cannot see A fault nobody declared. It shows that each tool can fail, & not that it fails wherever it should.
-  hrprotect-faults.json                        The seventeen faults & two controls of v1.0.0, F100-01 to F100-17, C100-01 & C100-02: for each, the
-                                               tool that must catch it, the file, the text it is found by, the text put in its place & the line
-                                               the tool must then print. A text its file does not hold exactly once is NOT PLANTED, so the list
-                                               cannot fall behind the tree. A release adds its own entries & mends the ones its stamp moved.
+  hrprotect-faults.json                        The twenty faults & two controls of v1.0.1: for each, the tool that must catch it, the file, the text
+                                               it is found by, the text put in its place & the line the tool must then print. A text its file does
+                                               not hold exactly once is NOT PLANTED, so the list cannot fall behind the tree. A release adds its
+                                               own entries & writes again the ones its stamp moved. Nine faults & the two controls are v1.0.0's,
+                                               to the byte, & keep their names. Eleven are F101-01 to F101-11, & WHAT v1.0.1 CHANGES IN THE TESTS
+                                               says which of v1.0.0's each stands for.
   hrprotect-faults-check.json                  The five entries that prove the planter, P100-01 to P100-05. Each says the verdict it must get.
 
 THE ADOPTION SCRIPTS, in Documentation/Build/Adoption. They build the tree, & one of them holds it to the Engine.
@@ -147,7 +168,7 @@ THE ADOPTION SCRIPTS, in Documentation/Build/Adoption. They build the tree, & on
   check_adoption.py                 Measures   Whether the tree's copy of the Engine is the Engine as it is distributed, by the eight rules its header lists.
                                     Run        python3 -I -B Documentation/Build/Adoption/check_adoption.py ENGINE TREE
                                     Needs      Python 3 & ENGINE. Neither root nor bubblewrap. It reads both trees & changes neither.
-                                    Can fail   F100-06, a pin without its mark, in the one file of the Engine's that HRProtect changed: MARKS.
+                                    Can fail   F101-02, a pin without its mark in engine.php, which is the Engine's but for its marks: MARKS.
                                                F100-07, a line of the Environment Core put back: MARKS & RECORD. F100-08, a line of the Engine's
                                                taken out of a document: DOCUMENTS. F100-09, an added file left out of the record's list: RECORD.
                                                Twenty more were planted by hand at v0.0.9, & each failed it.
@@ -159,22 +180,198 @@ THE ADOPTION SCRIPTS, in Documentation/Build/Adoption. They build the tree, & on
                                     Can fail   It first writes the old Engine's files by the same rule & holds them to the base. A file where that fails is
                                                left alone & named. With the rule as it was first written, which marked every line of a stamp's
                                                shape, two files failed that proof & were named. As it is, it gave every file of the kernel's & the
-                                               Engine's at v5.1.0, byte for byte, before it wrote v5.1.5's.
+                                               Engine's at v5.1.0, byte for byte, before it wrote v5.1.5's. At v1.0.1 it brought a copy of v1.0.0
+                                               from the Engine's v5.1.5 to its v5.1.7: 69 same, 52 written, 19 added, 25 by hand & 0 gone. What
+                                               it wrote beneath Resources/Kernel & Resources/Engine is what the tree holds, but for engine.php,
+                                               which v1.0.0 had changed & which it left to be done by hand.
                                     Cannot see A file HRProtect changed, a document it adds to, a record or a pin of protectCore.php. It names each
                                                as left to do by hand.
   adopt_error_descriptions.py, engine_document_additions.txt, errors_block.txt, errors_guards.txt & errors_header_lines.txt
                                                What adopt.sh writes with. THE ADOPTION SCRIPTS, in the record, says what each holds.
 
 THREE OF THE ENGINE'S TOOLS ARE HRPROTECT'S COPIES OR ADDITIONS, & wait in Documentation/ENGINE_RECONCILIATION_HRPROTECT.txt as Changes 13, 14 & 15:
-Documentation/Build/hrconvert2-doccheck.py, Documentation/Build/hrconvert2-messages-cli.php & test_messages-cli.php in this folder.
+Documentation/Build/engine-doccheck.py, Documentation/Build/engine-messages-cli.php & test_messages-cli.php in this folder. The first two
+were hrconvert2-doccheck.py & hrconvert2-messages-cli.php until the Engine's v5.1.7.
 Documentation/Build/Tests/README.txt & Documentation/ABOUT_QUALITY_CONTROL.txt declare them. From v1.0.0 the planter holds each:
 F100-03, the message checker counting a block that names no file as another tree's, fails 2 of the 43 checks of test_messages-cli.php.
-F100-04, one of the twenty six names taken out of the doc checker's list, has the doc checker report NAMES & exit 1 from this root.
+F101-11, one of the twenty six names taken out of the doc checker's list, has the doc checker report NAMES & exit 1 from this root.
 F100-05, a line of the catalogue that no longer says what protectCore.php logs, has the message checker report UNDOCUMENTED & STALE.
 
-ONE FILE OF THE ENGINE ITSELF IS HRPROTECT'S COPY, CHANGED, Resources/Engine/engine.php, & waits in the same record as Change 16. It
-carries v5.1.5ur, & protectCore.php pins it so. Part 25 of hrprotect-e2e.sh holds the change, & F100-17 takes it out.
+TWO FILES OF THE ENGINE'S PIPELINES ARE HRPROTECT'S COPIES, CHANGED, & wait in the same record as Changes 17 & 18, from v1.0.1.
+Resources/Pipelines/Quarantine/pipeline.php carries v4.3.1ur, & the Engine's suite of that pipeline, test_quarantine-cli.php in this
+folder, is changed with it & carries v4.3.2ur. It has 177 checks where it had 176. F101-08 has the pipeline open the name itself
+where it makes a file, as it did until v1.0.1, & the suite fails 2 of the 177.
+Resources/Pipelines/ScanCore/pipeline.php carries v5.0.0ur. Part 26 of hrprotect-e2e.sh holds the change, & F101-09 takes its verdict out.
+Resources/Engine/engine.php is the Engine's own again, because the Engine has had Change 16 since its v5.1.6. Part 25 of
+hrprotect-e2e.sh still holds what that change did, & F100-17 still takes it out.
 
+
+WHAT A HOST MUST HAVE.
+
+Nothing here said this until v1.0.1, because every machine these were written on had it. The Purple Team's inspection of v1.0.0 was
+the first on a machine that did not, & its record NCR-0034 asks that it be said.
+
+  PHP's mbstring & xml       Three of the Engine's suites that hrprotect-suites.sh runs need them. Without mbstring test_userkeys-cli.php
+                             stops & test_kernel-cli.php fails one check, & without xml test_gate-cli.php fails twelve, as that inspection
+                             saw. On Debian or Ubuntu they are the packages php-mbstring & php-xml. An installation asks for mbstring too.
+  An account that may build a user namespace with bubblewrap, inside the runner
+                             hrprotect-e2e.sh, hrprotect-stop-as-systemd.sh & hrprotect-upgrade.sh install HRProtect in memory, inside
+                             contained-install.sh, & every scan there builds a sandbox. The planter runs those three, & the four
+                             suites of the Engine's that hrprotect-suites.sh runs inside the same runner need it as well.
+                             Ubuntu 24.04 as it is shipped refuses it: AppArmor denies an account no profile speaks for every
+                             capability inside a user namespace it builds. On a machine itself the Engine answers that with a copy of
+                             bubblewrap & a profile of its own, which -fp installs. The runner's root is read only, so neither can be
+                             installed in it, & an installation made there can run no scan.
+                             From v1.0.1 each of HRProtect's three looks at what the Engine said of the sandbox as its first -fp ended,
+                             & where that is  Bubblewrap cannot build a namespace.  it prints one line that begins STOPPED. & says why,
+                             & exits 4 before it makes a check. Until then each went on & failed: 244 of the 996 checks of
+                             hrprotect-e2e.sh, on the machine of that inspection. The Engine's four suites are the Engine's to stop.
+                             Such a machine is not one to run these on as it is. The Purple Team runs them in its test cell, on a
+                             computer whose kernel allows it, & NCR-0034 says what it does where the kernel does not.
+  /DATA & /var/www/html      contained-install.sh mounts memory over both, & stops with 66 where either is not a folder. An empty
+                             one is enough, & nothing is written to it.
+  A tree that is root's      Each tool run by root refuses a tree another account could write, or one beneath a folder another
+                             account owns. The message checker gives up root, so every account must be able to read the tree.
+  An account named www-data, ClamAV & unshare
+                             Said beside each tool that needs one. A tool that lacks ClamAV or unshare says what it skipped.
+
+Seen at v1.0.1, with a file that fails standing where bwrap is, for one run of the runner alone: each of the three printed the line
+& exited 4, hrprotect-e2e.sh & hrprotect-stop-as-systemd.sh with no other line, & hrprotect-upgrade.sh beneath the heading of its
+first section. No machine that restricts namespaces has run them since the change. WHAT v1.0.1 ADDS TO WHAT IS NOT CHECKED says so.
+
+
+WHAT HAS BEEN RUN AT v1.0.1.
+
+Each was run against the tree of the commit that holds this file, written out by  git -c tar.umask=022 archive , with PHP 8.3.6,
+bubblewrap 0.9.0 & ClamAV 1.5.5. ENGINE was the HRProprietary Engine's v5.1.7, its commit c86ccaa. EARLIER was the tree of v1.0.0.
+The status notes of the release name the commit & say when each was run.
+
+  test_hrprotect_check-cli.php         285 checks, every one passed.
+  test_hrprotect_coverage-cli.php      270 checks, every one passed.
+  test_hrprotect_schedule-cli.php      148 checks, every one passed.
+  test_hrprotect_scan-cli.php          316 checks, every one passed.
+  test_hrprotect_events-cli.php        304 checks, every one passed.
+  test_hrprotect_detach-cli.php        242 checks, every one passed.
+  hrprotect-suites.sh, ten rounds      ALL PASSED. 310 suite runs in 10 round(s), with 39580 checks counted from the suites' own last lines.
+  hrprotect-e2e.sh                     1030 checks, every one passed, with ENGINE named.
+  hrprotect-stop-as-systemd.sh         92 checks, every one passed, in each of three runs.
+  hrprotect-upgrade.sh                 158 expectations, every one met, with the tree of v1.0.0 as the repository holds it, & 158 with
+                                       it as the release of v1.0.0 was handed over. The two differ in one line of the CHANGELOG.
+  hrprotect-mutate.py --lines          1703 mutants. 1584 killed, 119 survived, & each of the 119 is explained.
+  hrprotect-mutate.py --guards         172 mutants written by hand, every one killed.
+  hrprotect-plant.py                   20 faults, every one caught. 2 controls, both held. Each of the 10 tools passed before its first
+                                       fault & again after its last.
+  hrprotect-plant.py, its own proof    The five entries of hrprotect-faults-check.json each came out as it says it must, & it exited 1.
+
+The six suites are 1,565 checks. One round of hrprotect-suites.sh is those & twenty five of the Engine's, 2,393 checks, which is 3,958.
+
+The Engine's own, each from the root of the tree.
+
+  The four checkers of Documentation/Build each pass: engine-check.py, engine-check.sh, engine-doccheck.py &
+  engine-messages-cli.php. The last holds 711 warnings & 173 errors to the catalogue, & counts 148 apart.
+  Twenty five suites of Documentation/Build/Tests are 2,393 checks, & every one passed, in each of the ten rounds. Four of them ran
+  inside contained-install.sh. test_folders-cli.php says that eight of its checks were not made, because no web server is in the
+  runner, & test_listener-cli.php & test_pdf_pages-cli.php each make one check, which holds an application with no listener & no
+  pages to saying so. The six the runner leaves out are named in THE TOOLS.
+  check_adoption.py passes against ENGINE. adopt.sh, run against a copy of the tree, ends in that check & leaves every byte of the
+  copy as it was.
+  engine-approvals.py --check exits 1 with 33 findings, & none is a fault of the tree's. 27 are dependencies nobody has audited, one
+  more than at v1.0.0, because the record of the ScanCore pipeline names PHP Zlib now. 6 are approvals it calls OFFPOLICY, each
+  current through 01/01/2028, as at v1.0.0. From v1.0.1 the Purple Team's own approval_check.py holds the records to its register
+  as well, as its SOP-008 asks, & the status notes say what it printed.
+
+WHAT v1.0.1 CHANGES IN THE TESTS.
+
+v1.0.1 changes no command of HRProtect's. It brings the tree to the Engine's v5.1.7, & hardens two pipelines. The Engine renamed
+its four checkers & its approvals tool at v5.1.7, & brought eleven suites. Its tests were finished after the Owner's freeze.
+
+  hrprotect-suites.sh              Places the Engine's eleven new suites. Four are run inside contained-install.sh, as each asks. Four
+                                   are left out by name with test_limits-cli.php & test_starter-cli.php, because each stops from this
+                                   root, & the runner stops where the tree holds what one of them tests. A round is 31 suite runs
+                                   where it was 24. Before this a round ended  NOT ALL PASSED. 8 of 35 suite runs did not exit 0.
+  The six unit suites              Five lift what the kernel's file functions call from the Engine's v5.1.7: temporaryPathBeside() in each
+                                   of the five, & createFileWithoutFollowing() as well in test_hrprotect_events-cli.php &
+                                   test_hrprotect_detach-cli.php. As v1.0.0 had them, each of the five stops with status 4 against
+                                   this tree & names the function it lacks, which was seen again with v1.0.0's five put into a copy of
+                                   the tree. Each of the five carries v1.0.1 on its first line. test_hrprotect_coverage-cli.php lifts
+                                   no function that calls either, did not change & keeps the stamp it had. No check changed, & each
+                                   has the count it had.
+  test_quarantine-cli.php          The Engine's, changed here with Change 17. It lifts the kernel's createFileWithoutFollowing(), makes one
+                                   long path in a folder only root can change, where it made it in a folder another account owns, & gains
+                                   one check, that nothing is made in a folder another account could replace. 177 checks.
+  hrprotect-e2e.sh                 Part 26 is new, with 34 of its checks: the log ScanCore wrote, as it is read back. A file of the script's
+                                   own stands where ScanCore.php is, & its header says what that file does. The part that was 26 is 27.
+                                   1030 checks, where it had 996. It stops with a reason where its installation can build no sandbox.
+  hrprotect-upgrade.sh             Written again, for the upgrade to v1.0.1 from v1.0.0. Its header lists its eight sections. It holds
+                                   what is true of this pair & was not of the last: no setting is added, so the config.php of v1.0.0
+                                   is used as it is & a repair writes nothing, & the way back is refused to -fp & is made by hand,
+                                   with the two commands README.md gives, which it reads there before it runs them. What it held of
+                                   v0.0.9 is in THE RECORD OF v1.0.0. It stops with a reason as hrprotect-e2e.sh does.
+  hrprotect-stop-as-systemd.sh     Stops with a reason as hrprotect-e2e.sh does. Nothing else changed, & it has the 92 checks it had.
+  hrprotect-plant.py               Runs test_quarantine-cli.php, which makes ten tools, & names the Engine's two checkers as the Engine
+                                   names them from its v5.1.7.
+  hrprotect-faults.json            Nine faults & the two controls are v1.0.0's, to the byte. Eight of v1.0.0's are written again under a
+                                   name of v1.0.1's: F100-02 is F101-01, F100-04 is F101-11, F100-06 is F101-02, F100-10, F100-11 &
+                                   F100-12 are F101-03, F101-04 & F101-05, F100-14 is F101-06 & F100-15 is F101-07. Seven of them named
+                                   text that moved, & F100-04 named a name the checker no longer misses, as the runs found. The three
+                                   of the upgrade are other faults than they were, because the upgrade is another. Three are new:
+                                   F101-08 for Change 17, F101-09 for Change 18 & F101-10 for the runner of the suites.
+  check_adoption.py                Lets a file of a pipeline hold a change that is marked ur & recorded, reads the mark of a suite that
+                                   was changed, & leaves an approval record to the Purple Team's records.
+  adopt_error_descriptions.py      Reads engine-doccheck.py. The old name is a wrapper from the Engine's v5.1.7, which runs the whole
+                                   check where it is read.
+
+WHAT THE RUNS OF v1.0.1 FOUND. Each was fixed, & none was left as a note.
+
+  IN THE TREE.
+
+  Every command warned that two halves of the manifest named PHP Zlib. The Engine declares it from its v5.1.7, & HRProtect's half
+  still did. hrprotect-e2e.sh caught the warning at the first candidate, & HRProtect's half no longer names it.
+
+  The header of the config.php the release carries read v1.0.0, though the file gained a comment of the Engine's. It & HRProtect's
+  half of the template read v1.0.1. $ConfigVersion is v1.0.0 still, because no setting was added.
+
+  IN THE TESTS & TOOLS.
+
+  The stand-in of part 26 of hrprotect-e2e.sh looked at the name it was handed, which for a scan of a folder is the folder a set of
+  files was staged in. So the scan of four files together left every log as it was, & three checks failed that should have passed.
+  It looks inside a folder it is handed now. A scan of one file was right from the first.
+
+  Two expectations of the new hrprotect-upgrade.sh were wrong the first time. One held that a file put back is root's & 0600. It
+  goes back with the owner & the mode it had, & the test now gives the file a mode of its own first & holds the restore to it. The
+  other held the installation that was moved out to the whole tree, & the tree holds .github, which -fp installs nowhere.
+
+  F100-04 was not caught. It takes makeWorkFolder out of the doc checker's list, & the checker passed with it out, because two
+  suites the Engine brought in its v5.1.7 define a stand-in of that name, & the checker takes a function any PHP file of the tree
+  defines for defined. The planter said NOT CAUGHT, which is what it is for. F101-11 takes out withoutRefusedFormats, which no
+  suite defines, & is caught. The reconciliation record tells the Engine's maintainer what the checker counts.
+
+  F101-03 named a line the upgrade test does not print for it. A config.php whose stamp is behind is refused by nothing while no
+  setting is missing, so -fp installed the release with the fault in it, & what failed was the repair, which offered to move the
+  stamp. The fault is caught, by 6 of the test's expectations, & names the first of them.
+
+  The five unit suites v1.0.1 changed still read v1.0.0 on the Engine's v5.1.5 on their first line, & this file said that each of
+  the six lifts two more functions of the kernel's. Three lift one more, two lift two more & one is as it was. Both were found by
+  reading the documents against the tree while the full pass of the second candidate ran. Each suite carries its release now, this
+  file says what each lifts, & the full pass was begun again on the commit that holds both.
+
+WHAT v1.0.1 ADDS TO WHAT IS NOT CHECKED.
+
+  An installation of v0.0.9 or earlier brought straight to v1.0.1. hrprotect-upgrade.sh begins at v1.0.0.
+  The three installing tests on a machine that restricts user namespaces, since they were given their stop. The stop was seen with a
+  file that fails standing where bwrap is, & not on such a machine.
+  The four suites of the Engine's that install, on such a machine. Each is the Engine's to stop there.
+  A machine whose PHP lacks mbstring or xml. Every machine this build has run on has both.
+  Of how the Quarantine pipeline makes a file, what test_quarantine-cli.php does not try. The Engine's own test_kernel-cli.php holds
+  the kernel function the pipeline calls, createFileWithoutFollowing(), & passes from this root.
+  Of how ScanCore's log is read back, what part 26 of hrprotect-e2e.sh does not try. It tries a link, a pipe & a second name, each
+  put where the log was once ScanCore had ended. The Engine's suites lift the kernel function the pipeline calls there,
+  readFileWithoutFollowing(), for the functions that call it, & no suite holds it alone.
+  The planter's faults are the twenty that were declared. A tool here can still pass a fault nobody thought of.
+
+
+THE RECORD OF v1.0.0. Everything from here to THE RECORD THROUGH v0.0.9 is as v1.0.0 wrote it, & names each tool & each fault as it
+was named then. hrconvert2-check.py & the three beside it are engine-check.py & the three beside it from v1.0.1.
 
 WHAT HAS BEEN RUN AT v1.0.0.
 

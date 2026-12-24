@@ -56,7 +56,7 @@ It is root's alone, as every command of HRProtect is.
 
 What is printed, as HRProtect is shipped, on a server that has ClamAV:
 
-  What is watching, as HRProtect 1.0.0 stands on this server.
+  What is watching, as HRProtect 1.0.1 stands on this server.
 
     This machine
       ScanCore        scanner   ready     5.0.1     It is the default scanner.
@@ -347,7 +347,7 @@ What a check does with what it sees.
 What is printed is what --app-coverage prints, then a line for each part that changed, or one line saying that none did, then whether coverage is whole.
 On a server where only the timer of the check is enabled, & nothing has changed:
 
-  What is watching, as HRProtect 1.0.0 stands on this server.
+  What is watching, as HRProtect 1.0.1 stands on this server.
 
     This machine
       ScanCore        scanner   ready     5.0.1     It is the default scanner.

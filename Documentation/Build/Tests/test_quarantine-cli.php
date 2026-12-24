@@ -1,5 +1,5 @@
 <?php
-// HRProprietary Engine v4.3.2. The unit suite of the Quarantine pipeline & the kernel's enterFolderWithoutFollowing().
+// HRProprietary Engine v4.3.2ur. The unit suite of the Quarantine pipeline & the kernel's enterFolderWithoutFollowing().
 // It was HRProtect's tests/test_quarantine.php, from its v0.0.7, which the Engine's library took with the pipeline in v4.3.1.
 //
 //   sudo bash Documentation/Build/Tests/contained.sh php Documentation/Build/Tests/test_quarantine-cli.php
@@ -38,7 +38,7 @@ $kernel = $tree.'/Resources/Kernel/kernel.php';
 $pipeline = $tree.'/Resources/Pipelines/Quarantine/pipeline.php';
 // The kernel writes a file by renaming one it finished, & removes one by unlinking it. The pipeline removes what it copied & what it purges.
 // Each is what is under test, & each is handed nothing but paths beneath the scratch folders.
-liftFunctions($kernel, array('getChildFunction', 'purgeSensitiveMemory', 'redeclare', 'printableText', 'pathIsTrustedByRoot', 'findAccountDatabaseEntry', 'identifyRunningAccount', 'folderIsHeldForRoot', 'enterFolderWithoutFollowing', 'writeFileWithoutFollowing', 'readFileWithoutFollowing', 'removeFileWithoutFollowing', 'changeOwnerWithoutFollowing'), array('rename', 'unlink', 'removeFileWithoutFollowing'));
+liftFunctions($kernel, array('getChildFunction', 'purgeSensitiveMemory', 'redeclare', 'printableText', 'pathIsTrustedByRoot', 'findAccountDatabaseEntry', 'identifyRunningAccount', 'folderIsHeldForRoot', 'enterFolderWithoutFollowing', 'temporaryPathBeside', 'createFileWithoutFollowing', 'writeFileWithoutFollowing', 'readFileWithoutFollowing', 'removeFileWithoutFollowing', 'changeOwnerWithoutFollowing'), array('rename', 'unlink', 'removeFileWithoutFollowing'));
 liftFunctions($pipeline, array('quarantineIdIsValid', 'copyHandleToNewFile', 'readQuarantineRecord', 'listQuarantinedFiles', 'quarantineIsRootsAlone', 'quarantineFile', 'restoreQuarantinedFile', 'purgeQuarantinedFile', 'operateOnQuarantine'), array('unlink', 'removeFileWithoutFollowing'));
 // The same nine a second time, in a namespace, with a stand-in for each call a check of section 19 takes the place of.
 standInFor('hooked', array('fopen', 'fstat', 'lstat', 'link', 'stream_copy_to_stream', 'fflush', 'hash_file', 'posix_geteuid', 'function_exists', 'chdir', 'stat', 'folderIsHeldForRoot', 'changeOwnerWithoutFollowing', 'removeFileWithoutFollowing'));
@@ -520,8 +520,16 @@ setHooks(array('stream_copy_to_stream' => answer(FALSE)));
 list ($copied, $bytes, $notice) = \hooked\copyHandleToNewFile($sourceHandle, $r2.'/unwritten', 0600);
 clearstatcache(TRUE);
 check('a copy that could not be written is not called made, & what was begun is removed', $copied === FALSE && $bytes === 0 && $notice === 'The copy at '.$r2.'/unwritten could not be written in full.' && !file_exists($r2.'/unwritten'), $notice);
-list ($copied, $bytes, $notice) = \hooked\copyHandleToNewFile($sourceHandle, $longFolder.'/unwritten', 0600);
-check('a copy that failed at the end of a long path names 1000 bytes of it', $copied === FALSE && $notice === 'The copy at '.cut($longFolder.'/unwritten').' could not be written in full.', $notice);
+$longBefore = count(scandir($longFolder));
+// From HRProtect v1.0.1 the kernel makes the file, & root makes none in a folder another account could replace. So the long path is one only root can change.
+$longHeld = $r2.'/'.implode('/', array_fill(0, 6, str_repeat('H', 200)));
+makeFolder($longHeld, 0755);
+list ($copied, $bytes, $notice) = \hooked\copyHandleToNewFile($sourceHandle, $longHeld.'/unwritten', 0600);
+clearstatcache(TRUE);
+check('a copy that failed at the end of a long path names 1000 bytes of it', $copied === FALSE && $notice === 'The copy at '.cut($longHeld.'/unwritten').' could not be written in full.' && !file_exists($longHeld.'/unwritten'), $notice);
+list ($copied, $bytes, $notice) = copyHandleToNewFile($sourceHandle, $longFolder.'/unheld', 0600);
+clearstatcache(TRUE);
+check('a copy into a folder another account could replace is refused, & nothing is made there', $copied === FALSE && $bytes === 0 && $notice === 'A new file could not be created at '.cut($longFolder.'/unheld').'.' && count(scandir($longFolder)) === $longBefore, $notice);
 setHooks(array('fflush' => answer(FALSE)));
 list ($copied, $bytes, $notice) = \hooked\copyHandleToNewFile($sourceHandle, $r2.'/unflushed', 0600);
 clearstatcache(TRUE);

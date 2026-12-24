@@ -1,5 +1,5 @@
 #!/bin/bash
-# HRProtect v1.0.0 on the HRProprietary Engine v5.1.5. End to end tests, against a copy this script installs itself.
+# HRProtect v1.0.1 on the HRProprietary Engine v5.1.7. End to end tests, against a copy this script installs itself.
 #
 #   sudo bash /path/to/HRProtect/Documentation/Build/Tests/contained-install.sh bash Documentation/Build/Tests/hrprotect-e2e.sh /path/to/HRProtect [/path/to/kit]
 #
@@ -19,6 +19,7 @@
 # From v0.0.5 it holds eight more, each of one named file out to /tmp & back: that signature again, the pipelineConfig.php of the
 # ClamAV pipeline, the pipeline.php of the Quarantine pipeline & the Event Core, so that --app-coverage meets a part that is not watching.
 # It also writes one small file of PHP to /tmp, which compares what --app-coverage printed with what ABOUT_COVERAGE.txt shows.
+# From v1.0.1 it stops, with status 4 & the reason, where the installation it has just made can build no sandbox, before it makes a check.
 # From v0.0.7 it runs --app-scan-scheduled, --setup --install-service & -fp from the tree a second time, over the installation in memory.
 # It starts one run on a schedule in a session of its own & sends every process of that run TERM, where ClamAV & pcntl are here.
 # systemd is not running in here. No unit is written by anything this script runs, & it holds a check that none was.
@@ -38,6 +39,9 @@
 # From v1.0.0 it holds three more mv, each of one named file of the installation in memory: ScanCore.php to another name beside it & back, & the file this
 # script writes where ScanCore.php stood, out to /tmp. That file & one like it beneath /DATA each stand in for a scanner. Neither scans. Each tries to open
 # what it is told to, to write to it, & writes nothing. The second is bound over clamscan in a mount namespace of one scan's own, & the bind ends with that scan.
+# From v1.0.1 it holds three more mv, each of one named file of the installation in memory: ScanCore.php to another name beside it & back, & the file this
+# script writes where ScanCore.php stood, out to /tmp. That file is ScanCore, but that it leaves a link, a pipe or a second name where its log was, for a
+# file whose name asks for it. What it leaves is inside the scratch folder of the scan that ran it, which that scan removes.
 # HRProtect's own --app-purge removes what HRProtect itself quarantined, in the quarantine in memory.
 #
 # Named a starter kit, it also puts the kit's kernel, Engine & Setup Core into the installed copy, one at a time,
@@ -96,6 +100,9 @@ mkdir -p $W/tree/sub/deep $W/clean/a/b
 
 # 0. -fp installs the tree, makes this application's folders & gives each to root alone.
 OUT=$(cd "$TREE" && php protectCore.php -fp 2>&1 </dev/null); ST=$?
+# Before its first check it sees that the installation it made can build a sandbox, which every scan needs. The Engine proves that as -fp ends, & says so in its own row.
+# From v1.0.1. Until then it went on, & on such a host 244 checks failed, the first of them a line of -fp's that names a remedy which cannot work in here.
+if echo "$OUT" | grep -qF "Bubblewrap cannot build a namespace."; then echo "STOPPED. The installation this made cannot build a sandbox with bubblewrap in here, so it would run no scan, & every check that rests on one would fail & not say why. A host that restricts user namespaces does this, as Ubuntu 24.04 does through AppArmor as it is shipped: the Engine answers it with a copy of bubblewrap & a profile of its own, which cannot be installed where the root is read only. Run this where an account may build a user namespace. No check was made. See Documentation/Build/Tests/README_HRPROTECT.txt, WHAT A HOST MUST HAVE." >&2; exit 4; fi
 is "-fp from the tree" 0; has "-fp from the tree" "into $A."; lacks "-fp from the tree" "FAILED"; lacks "-fp from the tree" "REFUSED"
 yes "the installation holds the entry point & the Engine's Event Core, & nothing where HRProtect's own core & ScanCore were until v0.0.9" "[ -f $P ] && [ -f $A/Resources/Engine/Cores/eventCore.php ] && [ ! -e $A/Resources/Cores ] && [ ! -e $A/Resources/ScanCore ] && [ -f $A/Resources/Pipelines/ScanCore/ScanCore/ScanCore.php ]"
 for f in Quarantine Reports Scans Events; do yes "$f is root's & 0700" "[ \"\$(stat -c '%U %G %a' $DATA/$f)\" = 'root root 700' ]"; done
@@ -1308,7 +1315,52 @@ yes "nothing was written: each of the three settings is what it was" "[ \"\$(cat
 run --app-scan $W/sandbox/handed.txt; is "with each scanner back, the same file" 0; has "it is clean" "Clean                       1"
 run --app-coverage; is "coverage is whole at the end of this section" 0
 
-# 26. Nothing in the record was changed or removed by any of this, & every line of it is an event.
+# 26. The log ScanCore wrote is read back as a plain file with one name, or not at all, & a file whose log was not read is never called clean.
+# Every check here was added for v1.0.1. A file of this script's own stands where ScanCore.php is for this section. It is ScanCore, kept beside it
+# under another name, but that for a file whose name asks for it, it leaves in place of its log a link to another file, a pipe, or a file with a second name.
+mkdir -p $W/logback; for n in plain aslink aspipe astwin; do echo "an ordinary file, $n" > $W/logback/$n.txt; done
+mv $SC/ScanCore.php $SC/ScanCore.kept.php
+cat > $SC/ScanCore.php <<'STANDIN'
+<?php
+// Documentation/Build/Tests/hrprotect-e2e.sh of HRProtect writes this where ScanCore.php is, for one section, & puts ScanCore back. It is ScanCore, kept beside it as ScanCore.kept.php,
+// but that once ScanCore has ended it leaves in place of its log what a log is not, for a file whose name asks for it: a link to the log, a pipe, or the log with a second name.
+// Handed a folder, it does so where any file in it has such a name, so that a scan of many files is asked about each of them alone.
+$handed = isset($argv[1]) ? (string)$argv[1] : '';
+$names = array(basename($handed));
+if (is_dir($handed)) foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($handed, FilesystemIterator::SKIP_DOTS)) as $entry) $names[] = $entry->getFilename();
+$asked = '';
+foreach ($names as $name) foreach (array('aslink', 'aspipe', 'astwin') as $word) if ($asked === '' && strpos($name, $word) !== FALSE) $asked = $word;
+$log = '';
+foreach ($argv as $position => $word) if ($word === '-lf' && isset($argv[$position + 1])) $log = (string)$argv[$position + 1];
+register_shutdown_function(function () use ($asked, $log) {
+  if ($log === '' || !is_file($log)) return;
+  $beside = dirname($log).'/beside-'.bin2hex(random_bytes(4)).'.txt';
+  if ($asked === 'aslink') { rename($log, $beside); symlink($beside, $log); }
+  else if ($asked === 'aspipe') { unlink($log); posix_mkfifo($log, 0600); }
+  else if ($asked === 'astwin') link($log, $beside); });
+require __DIR__.'/ScanCore.kept.php';
+STANDIN
+chmod --reference=$SC/ScanCore.kept.php $SC/ScanCore.php
+LEFT=$(ls $DATA/Scans | tr '\n' ' ')
+run --app-scan $W/logback/plain.txt scancore; is "the file that stands in for ScanCore still judges a file whose log is a log" 0; has "it is clean" "Clean                       1"
+for n in aslink aspipe astwin; do
+  case $n in aslink) WHAT="a link to another file";; aspipe) WHAT="a pipe";; astwin) WHAT="a file with a second name";; esac
+  MARK=$(evcount); SAID=$(logcount "The log ScanCore wrote for $n.txt could not be read back, so the file is not known to be clean.")
+  run --app-scan $W/logback/$n.txt scancore; is "a scan whose scanner left $WHAT where its log was" 3
+  has "the file is not read in full, & the scan says why" "(the log ScanCore wrote could not be read back)"; has "& it is counted as that" "Not read in full            1"
+  lacks "it is not called clean" "Clean                       1"; lacks "nothing is called infected or quarantined" "quarantined as"
+  yes "the log says once that it could not be read back, & names the file" "[ \"\$(logcount 'The log ScanCore wrote for $n.txt could not be read back, so the file is not known to be clean.')\" = $((SAID+1)) ]"
+  ev "the scan ends with an event of medium severity that counts the file as not read in full" $MARK 'count($e) === 2 && $e[1]["Kind"] === "scan.finished" && $e[1]["Severity"] === "medium" && $e[1]["Detail"]["Status"] === 3 && $e[1]["Detail"]["Tally"]["Incomplete"] === 1 && $e[1]["Detail"]["Tally"]["Clean"] === 0'
+  yes "the file is where it was, & as it was" "[ \"\$(cat $W/logback/$n.txt)\" = 'an ordinary file, $n' ]"
+done
+run --app-scan $W/logback scancore; is "the four together" 3; has "the one whose log is a log is clean" "Clean                       1"; has "& the three are not read in full" "Not read in full            3"
+yes "no scanner is left running, & the scan folder holds what it held before" "! pgrep -f -- '/res/ScanCore' >/dev/null && [ -n '$LEFT' ] && [ \"\$(ls $DATA/Scans | tr '\\n' ' ')\" = '$LEFT' ]"
+mv $SC/ScanCore.php /tmp/ScanCore.logback.php; mv $SC/ScanCore.kept.php $SC/ScanCore.php
+yes "ScanCore is back as the tree carries it, & nothing else is where it stood" "cmp -s $SC/ScanCore.php $TREE/Resources/Pipelines/ScanCore/ScanCore/ScanCore.php && [ ! -e $SC/ScanCore.kept.php ]"
+run --app-scan $W/logback scancore; is "with ScanCore back, the same four files" 0; has "every one is clean" "Clean                       4"
+run --app-coverage; is "coverage is whole at the end of this section" 0
+
+# 27. Nothing in the record was changed or removed by any of this, & every line of it is an event.
 yes "every line of the record is one event of thirteen fields" "php -r '\$n = 0; foreach (glob(\$argv[1].\"/Events-*.jsonl\") as \$f) foreach (file(\$f, FILE_IGNORE_NEW_LINES) as \$l) { \$r = json_decode(\$l, TRUE); if (!is_array(\$r) || count(\$r) !== 13 || \$r[\"Record\"] !== 1) exit(1); \$n++; } exit(\$n > 40 ? 0 : 1);' $EV"
 run --app-events 1; is "the whole record is read at the end" 0; lacks "the whole record is read at the end" "are not events"; lacks "the whole record is read at the end" "could not be read"
 yes "no PHP warning, notice or error was printed or logged anywhere" "! grep -rqiE 'PHP (Warning|Notice|Deprecated|Fatal)|Stack trace' $DATA/Engine $DATA/Logs $W/foreground*.out 2>/dev/null"

@@ -1,5 +1,5 @@
 #!/bin/bash
-# HRProtect v1.0.0 on the HRProprietary Engine v5.1.5. A run on a schedule that is stopped as systemd stops a service: every process of it is sent TERM at once.
+# HRProtect v1.0.1 on the HRProprietary Engine v5.1.7. A run on a schedule that is stopped as systemd stops a service: every process of it is sent TERM at once.
 # It is as v0.0.7 wrote it, but for two things. The runner it must be inside is the Engine's own from v0.0.9, which the tree carries,
 # & it no longer holds that the log has no error at all, which its last lines say more of.
 #
@@ -14,6 +14,7 @@
 # What is signalled is every process that descends from the run or is in a session one of them leads, & never where that would hold
 # this script or the first process. After each it holds the run to what a unit would see & what an administrator would read.
 # It makes 20000 small files & one large one in the memory it was given. It removes nothing.
+# From v1.0.1 it stops, with status 4 & the reason, where the installation it has just made can build no sandbox, before it makes a check.
 TREE=${1:-}
 stop() { echo "STOPPED. $1" >&2; exit 4; }
 [ "${HRP_CONTAINED:-}" = "1" ] && [ "${HRP_INSTALL:-}" = "1" ] || stop "This runs only inside the contained-install.sh the tree carries, in Documentation/Build/Tests."
@@ -32,7 +33,11 @@ scanisrunning() { php $P --app-scan-status 2>&1 </dev/null | grep -Eq '^The scan
 runprocesses() { ps -eo pid=,ppid=,sid= | awk -v top="$1" '{ pid[$1] = 1; parent[$1] = $2; session[$1] = $3 } END { held[top] = 1; do { grew = 0; for (p in pid) if (!(p in held) && ((parent[p] in held) || (session[p] in held))) { held[p] = 1; grew = 1 } } while (grew); for (p in held) print p }'; }
 scannersgone() { for i in $(seq 1 240); do pgrep -x clamscan >/dev/null || pgrep -f '^php /res/ScanCore\.php' >/dev/null || break; sleep 0.25; done; }
 
-OUT=$(cd "$TREE" && php protectCore.php -fp 2>&1 </dev/null) || stop "-fp from $TREE failed."
+OUT=$(cd "$TREE" && php protectCore.php -fp 2>&1 </dev/null); FPST=$?
+# Before its first check it sees that the installation it made can build a sandbox, which every scan needs. The Engine proves that as -fp ends, & says so in its own row.
+# From v1.0.1. Until then it went on, & on such a host its runs were over before the signal came.
+if echo "$OUT" | grep -qF "Bubblewrap cannot build a namespace."; then echo "STOPPED. The installation this made cannot build a sandbox with bubblewrap in here, so it would run no scan, & every check that rests on one would fail & not say why. A host that restricts user namespaces does this, as Ubuntu 24.04 does through AppArmor as it is shipped: the Engine answers it with a copy of bubblewrap & a profile of its own, which cannot be installed where the root is read only. Run this where an account may build a user namespace. No check was made. See Documentation/Build/Tests/README_HRPROTECT.txt, WHAT A HOST MUST HAVE." >&2; exit 4; fi
+[ "$FPST" = "0" ] || stop "-fp from $TREE failed."
 SCANNERS="scancore"
 if command -v clamscan >/dev/null 2>&1 && [ "$(stat -f -c %T /var/lib/clamav 2>/dev/null)" = "tmpfs" ]; then
   echo "ba80a158a3ee5510266c6741be829691:51:HRProtect.Test.Threat" > /var/lib/clamav/hrprotect-test.hdb; SCANNERS="scancore clamav"

@@ -8,7 +8,7 @@
 // / https://www.gnu.org/licenses/gpl-3.0.html
 // /
 // / File Information ...
-// / v4.3.1.
+// / v4.3.1ur.
 // / The Quarantine pipeline. It moves a file into a quarantine, lists what a quarantine holds, puts a file back & removes one.
 // /
 // / A quarantined file is kept under a name this pipeline gives it, beside a record that says where it came from,
@@ -24,6 +24,7 @@
 // / exists & never copies. PHP hands each of those to the system as the name was written, so each acts inside the folder held.
 // / PHP does not do that for fopen, which it hands a whole path. So an open handle is always compared with what was examined,
 // / by device & inode, before a byte is read through it, & a file is never created by name in a folder that is only held that way.
+// / A file is made by the kernel's createFileWithoutFollowing() & in no other way, from v4.3.1ur.
 // / The kernel's functions do the rest. folderIsHeldForRoot() judges a folder, writeFileWithoutFollowing() writes a record,
 // / readFileWithoutFollowing() reads one, removeFileWithoutFollowing() removes a name & changeOwnerWithoutFollowing() changes an owner.
 // / HRProtect's Documentation/ABOUT_QUARANTINE.txt says how one application uses it.
@@ -56,10 +57,12 @@ function quarantineIdIsValid($quarantineId) {
 // / A function to copy what an open file holds into a new file.
 // / Accepts the open handle to read, the name to create & the mode it is created with, in that order.
 // / Returns whether every byte was copied, how many were & the reason for a failure, in that order.
-// / The new file is opened with x, which fails on any name that already exists, a link included, so nothing is ever written through one.
+// / The new file is made by the kernel's createFileWithoutFollowing(), from v4.3.1ur. It is made under a random name beside its own,
+// / & is given its own only where nothing has that name, a link included, so nothing is ever written through one & nothing is replaced.
 // / The mode is set by the umask as the file is created, so nothing is changed by name afterwards.
 // / The handle to read is the caller's, which has already compared it with the file it examined, & is left open.
-// / A copy that stopped short is removed, because a part of a file is not the file.
+// / A copy that stopped short is removed, because a part of a file is not the file. It is removed only while the name is still the
+// / file this call made, by device & inode.
 function copyHandleToNewFile($sourceHandle, $targetPath, $fileMode) {
   // / Set variables.
   global $EnableMemoryProtection;
@@ -67,25 +70,30 @@ function copyHandleToNewFile($sourceHandle, $targetPath, $fileMode) {
   $BytesCopied = 0;
   $CopyNotice = '';
   $targetHandle = FALSE;
-  $previousMask = 0;
+  $createNotice = '';
   $copiedCount = FALSE;
-  $previousMask = umask(0777 & ~((int)$fileMode));
-  $targetHandle = @fopen((string)$targetPath, 'x');
-  umask($previousMask);
+  $madeStatus = $namedStatus = array();
   if (!is_resource($sourceHandle)) $CopyNotice = 'There was nothing open to copy from.';
-  else if ($targetHandle === FALSE) $CopyNotice = 'A new file could not be created at '.printableText($targetPath, TRUE).'.';
   else {
-    $copiedCount = @stream_copy_to_stream($sourceHandle, $targetHandle);
-    if ($copiedCount === FALSE or !@fflush($targetHandle)) $CopyNotice = 'The copy at '.printableText($targetPath, TRUE).' could not be written in full.';
+    list ($targetHandle, $createNotice) = createFileWithoutFollowing((string)$targetPath, '', (int)$fileMode);
+    // / The notice names the place & no more, as it did before the kernel made the file, so what a caller prints is as long as it was.
+    if (!is_resource($targetHandle)) $CopyNotice = 'A new file could not be created at '.printableText($targetPath, TRUE).'.';
     else {
-      $BytesCopied = (int)$copiedCount;
-      $FileWasCopied = TRUE; } }
-  if (is_resource($targetHandle)) @fclose($targetHandle);
-  // / A name this call created & could not fill is removed. Removing a name never follows it.
-  if (!$FileWasCopied && $targetHandle !== FALSE) @unlink((string)$targetPath);
+      $copiedCount = @stream_copy_to_stream($sourceHandle, $targetHandle);
+      if ($copiedCount === FALSE or !@fflush($targetHandle)) $CopyNotice = 'The copy at '.printableText($targetPath, TRUE).' could not be written in full.';
+      else {
+        $BytesCopied = (int)$copiedCount;
+        $FileWasCopied = TRUE; }
+      // / A name this call created & could not fill is removed. Removing a name never follows it.
+      if (!$FileWasCopied) {
+        clearstatcache(TRUE, (string)$targetPath);
+        $madeStatus = @fstat($targetHandle);
+        $namedStatus = @lstat((string)$targetPath);
+        if (is_array($madeStatus) && is_array($namedStatus) && $madeStatus['dev'] === $namedStatus['dev'] && $madeStatus['ino'] === $namedStatus['ino']) @unlink((string)$targetPath); }
+      @fclose($targetHandle); } }
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
   // / $sourceHandle is the caller's, which holds it open, so letting go of it here closes nothing.
-  purgeSensitiveMemory($EnableMemoryProtection, $targetHandle, $previousMask, $copiedCount, $sourceHandle, $targetPath, $fileMode);
+  purgeSensitiveMemory($EnableMemoryProtection, $targetHandle, $createNotice, $copiedCount, $madeStatus, $namedStatus, $sourceHandle, $targetPath, $fileMode);
   return array($FileWasCopied, $BytesCopied, $CopyNotice); }
 // / -----------------------------------------------------------------------------------
 

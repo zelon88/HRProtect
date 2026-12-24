@@ -1,5 +1,5 @@
 <?php
-// HRProtect v1.0.0 on the HRProprietary Engine v5.1.5. The unit suite of the scan in protectCore.php, with scanners that are
+// HRProtect v1.0.1 on the HRProprietary Engine v5.1.7. The unit suite of the scan in protectCore.php, with scanners that are
 // stubs & the real Quarantine pipeline, & of the commands as the kernel hands them over.
 //
 //   sudo bash /path/to/HRProtect/Documentation/Build/Tests/contained.sh php Documentation/Build/Tests/test_hrprotect_scan-cli.php /path/to/HRProtect
@@ -46,7 +46,7 @@ $base = makeFolder(scratchPath('scan'), 0755);
 $other = makeFolder(otherPath('scan'), 0755);
 // The kernel writes a file by renaming one it finished & removes one by unlinking it. The pipeline removes what it copied & what it purges.
 // The staging & the judge remove & rename what they staged. Each is what is under test, & each is handed paths beneath the scratch folders.
-liftFunctions($tree.'/Resources/Kernel/kernel.php', array('getChildFunction', 'purgeSensitiveMemory', 'redeclare', 'sanitizeString', 'sanitize', 'sanitizePath', 'printableText', 'pathIsTrustedByRoot', 'findAccountDatabaseEntry', 'identifyRunningAccount', 'folderIsHeldForRoot', 'enterFolderWithoutFollowing', 'writeFileWithoutFollowing', 'readFileWithoutFollowing', 'removeFileWithoutFollowing', 'changeOwnerWithoutFollowing', 'readComponentVersion'), array('rename', 'unlink', 'removeFileWithoutFollowing'));
+liftFunctions($tree.'/Resources/Kernel/kernel.php', array('getChildFunction', 'purgeSensitiveMemory', 'redeclare', 'sanitizeString', 'sanitize', 'sanitizePath', 'printableText', 'pathIsTrustedByRoot', 'findAccountDatabaseEntry', 'identifyRunningAccount', 'folderIsHeldForRoot', 'enterFolderWithoutFollowing', 'writeFileWithoutFollowing', 'readFileWithoutFollowing', 'removeFileWithoutFollowing', 'changeOwnerWithoutFollowing', 'readComponentVersion', 'temporaryPathBeside'), array('rename', 'unlink', 'removeFileWithoutFollowing'));
 liftFunctions($tree.'/Resources/Pipelines/Quarantine/pipeline.php', array('quarantineIdIsValid', 'copyHandleToNewFile', 'readQuarantineRecord', 'listQuarantinedFiles', 'quarantineIsRootsAlone', 'quarantineFile', 'restoreQuarantinedFile', 'purgeQuarantinedFile', 'operateOnQuarantine'), array('unlink', 'removeFileWithoutFollowing'));
 // The four functions of the event record are the Engine's from v0.0.9, & are lifted from where they are.
 liftFunctions($tree.'/Resources/Engine/engine.php', array('claimPrivateFolder', 'eventCoreStanding', 'loadEventCore', 'noteEvent'), array());
