@@ -1,5 +1,5 @@
 <?php
-// HRProtect v1.0.0 on the HRProprietary Engine v5.1.5. The unit suite of a scan in the background: what a scan writes down,
+// HRProtect v1.0.1 on the HRProprietary Engine v5.1.7. The unit suite of a scan in the background: what a scan writes down,
 // how it is asked to stop, what a signal does to one, & how a job is written, taken & run.
 // The scanners are stubs, & the worker is started by a stub that runs it at once, in this process.
 //
@@ -54,7 +54,7 @@ $base = makeFolder(scratchPath($childMode ? 'detach-without-pcntl' : 'detach'), 
 $other = makeFolder(otherPath($childMode ? 'detach-without-pcntl' : 'detach'), 0755);
 // The kernel writes a file by renaming one it finished, removes a file by unlinking it & removes a tree without following a link.
 // A scan clears away what it staged with those, & a worker takes its job by removing it. Each is what is under test, & each is handed paths beneath the scratch folders.
-liftFunctions($tree.'/Resources/Kernel/kernel.php', array('getChildFunction', 'purgeSensitiveMemory', 'redeclare', 'sanitizeString', 'sanitize', 'sanitizePath', 'printableText', 'pathIsTrustedByRoot', 'findAccountDatabaseEntry', 'identifyRunningAccount', 'folderIsHeldForRoot', 'enterFolderWithoutFollowing', 'writeFileWithoutFollowing', 'openFileWithoutFollowing', 'readFileWithoutFollowing', 'removeFileWithoutFollowing', 'removeTreeWithoutFollowing', 'changeOwnerWithoutFollowing', 'readComponentVersion'), array('rename', 'unlink', 'rmdir', 'removeFileWithoutFollowing', 'removeTreeWithoutFollowing'));
+liftFunctions($tree.'/Resources/Kernel/kernel.php', array('getChildFunction', 'purgeSensitiveMemory', 'redeclare', 'sanitizeString', 'sanitize', 'sanitizePath', 'printableText', 'pathIsTrustedByRoot', 'findAccountDatabaseEntry', 'identifyRunningAccount', 'folderIsHeldForRoot', 'enterFolderWithoutFollowing', 'writeFileWithoutFollowing', 'openFileWithoutFollowing', 'readFileWithoutFollowing', 'removeFileWithoutFollowing', 'removeTreeWithoutFollowing', 'changeOwnerWithoutFollowing', 'readComponentVersion', 'temporaryPathBeside', 'createFileWithoutFollowing'), array('rename', 'unlink', 'rmdir', 'removeFileWithoutFollowing', 'removeTreeWithoutFollowing'));
 // The four functions of the event record are the Engine's from v0.0.9, & are lifted from where they are.
 liftFunctions($tree.'/Resources/Engine/engine.php', array('readProcessStartTime', 'managerProcessIsAlive', 'claimPrivateFolder', 'eventCoreStanding', 'loadEventCore', 'noteEvent'), array());
 // From v0.0.8. The functions of a check of coverage on a schedule, & the one that prints the parts, which section 14 runs with everything else real.

@@ -5,7 +5,7 @@
 <h3 align="center">The scanner that tells you what it did not check.</h3>
 
 <p align="center">
-  No cookies &nbsp;&middot;&nbsp; No databases &nbsp;&middot;&nbsp; No third party connections &nbsp;&middot;&nbsp; No analytics &nbsp;&middot;&nbsp; No exceptions
+  No cookies &nbsp;&middot;&nbsp; No databases &nbsp;&middot;&nbsp; No analytics &nbsp;&middot;&nbsp; No third party connections unless you ask for one
 </p>
 
 ---
@@ -14,10 +14,10 @@ HRProtect is a self hosted scanner for the files on a server. Point it at a fold
 
 You are also told what it did **not** do. A file that could not be read is never called clean. A scanner that stops working is never trusted. A part that is not watching is named.
 
-It sends nothing anywhere.
+A scan sends nothing anywhere.
 
 > [!IMPORTANT]
-> **This is v1.0.0, on the HRProprietary Engine v5.1.5.** It is a command line program that root runs. It has no web interface & does not watch a server while it runs. From v0.0.7 systemd can run a scan on a schedule, & from v0.0.8 a check of which parts are watching. Its tests run where systemd is not running, so the units of both have been written & read by them & never started. Read [`Documentation/ABOUT_SCANNING.txt`](Documentation/ABOUT_SCANNING.txt) before you rely on it.
+> **This is v1.0.1, on the HRProprietary Engine v5.1.7.** It is a command line program that root runs. It has no web interface & does not watch a server while it runs. From v0.0.7 systemd can run a scan on a schedule, & from v0.0.8 a check of which parts are watching. Its tests run where systemd is not running, so the units of both have been written & read by them & never started. Read [`Documentation/ABOUT_SCANNING.txt`](Documentation/ABOUT_SCANNING.txt) before you rely on it.
 
 ## See it work
 
@@ -63,7 +63,7 @@ Then ask it what is watching:
 ```
 $ sudo php protectCore.php --app-coverage
 
-What is watching, as HRProtect 1.0.0 stands on this server.
+What is watching, as HRProtect 1.0.1 stands on this server.
 
   This machine
     ScanCore        scanner   ready     5.0.1     It is the default scanner.
@@ -160,7 +160,7 @@ With `--detach` the status is that of starting the scan: `0` where it began, `2`
 
 ## Installing it
 
-HRProtect needs PHP 8.1 on the command line & Bubblewrap. ScanCore is bundled. ClamAV is optional. A scan in the background needs `setsid`, & a scan answers a signal to end where PHP has `pcntl`.
+HRProtect runs on Debian or Ubuntu Linux. It needs PHP 8.1 on the command line & Bubblewrap. ScanCore is bundled. ClamAV is optional. A scan in the background needs `setsid`, & a scan answers a signal to end where PHP has `pcntl`.
 
 ### Install it & scan something
 
@@ -220,6 +220,15 @@ v1.0.0 takes the HRProprietary Engine v5.1.5. The Engine's half of config.php ga
 
 Going back from v1.0.0 is `-fp` run from the tree of v0.0.9. Nothing refuses it, because v1.0.0 holds no code in `Resources` that v0.0.9 lacks. It installs v0.0.9 with the config.php it carries, & keeps the installation it replaced in `Last-Installed-Version`. v0.0.9 reads the events, the quarantine & the last check that v1.0.0 left.
 
+v1.0.1 takes the HRProprietary Engine v5.1.7. No setting is added, so a config.php of v1.0.0 needs no repair, & no command of HRProtect's changed. `-fp` run from the tree of v1.0.1 installs it over v1.0.0, with the config.php it carries, & keeps the installation it replaced in `Last-Installed-Version`. Every event & quarantined file is kept. v1.0.1 retires nothing.
+
+Going back from v1.0.1 is by hand, as it is from v0.0.9. `-fp` run from the tree of v1.0.0 is refused, exits `1` & changes nothing, because v1.0.1 holds one file of the Engine's that v1.0.0 lacks, its App Core. Move `Application` out of the data location, & run `-fp` from the tree of v1.0.0. Nothing is deleted, & v1.0.0 reads the events, the quarantine & the last check that v1.0.1 left.
+
+```bash
+sudo mv /DATA/HRProtect/Application /DATA/HRProtect-Application-v1.0.1    # Out of the data location. Nothing is removed.
+cd /path/to/HRProtect-v1.0.0 && sudo php protectCore.php -fp           # Installs v1.0.0, with the config.php it carries.
+```
+
 ## Built on the HRProprietary Engine
 
 <p align="center">
@@ -228,7 +237,7 @@ Going back from v1.0.0 is `-fp` run from the tree of v0.0.9. Nothing refuses it,
 
 HRProtect is built on the [HRProprietary Engine](https://github.com/zelon88/HRProprietary), which it carries a copy of. The Engine brings the kernel, the sandbox, the installer, the command line, the pipelines that run each scanner & the quarantine, & the Core that keeps the event record. HRProtect brings the scan itself, what is done with what it finds, what is recorded & the coverage.
 
-From v0.0.9 that copy is the Engine as its maintainer distributes it, & nothing an installation runs differs from it. v0.0.9 carried the Engine's v5.1.0, & v1.0.0 carries its v5.1.5. The Engine took what HRProtect had added to it until then: twelve changes, the Event Core, the Quarantine pipeline & the tests of each.
+From v0.0.9 that copy is the Engine as its maintainer distributes it, but for what the reconciliation record declares. v0.0.9 carried the Engine's v5.1.0, v1.0.0 its v5.1.5 & v1.0.1 its v5.1.7. v1.0.0 changed one file of the Engine's, which the Engine has had since its v5.1.6. v1.0.1 changes one file of the Quarantine pipeline & one of the ScanCore pipeline, & the Engine's maintainer takes both. The Engine took what HRProtect had added to it until then: twelve changes, the Event Core, the Quarantine pipeline & the tests of each.
 
 `-fp` is the Engine's installer. It also publishes a loader under the web server's document root & writes an Apache & a PHP configuration, as it does for every application built on the Engine. HRProtect answers a browser with one sentence. [`Documentation/ENGINE_RECONCILIATION_HRPROTECT.txt`](Documentation/ENGINE_RECONCILIATION_HRPROTECT.txt) says more about that, & about everything this application changed in the Engine & why.
 

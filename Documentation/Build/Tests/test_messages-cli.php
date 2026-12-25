@@ -1,5 +1,5 @@
 <?php
-// HRProprietary Engine. The suite of the message checker, Documentation/Build/hrconvert2-messages-cli.php.
+// HRProprietary Engine. The suite of the message checker, Documentation/Build/engine-messages-cli.php.
 // It is un-reconciled, as the checker's own stamp ending ur says, & the application that wrote it enters it in its ENGINE_RECONCILIATION_ file.
 //
 //   sudo bash Documentation/Build/Tests/contained.sh php Documentation/Build/Tests/test_messages-cli.php
@@ -23,7 +23,7 @@ require 'Documentation/Build/Tests/testlib-cli.php';
 $tree = testTree(isset($argv[1]) ? $argv[1] : (string)getcwd());
 requireContainment();
 
-$checkerFile = $tree.'/Documentation/Build/hrconvert2-messages-cli.php';
+$checkerFile = $tree.'/Documentation/Build/engine-messages-cli.php';
 if (!is_file($checkerFile)) testStop($checkerFile.' could not be read.');
 $rule = str_repeat('-', 160);
 $applicationCount = 0;

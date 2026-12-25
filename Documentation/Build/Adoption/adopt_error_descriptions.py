@@ -23,7 +23,7 @@ RULE = '-' * 160
 
 
 def load_check(root):
-    spec = importlib.util.spec_from_file_location('doccheck', os.path.join(root, 'Documentation', 'Build', 'hrconvert2-doccheck.py'))
+    spec = importlib.util.spec_from_file_location('doccheck', os.path.join(root, 'Documentation', 'Build', 'engine-doccheck.py'))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

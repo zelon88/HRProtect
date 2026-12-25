@@ -8,7 +8,7 @@
 // / https://www.gnu.org/licenses/gpl-3.0.html
 // /
 // / File Information ...
-// / v5.0.0.
+// / v5.0.0ur.
 // / This file scans files with ScanCore & reports what it found.
 // /
 // / It changes nothing.
@@ -133,7 +133,8 @@ function scanWithScanCore($pathsToScan) {
   $scanVerbose = $scanDebug = '';
   $commandOutput = $logLines = $userLines = array();
   $commandExitCode = $memoryLimit = $chunkSize = 0;
-  $commandMayRun = FALSE;
+  $commandMayRun = $logWasRead = FALSE;
+  $logText = $logNotice = '';
   if (!is_array($pathsToScan)) $pathsToScan = array($pathsToScan);
   $scanCoreDir = dirname(__FILE__).$DirSep.'ScanCore';
   $scanCoreFile = $scanCoreDir.$DirSep.'ScanCore.php';
@@ -195,7 +196,15 @@ function scanWithScanCore($pathsToScan) {
         // / Both are read, because a scanner that cannot open its log still reports on stdout
         // / & a finding nobody reads is not a finding.
         $logLines = $commandOutput;
-        if (file_exists($scratchLog)) $logLines = array_merge($logLines, (array)@file($scratchLog, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
+        // / The log is read through the kernel, from v5.0.0ur: a plain file with one name, opened without waiting, & no more of it than a log may hold.
+        // / A log that is there & cannot be read so is not read by its name instead. What it would have said is unknown, so the path is not called clean.
+        clearstatcache(TRUE, $scratchLog);
+        if (is_array(@lstat($scratchLog))) {
+          list ($logWasRead, $logText, $logNotice) = readFileWithoutFollowing($scratchLog, max(1048576, (int)$MaxLogSize * 2));
+          if ($logWasRead) $logLines = array_merge($logLines, array_values(array_filter(explode("\n", str_replace("\r", '', $logText)), 'strlen')));
+          else {
+            $logLines[] = 'Incomplete: '.$pathToScan.' (the log ScanCore wrote could not be read back)';
+            warningEntry('The log ScanCore wrote for '.printableText(basename($pathToScan), TRUE).' could not be read back, so the file is not known to be clean. '.printableText($logNotice, TRUE)); } }
         // / ScanCore opens a line with a timestamp, then Infected for an exact match, Suspicious for a heuristic, Classified for what a file may contain
         // / or Incomplete for what it could not read. Only Infected is a threat, as ScanCore intends. Its summary, such as Found 0 infected files, is none of them.
         list ($pathVerdict, $userLines) = readScanCoreLines($logLines, $pathToScan);
@@ -205,7 +214,7 @@ function scanWithScanCore($pathsToScan) {
       $ScanVerdicts[$pathToScan] = array('Verdict' => $pathVerdict, 'Lines' => $userLines); }
     if ($Verbose) logEntry('ScanCore examined '.count($pathsToScan).' path(s) & reported '.count($ScanFindings).' finding(s).'); }
   // / Manually clean up sensitive memory. Helps to keep track of variable assignments.
-  purgeSensitiveMemory($EnableMemoryProtection, $scanCoreFile, $scanCoreDir, $scanCommand, $pathToScan, $scratchFolder, $scratchLog, $userLine, $pathVerdict, $skipReason, $scanVerbose, $scanDebug, $commandOutput, $logLines, $userLines, $commandExitCode, $commandMayRun, $memoryLimit, $chunkSize, $pathsToScan);
+  purgeSensitiveMemory($EnableMemoryProtection, $scanCoreFile, $scanCoreDir, $scanCommand, $pathToScan, $scratchFolder, $scratchLog, $userLine, $pathVerdict, $skipReason, $scanVerbose, $scanDebug, $commandOutput, $logLines, $userLines, $commandExitCode, $commandMayRun, $logWasRead, $logText, $logNotice, $memoryLimit, $chunkSize, $pathsToScan);
   return array($ScanCompleted, $ThreatWasFound, $ScanFindings, $ScanVerdicts); }
 // / -----------------------------------------------------------------------------------
 ?>

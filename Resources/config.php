@@ -14,7 +14,7 @@
 // / & keeps what it is told to keep in a quarantine only root can open.
 // /
 // / File Information ...
-// / v1.0.0.
+// / v1.0.1.
 // / This file contains the configuration information for HRProtect.
 // / Fill out this file completely & accurately before running the application.
 // / Serious filesystem damage could occur from incorrect directory settings.
@@ -941,6 +941,7 @@ $WriteScanReports = TRUE;
 // /   Where no scope can be made, a conversion is given a lower scheduling priority instead, &
 // /   each of its processes a data limit of its memory figure, through prlimit, which needs no
 // /   permission. A process that reaches it is refused the memory & the conversion fails.
+// /   A sandbox's scratch folders, which are memory as well, are held to the same figure.
 // /   Valid options are TRUE or FALSE.
 // /   Default is TRUE.
 $EnablePerConversionLimits = FALSE;

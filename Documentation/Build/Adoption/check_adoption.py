@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# / HRProtect v1.0.0. Holds an application's copy of the HRProprietary Engine to the Engine as its maintainer distributes it.
+# / HRProtect v1.0.1. Holds an application's copy of the HRProprietary Engine to the Engine as its maintainer distributes it.
 # / Usage: python3 -I -B Documentation/Build/Adoption/check_adoption.py <the Engine's own tree> <application tree>
 # / It needs the Engine's own tree beside the application's, so it is not one of the checks that run from an application's root alone.
 # / Through v0.0.9 it was kept in an archive of tests outside the tree. It is in the tree from v1.0.0, with the scripts it checks.
@@ -13,12 +13,16 @@
 # /               on the version it declares, & carries ur nowhere, & each pin it holds of another file carries r too, from v1.0.0. One the
 # /               application changed carries ur on both, & no pin it holds is without a mark. A file with no stamp is the Engine's byte
 # /               for byte. A tool beneath Documentation/Build that the application changed carries ur on its stamp.
-# /   GUARDS      A file of an accepted pipeline that differs from the Engine's differs only in the name its guard gives.
+# /   GUARDS      A file of an accepted pipeline that differs from the Engine's differs only in the name its guard gives, & carries no lineage mark.
+# /               From v1.0.1 one may hold a change of the application's, as a file of the Engine's may. It then carries ur on the stamp in its
+# /               header, & the reconciliation file names the change on the line that lists it. The version a pipeline declares never carries
+# /               a mark, because the Engine's Pipeline Core refuses a pin that does.
 # /   RECORDS     Each approval record & each pipeline's README is what the Engine's own tool writes from the tree's manifest. The tool is
 # /               run in a copy of the tree, with --refresh & with --readme, & must change none of them. Its --check does not compare
 # /               facts, & counts audits nobody has made yet, which is the maintainer's work & no fault of the tree's.
 # /   DOCUMENTS   Every line of every document of the Engine's is in the tree's, in the Engine's order. A document the application added to
-# /               is exactly what the scripts write from the Engine's, & every other is the Engine's byte for byte.
+# /               is exactly what the scripts write from the Engine's, & every other is the Engine's byte for byte. An approval record is
+# /               left to RECORDS, from v1.0.1.
 # /   RECORD      The files that differ from the Engine's by more than a mark, & the files the tree adds to the Engine's folders, are the
 # /               files the reconciliation file lists under --What Differs From The Engine As It Is Distributed--, no more & no fewer.
 # /   ARGUMENTS   Every function the Engine's kernel, Engine & accepted pipelines define is defined in the same file with the same arguments.
@@ -42,6 +46,8 @@ SECTION = '--What Differs From The Engine As It Is Distributed--'
 MARK = re.compile(rb"(v[0-9]+(?:\.[0-9]+)+)(u?r)\b")
 HEADER_STAMP = re.compile(rb"^(?:// /|# /) (v[0-9]+(?:\.[0-9]+)+)(u?r)?\.$", re.M)
 DECLARED = re.compile(rb"^\$\w*Version\s*=\s*'(v[0-9]+(?:\.[0-9]+)+)(u?r)?';", re.M)
+# / A suite of the Engine's says whose it is & of which release on one line, & carries no stamp of the other shape.
+SUITE_STAMP = re.compile(rb"^// HRProprietary Engine (v[0-9]+(?:\.[0-9]+)+)(u?r)?\. ", re.M)
 BARE_PIN = re.compile(rb"'[A-Za-z]+\.php' => 'v[0-9]+(?:\.[0-9]+)+'")
 GUARD = re.compile(rb"die\('ERROR!!! [A-Za-z0-9]+-34000, ")
 FAULTS = []
@@ -138,6 +144,10 @@ def main():
         differing.append(name)
         if of_engine or name.startswith('Documentation/Build/'):
             marks = marks_of(tree_text)
+            # / From v1.0.1 a suite of the Engine's that the application changed carries ur on the line that names its release.
+            suite = SUITE_STAMP.search(b'\n'.join(tree_text.split(b'\n')[:6])) if name.startswith('Documentation/Build/Tests/') else None
+            if suite and not marks:
+                marks = [(suite.group(2) or b'').decode()]
             if name.endswith(('.php', '.py', '.sh')) and (not marks or any(mark != 'ur' for mark in marks)):
                 report('MARKS', name + ' differs from the Engine\'s, & its stamp or the version it declares does not carry ur')
             # / A file the application changed is held to no text of the Engine's, so each pin it holds is held alone. One with no mark names a file this tree does not hold.
@@ -145,26 +155,39 @@ def main():
             if bare:
                 report('MARKS', name + ' differs from the Engine\'s, & a pin it holds carries no lineage mark: ' + bare[0].decode('utf-8', 'replace').strip())
     # / GUARDS.
+    changed_pipeline_files = []
     for name in list(differing):
         if not name.startswith('Resources/Pipelines/') or not name.endswith('.php'):
             continue
         engine_text, tree_text = read_bytes(os.path.join(engine, name)), read_bytes(os.path.join(tree, name))
-        if GUARD.sub(b'GUARD', tree_text) != GUARD.sub(b'GUARD', engine_text) or len(GUARD.findall(tree_text)) != 1:
-            report('GUARDS', name + ' differs from the Engine\'s by more than the name its guard gives. A pipeline is adopted whole')
+        stamp = HEADER_STAMP.search(b'\n'.join(tree_text.split(b'\n')[:60]))
+        mark = (stamp.group(2) or b'').decode() if stamp else ''
+        declared = DECLARED.search(tree_text)
+        if len(GUARD.findall(tree_text)) != 1:
+            report('GUARDS', name + ' does not hold one guard, as every file of a pipeline does')
+        elif declared and declared.group(2):
+            report('GUARDS', name + ' declares a version that carries a lineage mark. The Pipeline Core refuses a pin that carries one')
+        elif GUARD.sub(b'GUARD', tree_text) == GUARD.sub(b'GUARD', engine_text):
+            if mark:
+                report('GUARDS', name + ' differs from the Engine\'s only in the name its guard gives, & its stamp carries ' + mark + '. Only a file the application changed carries a mark')
+        else:
+            changed_pipeline_files.append(name)
+            if mark != 'ur':
+                report('GUARDS', name + ' differs from the Engine\'s by more than the name its guard gives, & its stamp does not carry ur. A pipeline is adopted whole, or its change is marked & recorded')
     # / RECORDS.
     written_by_tool = ['Documentation/DEPENDENCY_APPROVALS.txt'] + ['Resources/Pipelines/%s/%s' % (pipeline, name) for pipeline in pipelines for name in ('DEPENDENCY_APPROVALS.txt', 'README.md')]
     with tempfile.TemporaryDirectory() as scratch:
         copy = os.path.join(scratch, 'tree')
         shutil.copytree(tree, copy, symlinks=True)
         for word in ('--refresh', '--readme'):
-            ran = subprocess.run([sys.executable, '-I', '-B', os.path.join(copy, 'Documentation', 'Build', 'hrconvert2-approvals.py'), word], cwd=copy, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+            ran = subprocess.run([sys.executable, '-I', '-B', os.path.join(copy, 'Documentation', 'Build', 'engine-approvals.py'), word], cwd=copy, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
             if ran.returncode != 0:
                 report('RECORDS', 'The Engine\'s own tool could not be run with %s in a copy of the tree: %s' % (word, ran.stdout.decode('utf-8', 'replace').strip().split('\n')[-1][:200]))
         for name in written_by_tool:
             if not os.path.isfile(os.path.join(tree, name)):
                 report('RECORDS', name + ' is not in the tree. Every pipeline carries its approval record & its README')
             elif not os.path.isfile(os.path.join(copy, name)) or read_bytes(os.path.join(copy, name)) != read_bytes(os.path.join(tree, name)):
-                report('RECORDS', name + ' is not what the Engine\'s own tool writes from the manifest. Run hrconvert2-approvals.py with --refresh & with --readme')
+                report('RECORDS', name + ' is not what the Engine\'s own tool writes from the manifest. Run engine-approvals.py with --refresh & with --readme')
     # / DOCUMENTS.
     spec = importlib.util.spec_from_file_location('add_to_engine_documents', os.path.join(tree, 'Documentation', 'Build', 'add_to_engine_documents.py'))
     additions_tool = importlib.util.module_from_spec(spec)
@@ -179,7 +202,11 @@ def main():
         else:
             expected[catalogue] = read_bytes(written)
     for name in present:
-        if not name.startswith('Documentation/') or not name.endswith(('.txt', '.md')) or name == own_record or name.startswith('Documentation/Build/hrconvert2-'):
+        if not name.startswith('Documentation/') or not name.endswith(('.txt', '.md')) or name == own_record or name.startswith(('Documentation/Build/hrconvert2-', 'Documentation/Build/engine-')):
+            continue
+        # / The record of the Engine's half is written by the Engine's tool from this tree's manifest, & RECORDS holds it to that. From the
+        # / Engine's v5.1.7 its own copy holds approvals the register gives the Engine & not this application, so it is held to no line of the Engine's.
+        if name in written_by_tool:
             continue
         engine_lines = read_bytes(os.path.join(engine, name)).split(b'\n')
         tree_text = read_bytes(os.path.join(tree, name))
@@ -214,6 +241,15 @@ def main():
             report('RECORD', '%s differs from the Engine\'s, or is added to it, & %s does not list it. Enter it there, or put the Engine\'s file back' % (name, os.path.basename(records[0])))
         for name in sorted(listed - recorded):
             report('RECORD', '%s is listed in %s & is the Engine\'s, or is not in the tree. Take it out of the list' % (name, os.path.basename(records[0])))
+        # / A pipeline's file that holds a change is listed with the change's number, & one that differs by its guard alone is listed with none.
+        for name in sorted(set(differing) & listed):
+            if not name.startswith('Resources/Pipelines/') or not name.endswith('.php'):
+                continue
+            names_change = re.search(r'^  ' + re.escape(name) + r' {2,}Change [0-9]+', section, re.M) is not None
+            if name in changed_pipeline_files and not names_change:
+                report('RECORD', '%s holds a change of the application\'s, & the line that lists it in %s does not begin with the change\'s number, as  Change 17.' % (name, os.path.basename(records[0])))
+            elif name not in changed_pipeline_files and names_change:
+                report('RECORD', '%s differs from the Engine\'s only in the name its guard gives, & %s lists it with a change' % (name, os.path.basename(records[0])))
     # / ARGUMENTS.
     for name in present:
         if not name.endswith('.php') or not name.startswith('Resources/'):

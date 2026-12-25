@@ -83,7 +83,7 @@ A reporter who asks not to be named is not named.
 
 Every scanner is sandboxed, & no scanner is shown a file where it lives. HRProtect runs every scanner inside bubblewrap with no network, & keeps what it quarantines where only root can open it.
 Filters & lint checks are convenience layers. They are never relied on as a boundary.
-HRProtect sets no cookie, keeps no database & makes no third party connection.
+HRProtect sets no cookie, keeps no database & makes no third party connection unless you ask for one.
 A way past a convenience layer is still a vulnerability & is still credited, even when the sandbox contains it. So is a known threat that a scan calls clean.
 
 These documents describe the protections in detail.

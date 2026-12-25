@@ -12,7 +12,7 @@
 // / & keeps what it is told to keep in a quarantine only root can open.
 // /
 // / File Information ...
-// / v1.0.0.
+// / v1.0.1.
 // / This file contains the current HRProtect version for update verification purposes.
 // /
 // / Hardware Requirements ...
@@ -36,6 +36,6 @@ if (!isset($CoreLoaded) or $CoreLoaded !== TRUE) die('ERROR!!! HRProtect-2: This
 
 // / -----------------------------------------------------------------------------------
 // / The version of this HRProtect installation.
-$Version = 'v1.0.0';
+$Version = 'v1.0.1';
 $Version = ltrim($Version, 'vV');
 // / -----------------------------------------------------------------------------------

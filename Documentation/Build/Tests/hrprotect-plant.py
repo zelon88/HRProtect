@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-# / HRProtect v1.0.0 on the HRProprietary Engine v5.1.5. Plants one declared fault at a time in a copy of the tree, & sees the tool that should catch it fail.
+# / HRProtect v1.0.1 on the HRProprietary Engine v5.1.7. Plants one declared fault at a time in a copy of the tree, & sees the tool that should catch it fail.
 # /
 # /   sudo python3 -I -B Documentation/Build/Tests/hrprotect-plant.py TREE ENGINE EARLIER SCRATCH [--faults=FILE] [--only=ID[,ID]] [--list]
 # /
 # / A check that has never failed has proven nothing. hrprotect-mutate.py proves the six unit suites, by changing protectCore.php by rule.
 # / This proves what that cannot: the three runners, the runner of the suites, the adoption check, the two checkers of the Engine's that
-# / HRProtect changed, the suite of one of them, & a check of a unit suite that reads a file other than protectCore.php.
+# / HRProtect changed, the suite of one of them, a check of a unit suite that reads a file other than protectCore.php, &, from v1.0.1,
+# / the Engine's suite of the Quarantine pipeline, which HRProtect changed with the pipeline.
 # /
 # / TREE is the tree under test, ENGINE the HRProprietary Engine's own tree & EARLIER the tree of the release before. Each is read & never changed.
 # / SCRATCH is a folder that does not exist yet. This makes it, writes in it alone, & leaves it there. It removes nothing & renames nothing.
@@ -58,9 +59,10 @@ def tool_commands(copy, engine, earlier):
     return {
         'test_hrprotect_events-cli.php': ['bash', TESTS + 'contained.sh', 'php', TESTS + 'test_hrprotect_events-cli.php', copy],
         'test_messages-cli.php': ['bash', TESTS + 'contained.sh', 'php', TESTS + 'test_messages-cli.php'],
+        'test_quarantine-cli.php': ['bash', TESTS + 'contained.sh', 'php', TESTS + 'test_quarantine-cli.php'],
         'hrprotect-suites.sh': ['bash', TESTS + 'hrprotect-suites.sh', FRESH],
-        'hrconvert2-doccheck.py': ['python3', '-I', '-B', 'Documentation/Build/hrconvert2-doccheck.py'],
-        'hrconvert2-messages-cli.php': ['php', 'Documentation/Build/hrconvert2-messages-cli.php'],
+        'engine-doccheck.py': ['python3', '-I', '-B', 'Documentation/Build/engine-doccheck.py'],
+        'engine-messages-cli.php': ['php', 'Documentation/Build/engine-messages-cli.php'],
         'check_adoption.py': ['python3', '-I', '-B', 'Documentation/Build/Adoption/check_adoption.py', engine, copy],
         'hrprotect-upgrade.sh': ['bash', TESTS + 'contained-install.sh', 'bash', TESTS + 'hrprotect-upgrade.sh', earlier, copy],
         'hrprotect-stop-as-systemd.sh': ['bash', TESTS + 'contained-install.sh', 'bash', TESTS + 'hrprotect-stop-as-systemd.sh', copy],

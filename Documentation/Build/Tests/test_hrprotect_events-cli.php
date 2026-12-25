@@ -1,5 +1,5 @@
 <?php
-// HRProtect v1.0.0 on the HRProprietary Engine v5.1.5. The unit suite of what protectCore.php does with the Event Core.
+// HRProtect v1.0.1 on the HRProprietary Engine v5.1.7. The unit suite of what protectCore.php does with the Event Core.
 // The Event Core is the Engine's from v0.0.9, & so are claimPrivateFolder(), eventCoreStanding(), loadEventCore() & noteEvent(), which are
 // lifted from the Engine here. The Engine's own test_events_load-cli.php & test_events_engine-cli.php hold those four. What is held here
 // is what HRProtect does with them: what each of its commands keeps, says & exits with wherever the core stands.
@@ -65,7 +65,7 @@ if (!is_file($entryFile)) testStop($entryFile.' does not exist, so there is noth
 if (!is_file($coreFile)) testStop($coreFile.' does not exist, so there is no Event Core to test.');
 $coreCalls = forbiddenCallsIn(token_get_all((string)file_get_contents($coreFile)), array());
 if (count($coreCalls) > 0) testStop('The Event Core calls '.implode(', ', $coreCalls).', & this suite does not load a core that removes, renames or runs anything.');
-liftFunctions($kernelFile, array('getChildFunction', 'purgeSensitiveMemory', 'pathIsTrustedByRoot', 'findAccountDatabaseEntry', 'identifyRunningAccount', 'folderIsHeldForRoot', 'openFileWithoutFollowing', 'printableText', 'sanitizeString', 'sanitize', 'sanitizePath', 'readComponentVersion', 'verifyCoreComponent'), array());
+liftFunctions($kernelFile, array('getChildFunction', 'purgeSensitiveMemory', 'pathIsTrustedByRoot', 'findAccountDatabaseEntry', 'identifyRunningAccount', 'folderIsHeldForRoot', 'openFileWithoutFollowing', 'printableText', 'sanitizeString', 'sanitize', 'sanitizePath', 'readComponentVersion', 'verifyCoreComponent', 'temporaryPathBeside', 'createFileWithoutFollowing'), array('rename', 'unlink'));
 liftFunctions($tree.'/Resources/Engine/engine.php', array('claimPrivateFolder', 'eventCoreStanding', 'loadEventCore', 'noteEvent'), array());
 liftFunctions($entryFile, array('applicationVersionReport', 'pipelineShortfall', 'scannerShortfall', 'eventPathFields', 'noteScanFailure', 'resetScanRecord', 'scanIdentifierIsValid', 'recordScanFinding', 'noteScannerHealth', 'scanExitStatus', 'coverageShortfall', 'runRestoreCommand', 'runPurgeCommand', 'runEventsCommand', 'runEventCommand'), array());
 liftFunctions($entryFile, array('performScan'), array('removeTreeWithoutFollowing', 'removeFileWithoutFollowing'));

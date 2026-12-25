@@ -1,5 +1,5 @@
 <?php
-// HRProtect v1.0.0 on the HRProprietary Engine v5.1.5. The unit suite of a check of coverage on a schedule in protectCore.php:
+// HRProtect v1.0.1 on the HRProprietary Engine v5.1.7. The unit suite of a check of coverage on a schedule in protectCore.php:
 // where the check is said to stand, what a check writes down & what it believes of what was written, which parts it says
 // stopped watching, the warning & the event of each, & what --app-coverage-scheduled prints & exits with.
 //
@@ -41,7 +41,7 @@ $base = makeFolder(scratchPath('check'), 0755);
 $ScanWorkLoc = makeFolder($base.'/Scans', 0700);
 $CoverageStateFile = $ScanWorkLoc.'/coverage.state';
 
-liftFunctions($tree.'/Resources/Kernel/kernel.php', array('getChildFunction', 'purgeSensitiveMemory', 'redeclare', 'printableText', 'pathIsTrustedByRoot', 'findAccountDatabaseEntry', 'identifyRunningAccount', 'folderIsHeldForRoot', 'writeFileWithoutFollowing', 'readFileWithoutFollowing'), array('rename', 'unlink'));
+liftFunctions($tree.'/Resources/Kernel/kernel.php', array('getChildFunction', 'purgeSensitiveMemory', 'redeclare', 'printableText', 'pathIsTrustedByRoot', 'findAccountDatabaseEntry', 'identifyRunningAccount', 'folderIsHeldForRoot', 'writeFileWithoutFollowing', 'readFileWithoutFollowing', 'temporaryPathBeside'), array('rename', 'unlink'));
 liftFunctions($tree.'/Resources/Engine/engine.php', array('claimPrivateFolder'), array());
 liftFunctions($tree.'/protectCore.php', array('checkCoverageRow', 'coveragePartIsRecordable', 'saveCoverageRecord', 'readCoverageRecord', 'coverageChanges', 'noteCoverageChange', 'noteCoverageBaseline', 'coverageShortfall', 'printCoverageParts', 'runScheduledCoverageCommand'), array());
 

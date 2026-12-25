@@ -66,7 +66,7 @@ Nothing about a vulnerability is made public before it is patched.
 > [!NOTE]
 > **Every scanner is sandboxed, and no scanner is shown a file where it lives.** HRProtect runs every scanner inside bubblewrap with no network, and keeps what it quarantines where only root can open it. Filters and lint checks are convenience layers and are never relied on as a boundary.
 
-HRProtect sets no cookie, keeps no database and makes no third party connection.
+HRProtect sets no cookie, keeps no database and makes no third party connection unless you ask for one.
 
 A way past a convenience layer is still a vulnerability, and is still credited, even when the sandbox contains it. So is a known threat that a scan calls clean.
 

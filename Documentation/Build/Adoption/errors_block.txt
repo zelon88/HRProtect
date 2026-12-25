@@ -174,6 +174,11 @@ WARNINGS ABOUT SCANNING
   <SCAN_ID> is the name of a scan, which is the date, the time & twelve random hexadecimal digits, as 20261116-064500-0123456789ab.
   What the ClamAV & ScanCore pipelines raise is the library's from v0.0.9, & WARNINGS ABOUT SCANNING WITH CLAMAV & SCANCORE, above, has each.
   A scanner the Engine stopped at its time limit exits 124, from v0.0.9, & is one of those: it gave no verdict, so what it read is not called clean.
+  The ScanCore pipeline raises this, from Resources/Pipelines/ScanCore/pipeline.php, from v1.0.1.
+    WARNING!!! The log ScanCore wrote for <FILE_NAME> could not be read back, so the file is not known to be clean. <REASON>
+      ScanCore writes what it finds into a log of its own, which the pipeline reads back & removes. The log is read only where it is
+      a plain file with one name, & no more of it than a log may hold. One that is anything else is not read, & the file ScanCore
+      was handed is reported as not read in full, because what the log would have said is unknown. <REASON> is the kernel's own.
   The core raises these, from protectCore.php.
     WARNING!!! A scan found <FILE_PATH> <VERDICT> & quarantined it as <QUARANTINE_ID>.
     WARNING!!! A scan found <FILE_PATH> <VERDICT> & could not quarantine it.
